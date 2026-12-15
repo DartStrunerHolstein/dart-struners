@@ -29,6 +29,7 @@ if (!PIN || PIN.length < 4) {
   console.error('Stel ADMIN_PIN in (minimaal 4 tekens) voordat je de server start.');
   process.exit(1);
 }
+if (PIN.length < 10) console.warn('Let op: ADMIN_PIN is kort. Gebruik minstens 10 willekeurige tekens, anders is hij te raden.');
 
 // ---------- opslag ----------
 let state = { v: 0, S: null, live: null, by: null };
@@ -426,17 +427,25 @@ function mergeTeller(oldS, newS) {
   return out;
 }
 const fails = new Map(); // ip -> {n, until}
+// Rem op raden, ook voor iemand die steeds een ander adres voorwendt: boven de 60 fouten in 10 minuten
+// mag niemand meer proberen tot het rustig is. Dat hindert eerlijke spelers even, maar maakt raden onbegonnen werk.
+let alleFouten = [];
 function blocked(ip) {
+  const nu = Date.now(); alleFouten = alleFouten.filter(t => nu - t < 10 * 60 * 1000);
+  if (alleFouten.length >= 60) return true;
   const f = fails.get(ip);
-  return f && f.until > Date.now();
+  return f && f.until > nu;
 }
 function failed(ip) {
+  alleFouten.push(Date.now());
+  if (fails.size > 5000) { const nu = Date.now(); for (const [k, f] of fails) if (f.until < nu) fails.delete(k); if (fails.size > 5000) fails.clear(); }
   const f = fails.get(ip) || { n: 0, until: 0 };
   f.n++;
   if (f.n >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.n = 0; }
   fails.set(ip, f);
 }
-const ipOf = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// Het laatste adres in X-Forwarded-For zet de proxy van de hosting er zelf bij; de eerdere kan een bezoeker verzinnen.
+const ipOf = req => (String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean).at(-1) || req.socket.remoteAddress || '');
 
 // ---------- helpers ----------
 const HEADERS = {
@@ -515,7 +524,7 @@ const server = http.createServer(async (req, res) => {
         const oid = String(o && o.id || '').toLowerCase();
         if (/^[a-z0-9]{6}$/.test(oid) && sess[oid] && sessOk(sess[oid], o.code)) { delete sess[oid]; sessBroadcast(oid); }
       }
-      const id = newId(), code = String(crypto.randomInt(1000, 10000));
+      const id = newId(), code = String(crypto.randomInt(100000, 1000000));
       sess[id] = { v: 1, S: null, live: null, by: null, h: hashCode(code), c: now, u: now };
       persistSess();
       return send(res, 200, { id, code });

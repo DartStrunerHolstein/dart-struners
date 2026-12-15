@@ -608,7 +608,7 @@ try{const u=new URLSearchParams(location.search),q=u.get('speler'),dz=u.get('dis
 if(PATH==='/monitor'||KIJK)tv=true;
 if(KIJK){tvOn=true;tvSound=false;document.body.classList.add('kijk')}
 // Uitnodigingslink: /s/abc123#code=1234 zet de sessiecode klaar en haalt hem uit de adresbalk
-try{const hm=/[#&]code=(\d{4})/.exec(location.hash);if(SID&&hm){localStorage.setItem(PINKEY,hm[1]);history.replaceState(null,'',location.pathname)}}catch(e){}
+try{const hm=/[#&]code=(\d{4,8})/.exec(location.hash);if(SID&&hm){localStorage.setItem(PINKEY,hm[1]);history.replaceState(null,'',location.pathname)}}catch(e){}
 try{pin=localStorage.getItem(PINKEY)||''}catch(e){}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players))S=Object.assign(DEF(),s)}catch(e){}
 try{const h=location.hash.slice(1);if(h)tab=h}catch(e){}
