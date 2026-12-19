@@ -284,6 +284,9 @@ function camPush(room, events, st) {
   c.at = now;
   if (st && typeof st === 'object') c.st = { connected: !!st.connected, running: !!st.running, status: String(st.status || '').slice(0, 40),
     gz: ['ok', 'hangt', 'kalib', 'weg', 'dubbel'].includes(st.gz) ? st.gz : 'ok', gm: String(st.gm || '').slice(0, 160), kb: ['bezig', 'gestart', 'klaar', 'mislukt'].includes(st.kb) ? st.kb : '' };
+  // hb: hoe vaak de laptop een teken van leven stuurt (ms); oudere doorgeefprogramma's sturen het niet
+  const hb = st && typeof st === 'object' ? Number(st.hb) : NaN;
+  if (c.st && Number.isFinite(hb) && hb >= 1000 && hb <= 60000) c.st.hb = Math.round(hb);
   for (const e of Array.isArray(events) ? events.slice(0, 20) : []) {
     if (!e || typeof e !== 'object') continue;
     const k = String(e.k || '');

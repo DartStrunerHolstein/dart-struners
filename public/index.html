@@ -202,7 +202,7 @@ nav:empty{display:none}
 body:not(.tvm) .hero,body:not(.tvm) main,body:not(.tvm) #ov{zoom:var(--z)}
 .ktabs,.chatf{zoom:var(--z)}
 @media (min-width:761px) and (min-aspect-ratio:1/1){html body.kijk.chaton #tv{right:calc(340px * var(--z))}}
-.snd.cam{display:inline-flex;align-items:center;gap:6px}.snd.cam .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}.snd.cam .dot.ok{background:#5ee6a0}.snd.cam .dot.bad{background:#ff6b6b}
+.snd.cam{display:inline-flex;align-items:center;gap:6px}.snd.cam .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}.snd.cam .dot.ok{background:#5ee6a0}.snd.cam .dot.bad{background:#ff6b6b}.snd.cam .dot.warn{background:#ffb84d}
 .snd.cam.on{background:rgba(94,230,160,.15);border-color:rgba(94,230,160,.5)}
 .kopf{display:flex;flex-direction:column;gap:6px;border-radius:12px;padding:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,45,138,.4)}
 .kopf b{font-size:15px}.kopf span{font-size:13px;color:#f5bfd8}.kopf em{font-style:normal;font-weight:700;color:#fff}
@@ -213,7 +213,12 @@ body:not(.tvm) .hero,body:not(.tvm) main,body:not(.tvm) #ov{zoom:var(--z)}
 .ikben{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:#f5bfd8;font-weight:600}
 .ikben button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;font:700 13px Inter,sans-serif;cursor:pointer}
 .ikben button.on{background:var(--pink);border-color:var(--pink)}
-.caminfo{font-size:13px;font-weight:600;border-radius:10px;padding:8px 10px;background:rgba(94,230,160,.1);color:#bff5d9}.caminfo.bad{background:rgba(255,107,107,.12);color:#ffc2c2}
+.caminfo{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:13px;font-weight:600;border-radius:12px;padding:8px 12px;margin:6px 0;background:rgba(94,230,160,.18);color:#bff5d9;border:1px solid rgba(94,230,160,.5)}
+.caminfo b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#fff;flex:0 0 100%}.caminfo span{flex:1 1 200px}.caminfo .cwb{flex:0 0 auto}
+.caminfo .cdot{width:11px;height:11px;border-radius:50%;background:#5ee6a0;box-shadow:0 0 0 3px rgba(94,230,160,.25);flex:none}
+.caminfo.warn{background:rgba(255,184,77,.14);color:#ffe0b0;border-color:rgba(255,184,77,.55)}.caminfo.warn .cdot{background:#ffb84d;box-shadow:0 0 0 3px rgba(255,184,77,.25)}
+.caminfo.bad{background:rgba(255,107,107,.14);color:#ffc2c2;border-color:rgba(255,107,107,.55)}.caminfo.bad .cdot{background:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,.25);animation:cpuls 1.2s ease-in-out infinite}
+@keyframes cpuls{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.caminfo.bad .cdot{animation:none}}
 .hc{display:flex;align-items:center;gap:16px;padding:18px 18px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer;width:100%;transition:border-color .15s,transform .15s}
 .hc:hover{border-color:var(--pink)}.hc:active{transform:scale(.99)}
 .hc .hi{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--pink);color:#fff}
@@ -976,7 +981,11 @@ const CAMK='dartstruners-cam'+(SID?'-'+SID:''),KOPK='dartstruners-koppel';
 let cam={seq:-1,at:0,st:null,ev:[]},camOn=false,camLast=null,camSkew=0,kopCode='',kopAsk=false,kopErr='',camLoop=false;
 try{camOn=localStorage.getItem(CAMK)==='1';kopCode=localStorage.getItem(KOPK)||''}catch(e){}
 if(!kopCode)camOn=false;
-const camLive=()=>cam.at&&Date.now()-camSkew-cam.at<35000;
+// Laptop verbonden? Een nieuw doorgeefprogramma meldt zich elke hb ms (dan na 3 gemiste keren rood); een oud elke 10 s (dan na 35 s)
+const camLim=()=>cam.st&&+cam.st.hb>=1000?Math.max(10000,+cam.st.hb*3):35000;
+const camLive=()=>!!(cam.at&&Date.now()-camSkew-cam.at<camLim());
+// Alleen opnieuw tekenen als er iets zichtbaars verandert (niet bij elk teken van leven van de laptop)
+const camSig=()=>JSON.stringify([camLive(),cam.st,cam.own,cam.foto&&cam.foto.v,camLast]);
 // Eén apparaat per camera telt de pijlen; dit apparaat heeft een vaste eigen id
 const DEV=(()=>{try{let d=localStorage.getItem('dartstruners-dev');if(!/^[a-z0-9]{10}$/.test(d||'')){d=Math.random().toString(36).slice(2,12).replace(/[^a-z0-9]/g,'x').padEnd(10,'x');localStorage.setItem('dartstruners-dev',d)}return d}catch(e){return Math.random().toString(36).slice(2,12).padEnd(10,'x')}})();
 let camClaim=false,camWasMine=false;
@@ -1004,6 +1013,8 @@ async function wakeSync(){const want=(camOn||monLocal)&&document.visibilityState
     else if(!want&&wakeL){const w=wakeL;wakeL=null;await w.release()}}catch(e){wakeL=null}}
 document.addEventListener('visibilitychange',()=>{wakeSync();if(document.visibilityState!=='visible')camRelease();camKick();if(document.visibilityState==='visible'&&camOn&&!camLoop)camStream()});
 addEventListener('pagehide',camRelease);setInterval(camKick,1500);
+// Valt de laptop weg, dan komt er niets meer binnen: daarom zelf elke 2 s kijken of de status omslaat
+let camLiveR=null;setInterval(()=>{if(!camOn){camLiveR=null;return}const l=camLive();if(camLiveR!==null&&l!==camLiveR)renderOv();camLiveR=l},2000);
 setInterval(wakeSync,5000);
 // Alleen een apparaat dat de wedstrijd echt open heeft (en zichtbaar is) mag de pijlen tellen. Een telefoon met de app
 // op de startpagina of op de achtergrond meldt zich niet aan, anders telt de laptop niets en raken pijlen kwijt.
@@ -1019,7 +1030,7 @@ async function camStream(){if(camLoop)return;camLoop=true;const code=kopCode;
       if(r.status===404){kopErr='Deze koppelcode bestaat niet (meer). Kijk op de laptop welke code er staat.';camOn=false;kopAsk=true;try{localStorage.setItem(CAMK,'0')}catch(_){}renderOv();break}
       if(!r.ok)throw new Error(r.status);
       const sk=r.headers.get('date');if(sk){const t=Date.parse(sk);if(t)camSkew=Date.now()-t}
-      if(camTake(await r.json()))renderOv();
+      const s0=camSig();if(camTake(await r.json())&&camSig()!==s0)renderOv();
     }catch(e){if(!(e&&e.name==='AbortError'))await new Promise(r=>setTimeout(r,2000))}
     finally{camAC=null}}
   camLoop=false}
@@ -1085,7 +1096,7 @@ function ikSide(){try{const v=localStorage.getItem(IKK());return v==='0'?0:v==='
 function ikHtml(){if(!camOn||!openId||SOLO(openId))return'';const L=live(openId),ik=ikSide();
   return`<div class="ikben"><span>Mijn camera telt voor:</span>${L.ps.map((p,i)=>`<button data-ik="${i}" class="${ik===i?'on':''}">${pn(p)}</button>`).join('')}<button data-ik="" class="${ik===null?'on':''}">${L.n===3?'Iedereen':'Allebei'}</button></div>`}
 function camBtn(){const ok=camLive();
-  return`<button class="snd cam${camOn?' on':''}" data-a="cam" aria-pressed="${camOn}" title="${camOn?'Camera telt mee op dit apparaat':'Camera tellen aanzetten'}"><i class="dot ${camOn?(ok?'ok':'bad'):''}"></i>Camera</button>`}
+  return`<button class="snd cam${camOn?' on':''}" data-a="cam" aria-pressed="${camOn}" title="${camOn?'Camera telt mee op dit apparaat':'Camera tellen aanzetten'}"><i class="dot ${camOn?(ok?(cam.st&&cam.st.running===false?'warn':'ok'):'bad'):''}"></i>Camera</button>`}
 // Camerafoto's van de laatste pijl (monitor-weergave): klein onder het bord, tik om groot te bekijken
 let fotoGroot=null;
 const fotoUrl=i=>'/api/koppel/code/'+encodeURIComponent(kopCode)+'/foto/'+i+'?v='+cam.foto.v;
@@ -1105,7 +1116,11 @@ function camInfo(){
     ${kopErr?`<span class="cerr">${esc(kopErr)}</span>`:''}</form>`;
   if(!camOn)return'';const ok=camLive(),st=cam.st;
   if(ok&&!camMine())return`<div class="camwarn"><b>Camera telt op een ander apparaat</b><span>Een andere telefoon of laptop met deze koppelcode telt de pijlen al. Zo telt niets dubbel.</span><span class="cwb"><button type="button" class="lnk" data-a="camclaim">Hier laten tellen</button></span></div>`;
-  return`${camWarn(false)}<div class="caminfo ${ok?'ok':'bad'}">${ok?(st&&st.running===false?'Laptop verbonden, maar Autodarts telt niet (gestopt)':'Camera\'s tellen mee. Klopt een pijl niet? Tik op het vakje om hem te verbeteren.'):'Wachten op de laptop met code '+esc(kopCode)+'. Staat START-BORD.bat aan?'} ${ok?'<button type="button" class="lnk" data-a="camreset">Autodarts resetten</button> · ':''}<button type="button" class="lnk" data-a="kopnew">Andere code</button></div>`}
+  // Statusbalk: groen = telt mee, oranje = laptop verbonden maar Autodarts telt niet, rood = geen verbinding met de laptop
+  const stil=ok&&st&&st.running===false,k=!ok?'bad':stil?'warn':'ok';
+  const kop=!ok?'Geen verbinding met de laptop':stil?'Autodarts staat stil':'Camera telt mee';
+  const uitleg=!ok?'Code '+esc(kopCode)+'. Staat START-BORD.bat aan en heeft de laptop internet? Tot die tijd vul je zelf in.':stil?'De laptop is verbonden, maar Autodarts telt niet. Zet Autodarts op Start.':'Klopt een pijl niet? Tik op het vakje om hem te verbeteren.';
+  return`${camWarn(false)}<div class="caminfo ${k}" role="status"><b><i class="cdot"></i>${kop}</b><span>${uitleg}</span><span class="cwb">${ok?'<button type="button" class="lnk" data-a="camreset">Autodarts resetten</button> · ':''}<button type="button" class="lnk" data-a="kopnew">Andere code</button></span></div>`}
 async function kopTry(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==4){kopErr='De code heeft 4 tekens.';renderOv();return}
   try{const r=await fetch('/api/koppel/code/'+code+'/wait',{cache:'no-store'});

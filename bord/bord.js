@@ -19,6 +19,8 @@ const CONFIG_VAST = path.join(require('os').homedir(), '.dart-struners-bord.json
 const args = process.argv.slice(2);
 const TEST = args.includes('--test');
 const START = Date.now();
+// Elke HB ms een teken van leven naar de website, zodat de telefoon snel ziet of de laptop nog verbonden is
+const HB = 4000;
 const SITE = ((args.find(a => a.startsWith('--site=')) || '').slice(7) || 'https://dartstruners.alwaysdata.net').replace(/\/+$/, '');
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -54,7 +56,7 @@ async function stuur(cfg, events, status) {
   const r = await fetch(SITE + '/api/koppel/' + cfg.id, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Secret': cfg.secret },
-    body: JSON.stringify({ events, status, t0: START }),
+    body: JSON.stringify({ events, status: status && typeof status === 'object' ? { ...status, hb: HB } : status, t0: START }),
     signal: AbortSignal.timeout(8000)
   });
   if (r.status === 401 || r.status === 404) {
@@ -311,23 +313,27 @@ async function luisterNaarBord(cfg) {
       if (vorige === null) {
         log(`Verbonden met Autodarts ✓ (status: ${d.status || 'onbekend'}). Gooi maar!`);
       } else {
-        // verbeterde pijl (in Autodarts aangepast)
-        for (let i = 0; i < Math.min(vorige.num, num); i++) {
-          if (throws[i] && vorige.names[i] !== nu.names[i]) { const p = omzet(throws[i]); log(`Pijl ${i + 1} verbeterd: ${vorige.names[i]} → ${p.name}`); pijl(cfg, { k: 'fix', i, ...p }); }
+        // Minder pijlen dan net? Dan zijn de pijlen eruit gehaald (volgende beurt). Soms is er tussen twee metingen
+        // alweer gegooid (bijv. Autodarts antwoordde even niet): dan zijn de pijlen die er nu staan nieuw, geen verbetering.
+        let vanaf = vorige.num;
+        if (num < vorige.num) {
+          if (Date.now() < negeerTakeoutTot) negeerTakeoutTot = 0; // dit kwam door onze eigen reset
+          else { log(num ? 'Pijlen eruit en alweer gegooid, nieuwe beurt' : 'Pijlen eruit, volgende beurt'); pijl(cfg, { k: 'takeout' }); }
+          vanaf = 0;
+        } else {
+          // verbeterde pijl (in Autodarts aangepast)
+          for (let i = 0; i < vorige.num; i++) {
+            if (throws[i] && vorige.names[i] !== nu.names[i]) { const p = omzet(throws[i]); log(`Pijl ${i + 1} verbeterd: ${vorige.names[i]} → ${p.name}`); pijl(cfg, { k: 'fix', i, ...p }); }
+          }
         }
         // nieuwe pijlen
-        for (let i = vorige.num; i < num; i++) {
+        for (let i = vanaf; i < num; i++) {
           if (!throws[i]) continue;
           const p = omzet(throws[i]);
           log(`Pijl ${i + 1}: ${p.name}`);
           bewaarRuw(throws[i], p);
           pijl(cfg, { k: 'dart', i, ...p });
           fotoNaPijl(cfg, p.name);
-        }
-        // pijlen uit het bord gehaald
-        if (num === 0 && vorige.num > 0) {
-          if (Date.now() < negeerTakeoutTot) negeerTakeoutTot = 0; // dit kwam door onze eigen reset
-          else { log('Pijlen eruit, volgende beurt'); pijl(cfg, { k: 'takeout' }); }
         }
         if (vorige.status !== nu.status && nu.status && !/^Throw$|^Takeout/.test(nu.status)) log('Autodarts: ' + nu.status);
       }
@@ -404,7 +410,7 @@ function slot() {
   for (const f of [CONFIG, CONFIG_VAST]) { try { fs.writeFileSync(f, JSON.stringify(cfg, null, 2)); } catch (e) {} }
   toonCode(cfg.code);
   console.log('Laat dit venster open zolang je speelt.\n');
-  setInterval(() => verstuur(cfg, true), 10000); // teken van leven voor de status op de telefoon
+  setInterval(() => verstuur(cfg, true), HB); // teken van leven voor de status op de telefoon
   setInterval(() => { if (!telefoon) toonCode(cfg.code); }, 120000);
   verstuur(cfg, true);
   CFG = cfg;

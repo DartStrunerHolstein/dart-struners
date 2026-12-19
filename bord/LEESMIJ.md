@@ -22,7 +22,8 @@ Werkt overal: in de competitie, in een vriendensessie en bij het checkout-spel v
 - Klopt een pijl niet? Tik op het vakje en kies de goede.
 - **Bullen** tik je zelf aan.
 - Camera uit = gewoon zelf invullen.
-- Ziet de camera een pijl niet en vul je hem zelf in (bijv. **Mis**)? Dan reset de laptop Autodarts vanzelf, zodat de volgende speler weer gewoon geteld wordt. In het venster staat dan "Autodarts gereset". Met de hand kan het ook: tik in de app onder Camera op **Autodarts resetten**.
+- Ziet de camera een pijl niet en vul je hem zelf in (bijv. **Mis**)? Haal de pijlen gewoon uit het bord: Autodarts ziet dat zelf en staat binnen een paar seconden weer klaar voor de volgende speler. De laptop reset Autodarts **niet** vanzelf (dat liet Autodarts soms lang op oranje hangen). Blijft hij toch hangen, tik dan in de app onder Camera op **Autodarts resetten**.
+- Bovenin de wedstrijd zie je een gekleurde balk: **groen** = de camera telt mee, **oranje** = de laptop is verbonden maar Autodarts telt niet, **rood** = geen verbinding met de laptop (vul dan zelf in). Valt de laptop weg, dan wordt de balk binnen ongeveer 12 seconden rood.
 
 ## Andere locatie of nieuwe code
 
