@@ -25,6 +25,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Render is niet meer in gebruik:** `render.yaml` en het Render-deel van de handleiding zijn weg. De app draait bij alwaysdata.
 
 ### Camera-koppeling
+- **Programma starten vanaf de website** (december 2026): eigen link `dartstruners-bord://`, één keer aangemeld bij Windows voor de eigen gebruiker (geen beheerdersrechten). Knop in de rode camerabalk en bij het koppelen, alleen op Windows; start klein op de taakbalk. Uit de link gaat niets mee naar het programma, zodat een website er niets anders mee kan. Gekozen boven 'website praat zelf met Autodarts' (werkt niet vanaf een telefoon, browsers blokkeren het) en 'via het Autodarts-account' (niet officieel).
 - **Geen automatische reset van Autodarts.** Een reset terwijl de pijlen nog in het bord zitten liet Autodarts 20–50 s op oranje hangen. Autodarts ziet het uittrekken zelf. Resetten alleen met de knop in de app.
 - **Teken van leven elke 4 s** (was 10 s); de app toont rood na 3 gemiste keren (ca. 12 s). Oude doorgeefprogramma's sturen geen `hb` mee en houden de oude grens van 35 s, zodat ze niet ten onrechte rood worden.
 - **Minder pijlen dan net = nieuwe beurt**, ook als er al weer gegooid is (was: werd als verbetering van pijl 1 gezien).

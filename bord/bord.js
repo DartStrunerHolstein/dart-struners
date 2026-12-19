@@ -18,6 +18,9 @@ const CONFIG = path.join(__dirname, 'bord-instellingen.json');
 const CONFIG_VAST = path.join(require('os').homedir(), '.dart-struners-bord.json');
 const args = process.argv.slice(2);
 const TEST = args.includes('--test');
+// Gestart via de knop 'Programma starten' op de website (dartstruners-bord://), zie websiteKoppeling()
+const VANAF_WEBSITE = args.includes('--website');
+const WIN = process.platform === 'win32';
 const START = Date.now();
 // Elke HB ms een teken van leven naar de website, zodat de telefoon snel ziet of de laptop nog verbonden is
 const HB = 4000;
@@ -369,6 +372,47 @@ async function testModus(cfg) {
 }
 
 // Maar één doorgeefprogramma tegelijk op deze computer (anders telt elke pijl dubbel)
+// ---------- starten vanaf de website ----------
+// Meldt bij Windows (alleen voor deze gebruiker, geen beheerdersrechten nodig) de link dartstruners-bord:// aan.
+// Een klik op 'Programma starten' op de website opent dan START-BORD.bat, klein op de taakbalk.
+// Uit de link gaat bewust niets mee naar het programma (geen %1): een website kan er alleen dit programma mee starten.
+const PROTO_KEY = 'HKCU\\Software\\Classes\\dartstruners-bord';
+function websiteKoppeling(aan) {
+  if (!WIN) return false;
+  const { execFileSync } = require('child_process');
+  const reg = a => execFileSync('reg', a, { stdio: 'ignore', windowsHide: true });
+  try {
+    if (!aan) { try { reg(['delete', PROTO_KEY, '/f']); } catch (e) {} return true; }
+    const bat = path.join(__dirname, 'START-BORD.bat');
+    const cmd = '"' + (process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe') + '" /c start "De Dart Struners - Bord" /min "' + bat + '" --website';
+    reg(['add', PROTO_KEY, '/ve', '/d', 'URL:De Dart Struners Bord', '/f']);
+    reg(['add', PROTO_KEY, '/v', 'URL Protocol', '/d', '', '/f']);
+    reg(['add', PROTO_KEY + '\\shell\\open\\command', '/ve', '/d', cmd, '/f']);
+    return true;
+  } catch (e) { return false; }
+}
+async function regelWebsiteStart(opgeslagen) {
+  if (!WIN || TEST) return opgeslagen.website;
+  let wil = opgeslagen.website;
+  if (args.includes('--website-aan')) wil = true;
+  else if (args.includes('--website-uit')) wil = false;
+  else if (wil === undefined && !VANAF_WEBSITE) {
+    console.log('Wil je dit programma voortaan vanaf de website kunnen starten?');
+    console.log('Dan staat er bij de camera in de app een knop "Programma starten" (alleen op deze laptop).');
+    const a = (await ask('Starten vanaf de website toestaan? (J/N): ')).trim().toUpperCase();
+    wil = a.startsWith('J') || a.startsWith('Y');
+  }
+  if (wil === true) {
+    // Elke keer opnieuw aanmelden: staat de map ergens anders (nieuwe zip uitgepakt), dan klopt de link weer
+    if (websiteKoppeling(true)) { if (opgeslagen.website !== true) log('Starten vanaf de website staat aan ✓ (uitzetten: START-BORD.bat --website-uit)'); }
+    else log('Starten vanaf de website instellen lukte niet. Start het programma dan gewoon zelf.');
+  } else if (wil === false && opgeslagen.website !== false) {
+    websiteKoppeling(false);
+    console.log('Starten vanaf de website staat uit (aanzetten: START-BORD.bat --website-aan).');
+  }
+  return wil;
+}
+
 function slot() {
   return new Promise(res => {
     const srv = require('net').createServer();
@@ -382,18 +426,21 @@ function slot() {
   console.log('    DE DART STRUNERS – BORD');
   console.log('  ===============================\n');
   if (!(await slot())) {
+    if (VANAF_WEBSITE) { console.log('Het doorgeefprogramma draait al. Dit venster sluit.'); process.exit(0); }
     console.log('Het doorgeefprogramma draait al in een ander venster op deze computer.');
     console.log('Gebruik dat venster, of sluit het eerst en start dan opnieuw. Dit venster sluit over 15 seconden.');
     await sleep(15000); process.exit(0);
   }
   if (typeof fetch !== 'function') { console.log('Deze Node.js is te oud. Gebruik START-BORD.bat, die regelt de juiste versie.'); process.exit(1); }
-  let cfg = {};
-  if (!args.includes('--opnieuw')) {
-    for (const f of [CONFIG, CONFIG_VAST]) {
-      try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); if (c && c.id && c.secret) { cfg = c; if (f === CONFIG_VAST) console.log('Koppeling van een eerdere map gevonden: de code blijft ' + c.code + '.'); break; } } catch (e) {}
-    }
+  let cfg = {}, opgeslagen = {};
+  for (const f of [CONFIG, CONFIG_VAST]) {
+    try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); if (c && c.id && c.secret) { opgeslagen = c; if (f === CONFIG_VAST && !args.includes('--opnieuw')) console.log('Koppeling van een eerdere map gevonden: de code blijft ' + c.code + '.'); break; } } catch (e) {}
   }
+  if (!args.includes('--opnieuw')) cfg = { ...opgeslagen };
   if (cfg.site && cfg.site !== SITE) cfg = { board: cfg.board };
+  // starten vanaf de website: blijft bewaard, ook bij --opnieuw
+  const website = await regelWebsiteStart(opgeslagen);
+  if (website !== undefined) cfg.website = website; else delete cfg.website;
   // koppelcode
   while (!cfg.id) {
     try { const d = await nieuweCode(); cfg = { ...cfg, id: d.id, secret: d.secret, code: d.code, site: SITE }; }

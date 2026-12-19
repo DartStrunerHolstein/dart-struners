@@ -9,6 +9,19 @@ Dit programma draait op de computer bij het dartbord, naast Autodarts. Elke pijl
    Zegt Windows *Windows heeft uw pc beschermd*? Klik op **Meer info** en dan **Toch uitvoeren**.
 3. Het programma zoekt Autodarts zelf en laat een **koppelcode** zien, bijvoorbeeld **K7P2**. Laat dit venster open.
 
+## Starten vanaf de website
+
+De eerste keer vraagt het programma: **Starten vanaf de website toestaan? (J/N)**. Kies **J**. Daarna hoef je het niet meer zelf te openen:
+
+- Staat het programma uit, dan zie je in de app bij de camera een rode balk met de knop **Programma starten** (alleen op een Windows-computer).
+- Tik erop **op de laptop bij het bord**. De browser vraagt één keer of je het programma wilt openen (soms heet het daar "Windows-opdrachtprocessor"). Vink "altijd toestaan" aan en kies **Openen**.
+- Het programma start klein op de taakbalk. Klik erop om de koppelcode of meldingen te zien.
+- Draait het al? Dan gebeurt er niets extra: er draait nooit meer dan één.
+- Later aan- of uitzetten: `START-BORD.bat --website-aan` of `START-BORD.bat --website-uit`.
+- Map verplaatst of een nieuwe zip uitgepakt? Start daar één keer START-BORD.bat, dan klopt de knop weer.
+
+Veilig: de knop kan alleen dit programma starten. Er gaat niets van de website mee naar het programma.
+
 ## Koppelen (één keer)
 
 Open op je telefoon (of tablet/computer) de wedstrijd of het checkout-spel en tik op **Camera**. Typ de koppelcode en tik op **Koppelen**. Het bolletje wordt groen. Je apparaat onthoudt de code, dus de volgende keer tik je alleen op **Camera**.
