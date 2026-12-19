@@ -4,7 +4,7 @@
 // Instellingen (omgevingsvariabelen):
 //   ADMIN_PIN  verplicht: de beheerderscode (alles beheren)
 //   TELLER_PIN optioneel: code voor tellers (alleen scores invoeren)
-//   PORT       poort (Render vult dit zelf in), standaard 3000
+//   PORT       poort (alwaysdata vult dit zelf in), standaard 3000
 //   DATA_DIR   map waar de stand wordt bewaard, standaard ./data
 //   TUNNEL     zet op 1 om automatisch een gratis Cloudflare-link te maken
 //              (cloudflared.exe moet dan in deze map staan of in het pad)

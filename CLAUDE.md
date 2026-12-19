@@ -1,0 +1,46 @@
+# De Dart Struners – notities voor Claude
+
+Darts-app: competitie, vriendensessies, checkout-spel, live meekijken, monitor in de dartruimte en automatisch tellen met Autodarts-camera's. Eigenaar en beheerder: Patrick. Antwoord altijd in het **Nederlands**.
+
+Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pincodes of persoonlijke gegevens in.
+
+## Afspraken (altijd volgen)
+
+- **Nooit pushen naar GitHub zonder expliciet akkoord.** Eerst lokaal committen en testen, dan vragen.
+- **`main` = live.** Live staat op **https://dartstruners.alwaysdata.net**. In Beheer haalt **Website bijwerken** de tak `main` op (`git pull`) en herstart de server. Naar `main` alleen met akkoord van Patrick. Er is (bewust) **geen testsite**: daarom extra zorgvuldig lokaal testen, ook in de browser op telefoonformaat.
+- Zeg bij elke update wat Patrick moet doen: **Website bijwerken** (altijd na een wijziging op `main`), en of de laptop bij het bord een nieuwe `bord/bord.js` nodig heeft.
+- **Geen geheimen in de code.** `ADMIN_PIN`, `TELLER_PIN`, `BORD_PIN` staan alleen als omgevingsvariabele bij alwaysdata.
+- **Geen e-mailadressen.** Spelers loggen in met naam + 4-cijferige pincode. Dat blijft zo makkelijk; niet moeilijker maken zonder overleg.
+- Echte gegevens (stand, profielen, sessies) niet aanpassen zonder toestemming.
+- Lees ook `BESLISSINGEN.md`: wat er besloten is en waarom.
+- **Stap voor stap.** Bij grotere wijzigingen eerst vragen.
+- **Keuzes als interview.** Staan er meerdere keuzes open, stel ze dan als verplichte meerkeuzevragen (met een aanbevolen optie), niet als losse vragen in de tekst. Patrick wil dat zo, anders raken vragen zoek.
+- **Werk als meedenker, niet alleen als uitvoerder:** geef eerlijk advies (ook als iets geen goed idee is), noem risico's en alternatieven, en leg in gewone taal uit wat je gedaan hebt en wat Patrick daarna moet doen. Patrick is geen programmeur: vermijd vakjargon of leg het uit.
+
+## Automatische controles (altijd volgen)
+
+- **Draai `npm test` vóór elke commit.** Alles moet GOED zijn. Is er iets FOUT, dan de code repareren, nooit de controle. Laat Patrick bij een push de uitkomst zien.
+- **Testbestanden (alles in `tests/`) nooit aanpassen, overslaan of uitschakelen zonder expliciet akkoord van Patrick.** Ook geen uitkomsten vastzetten in de code of uitzonderingen voor de test inbouwen. Lukt een test niet, stop dan en leg uit waarom. Nieuwe controles toevoegen voor nieuw werk mag wel.
+- **Elke fout wordt een controle.** Komt er een fout boven die terug kan komen, stel dan een vaste controle voor in `tests/` (eerst vragen).
+- De controles starten hun eigen tijdelijke server met een lege datamap; ze raken nooit echte gegevens. `tests/bord.js` gebruikt poort 3180 voor een nagemaakte Autodarts.
+
+## Opbouw
+
+- `server.js` – Node.js 18+, geen npm-pakketten. Gegevens als JSON-bestanden in `DATA_DIR` (standaard `./data`): `stand.json` (competitie), `sessies.json`, `spelers.json`, `koppel.json` en enkele archieven. Fouten in een route geven nu standaard een 400 met de foutmelding.
+- `public/index.html` – de hele app in één bestand (HTML, CSS, JS). Wordt in stappen opgesplitst (zie Open punten).
+- `public/sw.js` – service worker: pagina altijd eerst van het netwerk, `/api` nooit bewaard.
+- `bord/bord.js` + `START-BORD.bat` – doorgeefprogramma op de laptop bij het bord. Leest Autodarts (`/api/state` op poort 3180) en stuurt pijlen naar `/api/koppel/<id>`. De telefoon luistert met een koppelcode (`/api/koppel/code/<code>/wait`) en telt de pijlen in de wedstrijd die daar open staat (één apparaat telt tegelijk).
+- Vriendensessies: `/s/<id>` met een 4-cijferige sessiecode; uitnodigingslink `/s/<id>#code=<code>`.
+
+## Open punten
+
+- **Code beter opzetten** (afgesproken december 2026), in stappen, telkens met `npm test` en zonder dat de app anders werkt:
+  1. Vangnet: `npm test` + deze afspraken – klaar.
+  2. App opsplitsen: `public/index.html` → losse CSS- en JS-bestanden per onderwerp (geen bouwstap); service worker aanpassen.
+  3. Lange regels leesbaar maken.
+  4. `server.js` in delen splitsen (opslag, koppelen, sessies, routes).
+- **Online + uitnodigen** (zie `BESLISSINGEN.md`): bouwen na stap 1, in eigen bestanden en met eigen controles.
+- **Tellen op de server** in plaats van op de telefoon (camera): grootste verbetering voor de koppeling, later.
+- Speelscherm op de telefoon: toetsen 11–20, Bull en Mis vallen onder de rand; knoppen bovenin krap.
+- Logo op de monitor: op brede schermen zweeft de veer los van de pijl.
+- Beveiliging: `ipOf` vertrouwt de eerste waarde van `X-Forwarded-For`; daarmee kan de blokkade na 5 foute codes omzeild worden. Uitzoeken wat alwaysdata doorgeeft en dan de juiste waarde nemen.
