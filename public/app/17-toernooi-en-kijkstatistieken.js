@@ -151,6 +151,7 @@ function liveSum(){
     if(L.n===3)return{t,a:S.single.names.slice(0,3).join(' · '),b:'',sc:legsTxt(L).replace(/ /g,'')};
     return{t,a:String(sideName(L,0)||''),b:SOLO(openId)?'':String(sideName(L,1)||''),sc:SOLO(openId)?String(L.rem[0])+' over':L.r.sa+'–'+L.r.sb}}
   if(S.kind==='spel'&&S.spel&&S.spel.on){const p=SP();return{t:'Checkout-spel',a:spN(0),b:p.n===2?spN(1):'',sc:p.hits[0]+(p.n===2?'–'+p.hits[1]:'')+' pnt'}}
+  if(S.kind==='killer'&&S.killer&&S.killer.on)return klLiveSum();
   return null}
 async function liveFetch(){try{const r=await fetch('/api/live',{cache:'no-store'});const d=await r.json();
   const L=Array.isArray(d.list)?d.list.filter(x=>x&&typeof x.sid==='string'&&/^([a-z0-9]{6})?$/.test(x.sid)):[];

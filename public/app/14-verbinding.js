@@ -35,7 +35,7 @@ async function login(p){
   admin=false;ready=true;render();return false;
 }
 function logout(m){admin=false;pin='';openId=null;try{localStorage.removeItem(PINKEY)}catch(e){}loginErr=m||'';render()}
-const FXK=['180','ton','bust','leg','match','bull','co'];
+const FXK=['180','ton','bust','leg','match','bull','co','kil','kuit'];
 function applyRemote(c){
   if(!c||!c.S||typeof c.S!=='object'||!Array.isArray(c.S.players))return;
   S=Object.assign(DEF(),c.S);

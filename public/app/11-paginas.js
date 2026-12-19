@@ -62,12 +62,13 @@ function vSpelers(){
   const nav=`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a><a href="/kijk">Live kijken</a></p>`;
   // Lobby (Online): wie is er, en wie niet de host is wacht tot de host een spel start en doet dan vanzelf mee
   const lob=window.OL?OL.lobbyHtml():'';
-  if(window.OL&&OL.nietHost()&&!(S.kind==='spel'&&SP().on)){
+  if(window.OL&&OL.nietHost()&&!(S.kind==='spel'&&SP().on)&&!(S.kind==='killer'&&KL().on)){
     if(join&&OL.autoMee(remOpen))setTimeout(()=>{const b=document.querySelector('[data-a="join"]');if(b)b.click()},0);
     return nav+join+lob+OL.wachtHtml()+linksHtml()}
   const inv=nav+join+lob+`<div class="row invbar"><button class="btn pri" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Samen spelen of meetellen? Stuur je vriend een link.'}</span></div>`;
-  const kt=`<div class="mode kind">${[['toernooi','Toernooi'],...(SID?[]:[['comp','Competitie']]),['single','Wedstrijd'],['spel','Checkout-spel']].map(([k,l])=>`<button data-kind="${k}" class="${S.kind===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const kt=`<div class="mode kind">${[['toernooi','Toernooi'],...(SID?[]:[['comp','Competitie']]),['single','Wedstrijd'],['spel','Checkout-spel'],...(SID?[['killer','Killer']]:[])].map(([k,l])=>`<button data-kind="${k}" class="${S.kind===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(S.kind==='spel')return inv+kt+vSpel()+linksHtml();
+  if(S.kind==='killer')return inv+kt+vKiller()+linksHtml();
   if(S.kind==='single')return inv+kt+vSingle()+linksHtml();
   if(S.kind==='comp')return kt+vComp()+linksHtml();
   return inv+kt+vToernooi()+linksHtml();

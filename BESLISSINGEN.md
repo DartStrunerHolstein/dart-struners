@@ -4,6 +4,12 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ## December 2026
 
+### Killer (spelvorm)
+- Spelregels zo gekozen door Patrick: eigen getal gooien met de **andere hand** (bezet, mis of bull = opnieuw); enkel 1, dubbel 2, triple 3; op je eigen getal tot **5 punten** = killer (5 is het maximum); een killer haalt punten af bij anderen; een killer die zijn eigen getal raakt verliest zelf punten (de waarde van de pijl: 1, 2 of 3); onder de 5 geen killer meer, terug naar 5 gooien; **onder de 0** = eruit; de laatste die overblijft wint.
+- Alleen in vriendensessies (niet in de competitie van de hoofdsite), 2 tot 8 spelers. Geen statistieken of ranglijst voor Killer (kan later).
+- Alles van Killer staat in `public/app/20-killer.js`; de spelregels zitten in één functie (`klRegel`) die los getest wordt in `tests/killer.js`. Het opstartbestand heet daarom nu `21-opstarten.js` (het moet als laatste).
+- Op de monitor eigen meldingen **KILLER** (geel) en **ERUIT**; de winnaar krijgt **GAME SHOT**.
+
 ### Online + uitnodigen
 - Een tabblad **Online** onder Spelen: spelers met een profiel die de app nu open hebben. Uitnodigen → de ander krijgt een melding met **Accepteren / Weigeren** → samen in een **lobby** (een vriendensessie) waar het spel gekozen wordt.
 - **Onzichtbaar:** ja, met een schakelaar "Zichtbaar voor anderen" (standaard aan).

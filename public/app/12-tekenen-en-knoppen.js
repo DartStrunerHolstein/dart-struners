@@ -59,6 +59,7 @@ document.addEventListener('click',e=>{if(monLocal&&tvFx&&e.target.closest&&e.tar
   const sv=e.target.closest&&e.target.closest('svg.tvboard.tap');if(!sv||!monLocal)return;
   try{const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse()),h=boardHit(q.x,q.y);
     if(openId){mod=h.m;camXY={x:q.x/100,y:-q.y/100};dart(h.n)}
+    else if(S.kind==='killer'&&KL().on){klXY={x:q.x/100,y:-q.y/100};klDart(h.n,h.n===0?0:h.m)}
     else if(SP().on){spMod=h.m;spXY={x:q.x/100,y:-q.y/100};spDart(h.n)}}catch(_){}});
 let spXY=null;
 document.addEventListener('click',e=>{
@@ -115,7 +116,7 @@ document.addEventListener('click',e=>{
     let r=S.results[id];if(!r||r.a!==o.a||r.b!==o.b)r={a:o.a,b:o.b,sa:0,sb:0};
     if(d>0&&o.win!==null)return;if(d<0&&r[k]===0)return;
     r[k]+=d;S.results[id]=r;save();render();return}
-  if(t.dataset.kind){S.kind=t.dataset.kind;save();render();return}
+  if(t.dataset.kind){S.kind=t.dataset.kind;msg='';save();render();return}
   if(t.dataset.del){S.players.splice(+t.dataset.del,1);save();render();return}
   if(t.dataset.m){
     const id=t.dataset.m,o=R[id],k=t.dataset.k,d=+t.dataset.d;
@@ -184,7 +185,7 @@ document.addEventListener('click',e=>{
   if(a==='camwarnx'){const st=cam.st||{};camWarnX=(st.gz||'')+(st.gm||'')+(st.kb||'');renderTV();return}
   if(a==='camreset'){camResetAt=0;camReset();msg='Autodarts wordt gereset';renderOv();return}
   if(a==='monnext'&&t.dataset.id){openId=t.dataset.id;darts=[];mod=1;buf='';msg='';edit=null;render();return}
-  if(a==='monklaar'){const sp=!openId;sheet=false;openId=null;darts=[];edit=null;if(sp){const p=SP();p.done=false}monClose();render();return}
+  if(a==='monklaar'){const sp=!openId;sheet=false;openId=null;darts=[];edit=null;if(sp&&S.kind==='killer'){const k=KL();k.done=false;msg='';save()}else if(sp){const p=SP();p.done=false}monClose();render();return}
   if(a==='rematch'){delete S.results.X;delete S.turns.X;S.single.mid=newMid();darts=[];mod=1;msg='';save();render();return}
   if(a==='undo'){undo();return}
   if(a==='start'){S.tid=Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'x').padEnd(8,'x');S.seeds=S.players.slice();if(S.lot){const p=S.seeds;for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}S.results=keepC(S.results);S.turns=keepC(S.turns);S.started=true;save();tab='winnaars';render()}

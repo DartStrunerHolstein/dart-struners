@@ -3,7 +3,7 @@ let liveList=[],lswOpen=false;
 // Monitor: 'comp' = competitie met stand ernaast, 'live' = alleen wat er nu gespeeld wordt
 let monMode='comp';try{monMode=localStorage.getItem('dartstruners-monitor')==='live'?'live':'comp'}catch(e){}
 const monLive=()=>!KIJK&&tv&&!SID&&monMode==='live';
-const monHasGame=()=>tvGot&&((openId&&getO(openId))||(S.kind==='spel'&&S.spel&&S.spel.on));
+const monHasGame=()=>tvGot&&((openId&&getO(openId))||(S.kind==='spel'&&S.spel&&S.spel.on)||(S.kind==='killer'&&S.killer&&S.killer.on));
 // In de live-stand volgt de monitor vanzelf een wedstrijd die bezig is
 function monFollow(){if(!monLive()||!tvOn)return;
   if(!liveList.length)return;

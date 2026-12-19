@@ -2,7 +2,7 @@
 // Losse onderdelen (zoals Online) praten alleen via dit vaste koppelstuk met de app, zodat ze los te onderhouden zijn.
 window.DS={SID,esc,addSess,
   pin:()=>pin,profielen:()=>prList(),kijk:()=>!!tv,openId:()=>openId,
-  bezig:()=>!!(openId||((S.kind==='spel'||SPELP)&&SP().on)),
+  bezig:()=>!!(openId||((S.kind==='spel'||SPELP)&&SP().on)||(S.kind==='killer'&&KL().on)),
   // Opnieuw tekenen, maar niet terwijl iemand iets aan het typen is (dan na het verlaten van het veld)
   render:()=>{if(!ready)return;const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){a.addEventListener('blur',()=>setTimeout(()=>{try{render()}catch(e){}},0),{once:true});return}

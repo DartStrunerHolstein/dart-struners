@@ -62,11 +62,21 @@ In een sessie staat **Uitnodigen**: dat deelt een link waarmee je vriend meteen 
 - Een uitnodiging komt alleen binnen als de app open staat (geen pushmeldingen).
 
 ### Vriendensessies
-Op het inlogscherm staat **Nieuwe sessie starten**. Vrienden krijgen dan een eigen link (`…/s/abc123`) met een eigen sessiecode, los van de competitie. In een sessie kies je **Toernooi**, **1 tegen 1** of het **Checkout-spel**. Elke sessie heeft ook een eigen monitor- en meekijklink. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt vanzelf. Maak je op hetzelfde apparaat een nieuwe sessie, dan wordt je vorige verwijderd (je krijgt eerst een melding). Op Spelen staat **Verder met je sessie**.
+Op het inlogscherm staat **Nieuwe sessie starten**. Vrienden krijgen dan een eigen link (`…/s/abc123`) met een eigen sessiecode, los van de competitie. In een sessie kies je **Toernooi**, **1 tegen 1**, het **Checkout-spel** of **Killer**. Elke sessie heeft ook een eigen monitor- en meekijklink. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt vanzelf. Maak je op hetzelfde apparaat een nieuwe sessie, dan wordt je vorige verwijderd (je krijgt eerst een melding). Op Spelen staat **Verder met je sessie**.
 
 ### Checkout-spel
 Voor 1 of 2 spelers. Alle 20 getallen van 41 tot en met 60 komen één keer langs, in willekeurige volgorde. Je hebt 3 pijlen per getal en de app toont de mogelijke routes. Uitgegooid = 1 punt, dus maximaal 20 punten. Bij 2 spelers gooien ze om de beurt op hetzelfde getal.
 Iedereen kan zonder code spelen via **`…/spel`** (ook te vinden op het inlogscherm). Het **leaderboard** is voor iedereen samen: het bewaart per naam de hoogste score, ook van spellen in vriendensessies. Kijkers zien het onder **Checkout-top**. Als beheerder kun je losse scores verwijderen (×) of het leaderboard wissen.
+
+### Killer
+Voor 2 tot 8 spelers, in een vriendensessie (tabblad **Killer**).
+1. **Getal kiezen:** iedereen gooit om de beurt één pijl met de **andere hand**. Dat getal (1–20) is van hem. Mis, bull of een getal dat al bezet is: nog een keer.
+2. Iedereen begint op 0 punten. **Enkel = 1, dubbel = 2, triple = 3.**
+3. Gooi op je **eigen getal** tot je **5 punten** hebt: dan ben je **killer** (meer dan 5 kan niet).
+4. Een killer gooit op het getal van een ander: die verliest punten. Raakt een killer zijn eigen getal, dan verliest hij zelf punten. Onder de 5 ben je geen killer meer en moet je eerst weer bijgooien.
+5. Ga je door een treffer **onder de 0**, dan lig je eruit. Wie overblijft, wint.
+
+3 pijlen per beurt. Op de knoppen staat bij elk getal van wie het is. Met **Beurt klaar** geef je de beurt eerder door, **⌫** zet een pijl terug. De camera telt ook mee: pijlen eruit halen = beurt klaar. Op de monitor zie je per speler het getal, de punten (5 bolletjes) en wie killer is.
 
 ### Solo en korte spellen
 Onder **1 tegen 1** kies je ook **Solo**: alleen oefenen met een aantal legs (1, 3, 5 of 10). Je ziet je gemiddelde en het aantal pijlen. Bij elk spel kun je nu ook **101** en **201** kiezen.
