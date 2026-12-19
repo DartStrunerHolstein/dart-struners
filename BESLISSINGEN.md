@@ -20,6 +20,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - De Online-lijst staat op de pagina Spelen, onder het profiel.
 
 ### Werkwijze
+- **App opgesplitst door samenvoegen op de server** (december 2026): de code staat in `public/app/`, de server plakt het bij het opvragen weer aan elkaar tot precies de oude pagina. Gekozen boven losse scriptbestanden in de browser: dan zou alles anders gaan samenwerken (variabelen delen, laadvolgorde, zonder verbinding openen via de service worker) en is het risico op stille fouten groter. Bewijs bij het opsplitsen: de samengestelde pagina was letter voor letter gelijk aan de oude.
 - **Eerst een vangnet** (`npm test`), daarna pas verbouwen. Reden: de app is één groot bestand zonder controles; zonder vangnet is opsplitsen gokken.
 - **Geen testsite.** Wat op `main` staat gaat met *Website bijwerken* live. Daarom extra lokaal testen.
 - **Render is niet meer in gebruik:** `render.yaml` en het Render-deel van de handleiding zijn weg. De app draait bij alwaysdata.

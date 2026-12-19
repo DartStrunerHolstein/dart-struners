@@ -27,7 +27,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 ## Opbouw
 
 - `server.js` – Node.js 18+, geen npm-pakketten. Gegevens als JSON-bestanden in `DATA_DIR` (standaard `./data`): `stand.json` (competitie), `sessies.json`, `spelers.json`, `koppel.json` en enkele archieven. Fouten in een route geven nu standaard een 400 met de foutmelding.
-- `public/index.html` – de hele app in één bestand (HTML, CSS, JS). Wordt in stappen opgesplitst (zie Open punten).
+- **De app** staat in losse bestanden in `public/app/`: `stijl.css` (opmaak) en `NN-naam.js` per onderwerp (camera, checkout-spel, competitie, monitor, …). `public/index.html` is alleen het geraamte met de markeringen `/*@STIJL*/` en `/*@APP*/`. De server (`pagina.js`) voegt alles samen tot één pagina, de JS-bestanden op volgorde van hun nummer, binnen één `{ … }`-blok: ze delen dus elkaars variabelen en functies, en de volgorde doet ertoe. Elk bestand moet op zichzelf geldige JavaScript zijn (gecontroleerd in `tests/opbouw.js`). Geen bouwstap; losse app-bestanden zijn niet apart op te vragen.
 - `public/sw.js` – service worker: pagina altijd eerst van het netwerk, `/api` nooit bewaard.
 - `bord/bord.js` + `START-BORD.bat` – doorgeefprogramma op de laptop bij het bord. Leest Autodarts (`/api/state` op poort 3180) en stuurt pijlen naar `/api/koppel/<id>`. De telefoon luistert met een koppelcode (`/api/koppel/code/<code>/wait`) en telt de pijlen in de wedstrijd die daar open staat (één apparaat telt tegelijk).
 - Vriendensessies: `/s/<id>` met een 4-cijferige sessiecode; uitnodigingslink `/s/<id>#code=<code>`.
@@ -37,7 +37,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 - **Code beter opzetten** (afgesproken december 2026), in stappen, telkens met `npm test` en zonder dat de app anders werkt:
   1. Vangnet: `npm test` + deze afspraken – klaar.
-  2. App opsplitsen: `public/index.html` → losse CSS- en JS-bestanden per onderwerp (geen bouwstap); service worker aanpassen.
+  2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + 20 JS-bestanden), samengevoegd door `pagina.js` – klaar.
   3. Lange regels leesbaar maken.
   4. `server.js` in delen splitsen (opslag, koppelen, sessies, routes).
 - **Online + uitnodigen:** gebouwd (december 2026), zie `BESLISSINGEN.md`. Later eventueel pushmeldingen.

@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { bouwPagina } = require('./pagina');
 const { spawn, execFile } = require('child_process');
 
 const PORT = +process.env.PORT || 3000;
@@ -483,7 +484,8 @@ function readBody(req) {
 }
 let pageCache = null;
 function page() {
-  if (!pageCache || process.env.NODE_ENV !== 'production') pageCache = fs.readFileSync(path.join(PUBLIC, 'index.html'));
+  // index.html + public/app/* samengevoegd tot één pagina (zie pagina.js)
+  if (!pageCache || process.env.NODE_ENV !== 'production') pageCache = bouwPagina(PUBLIC);
   return pageCache;
 }
 
