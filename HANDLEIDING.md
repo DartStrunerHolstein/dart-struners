@@ -52,6 +52,15 @@ In een wedstrijd (en in het checkout-spel) staat bovenin **Monitor**: dit appara
 ### Samen spelen op afstand
 In een sessie staat **Uitnodigen**: dat deelt een link waarmee je vriend meteen in de sessie zit (zonder code te typen). Start een wedstrijd; op het andere apparaat verschijnt **Meedoen**. Hebben jullie allebei een bord met camera's, koppel dan ieder zijn eigen camera en kies bij **Mijn camera telt voor:** je eigen naam. Dan telt elk bord alleen in de beurt van die speler, en zien jullie elkaars worpen live.
 
+### Online spelen en uitnodigen
+- Op **Spelen** staat **Online**: spelers met een profiel die de app nu open hebben. Een groen bolletje = vrij, oranje = speelt.
+- Tik op **Uitnodigen**. Er wordt meteen een lobby voor jullie gemaakt. De ander krijgt onderin een melding met **Accepteren** of **Nu niet** (die vervalt na een minuut) en komt bij Accepteren vanzelf in de lobby, zonder code.
+- In de lobby zie je wie er binnen is. Wie uitnodigde kiest het spel en kan nog meer spelers uitnodigen. Bij **Snel kiezen** staan alle spelers uit de lobby, zonder pincodevraag.
+- Start de host een wedstrijd, dan doen de anderen vanzelf mee. Is de host weg? Tik op **Toch zelf kiezen**.
+- Niet gestoord willen worden? Zet **Zichtbaar voor anderen** uit.
+- Iemand zonder profiel of die de app niet open heeft? Gebruik in de lobby gewoon de knop **Uitnodigen** voor een link (WhatsApp e.d.).
+- Een uitnodiging komt alleen binnen als de app open staat (geen pushmeldingen).
+
 ### Vriendensessies
 Op het inlogscherm staat **Nieuwe sessie starten**. Vrienden krijgen dan een eigen link (`…/s/abc123`) met een eigen sessiecode, los van de competitie. In een sessie kies je **Toernooi**, **1 tegen 1** of het **Checkout-spel**. Elke sessie heeft ook een eigen monitor- en meekijklink. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt vanzelf. Maak je op hetzelfde apparaat een nieuwe sessie, dan wordt je vorige verwijderd (je krijgt eerst een melding). Op Spelen staat **Verder met je sessie**.
 

@@ -380,6 +380,13 @@ function sessBroadcast(id) {
   for (const y of w) { clearTimeout(y.t); try { send(y.res, 200, view); } catch (e) {} }
 }
 const newHits = new Map();
+// Nieuwe vriendensessie met een eigen link-id en 4-cijferige code (de code wordt alleen als hash bewaard)
+function maakSessie() {
+  const now = Date.now(), id = newId(), code = String(crypto.randomInt(1000, 10000));
+  sess[id] = { v: 1, S: null, live: null, by: null, h: hashCode(code), c: now, u: now };
+  persistSess();
+  return { id, code };
+}
 function newId() {
   const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
   for (;;) { let id = ''; for (let i = 0; i < 6; i++) id += ch[crypto.randomInt(ch.length)]; if (!sess[id]) return id; }
@@ -485,6 +492,21 @@ let VERSIE = '';
 let bijwerkenBezig = false;
 execFile('git', ['log', '-1', '--format=%h %cd', '--date=format:%d-%m-%Y %H:%M'], { cwd: __dirname, timeout: 5000 }, (e, out) => { if (!e) VERSIE = String(out).trim(); });
 
+// ---------- online: wie is er online, uitnodigen, lobby ----------
+const online = require('./online')({
+  splOk,
+  splNaam: id => (spl.list[id] && spl.list[id].n) || '',
+  sessieMaken: () => { sessClean(); return Object.keys(sess).length >= SESS_MAX ? null : maakSessie(); },
+  sessieCheck: (id, code) => !!sess[id] && typeof code === 'string' && code !== '' && sessOk(sess[id], code),
+  // Host van een lobby = het profiel dat de eerste Online-uitnodiging stuurde; alleen die kiest het spel
+  sessieHost: (id, profiel) => {
+    const x = sess[id]; if (!x) return null;
+    if (profiel && !(x.host && spl.list[x.host])) { x.host = profiel; persistSess(); }
+    return x.host && spl.list[x.host] ? x.host : null;
+  },
+  send, readBody
+});
+
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -497,7 +519,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // App-bestanden (installeerbare app): manifest, service worker, iconen
-    if (req.method === 'GET' && (p === '/manifest.webmanifest' || p === '/sw.js' || /^\/icons\/[a-z0-9-]+\.png$/.test(p) || p === '/favicon.ico')) {
+    if (req.method === 'GET' && (p === '/manifest.webmanifest' || p === '/sw.js' || /^\/icons\/[a-z0-9-]+\.png$/.test(p) || /^\/js\/[a-z0-9-]+\.js$/.test(p) || p === '/favicon.ico')) {
       const f = p === '/favicon.ico' ? '/icons/favicon-32.png' : p;
       const type = f.endsWith('.png') ? 'image/png' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/manifest+json; charset=utf-8';
       let buf; try { buf = fs.readFileSync(path.join(PUBLIC, f)); } catch { return send(res, 404, { error: 'Niet gevonden' }); }
@@ -518,9 +540,7 @@ const server = http.createServer(async (req, res) => {
         const oid = String(o && o.id || '').toLowerCase();
         if (/^[a-z0-9]{6}$/.test(oid) && sess[oid] && sessOk(sess[oid], o.code)) { delete sess[oid]; sessBroadcast(oid); }
       }
-      const id = newId(), code = String(crypto.randomInt(1000, 10000));
-      sess[id] = { v: 1, S: null, live: null, by: null, h: hashCode(code), c: now, u: now };
-      persistSess();
+      const { id, code } = maakSessie();
       return send(res, 200, { id, code });
     }
 
@@ -995,6 +1015,9 @@ const server = http.createServer(async (req, res) => {
       chatChanged();
       return send(res, 200, { ok: true });
     }
+
+    // Online: wie is er online, uitnodigen, lobby (zie online.js)
+    if (p.startsWith('/api/online/')) { if (await online.route(req, res, p, url) !== false) return; }
 
     if (req.method === 'POST' && p === '/api/state') {
       if (blocked(ip)) return send(res, 429, { error: 'Te vaak geprobeerd. Wacht 5 minuten.' });

@@ -4,7 +4,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ## December 2026
 
-### Online + uitnodigen (nog te bouwen)
+### Online + uitnodigen
 - Een tabblad **Online** onder Spelen: spelers met een profiel die de app nu open hebben. Uitnodigen → de ander krijgt een melding met **Accepteren / Weigeren** → samen in een **lobby** (een vriendensessie) waar het spel gekozen wordt.
 - **Onzichtbaar:** ja, met een schakelaar "Zichtbaar voor anderen" (standaard aan).
 - **Groepen:** meerdere spelers in één lobby uitnodigen kan (met z'n drieën, 2 tegen 2, toernooi).
@@ -12,6 +12,12 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Melding:** alleen als de app open staat; geen pushmeldingen (op iPhone wisselvallig en veel werk). Eventueel later.
 - **De uitnodigingslink blijft**, voor iedereen zonder profiel of die de app niet open heeft (WhatsApp e.d.). Die komt in dezelfde lobby uit.
 - Alleen spelers met een profiel zien de Online-lijst; uitnodigingen vervallen na 60 seconden en zijn beperkt in aantal (tegen lastigvallen).
+- **Gebouwd (december 2026):** server in `online.js`, app in `public/js/online.js`. Online-lijst en uitnodigingen staan alleen in het geheugen (na een herstart even leeg); de host wordt bij de sessie bewaard (`host` in `sessies.json`).
+- **Lobby = vriendensessie.** Uitnodigen vanuit Spelen maakt een nieuwe sessie; de genodigde krijgt de sessiecode pas na *Accepteren*. Wie zonder profiel via de link binnenkomt, ziet de lobby ook en wacht net als de anderen.
+- **Alleen de host nodigt uit vanuit de lobby** (de server controleert dat). Anderen kunnen wel de link delen.
+- **Niet-hosts** zien "<host> kiest het spel" en doen vanzelf mee zodra de host een wedstrijd start (één keer per wedstrijd). Met "Toch zelf kiezen" kan iemand het overnemen, bijvoorbeeld als de host weg is. Dit wordt alleen in de app geregeld, niet op de server: het zijn vrienden onder elkaar.
+- **Geen pincodevraag voor lobbyleden.** Normaal vraagt de app de pincode als je een profielnaam gebruikt die niet op jouw apparaat staat. Voor spelers die in de lobby zitten (host + wie accepteerde) niet: zij hebben zelf ja gezegd.
+- De Online-lijst staat op de pagina Spelen, onder het profiel.
 
 ### Werkwijze
 - **Eerst een vangnet** (`npm test`), daarna pas verbouwen. Reden: de app is één groot bestand zonder controles; zonder vangnet is opsplitsen gokken.

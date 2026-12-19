@@ -31,6 +31,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 - `public/sw.js` – service worker: pagina altijd eerst van het netwerk, `/api` nooit bewaard.
 - `bord/bord.js` + `START-BORD.bat` – doorgeefprogramma op de laptop bij het bord. Leest Autodarts (`/api/state` op poort 3180) en stuurt pijlen naar `/api/koppel/<id>`. De telefoon luistert met een koppelcode (`/api/koppel/code/<code>/wait`) en telt de pijlen in de wedstrijd die daar open staat (één apparaat telt tegelijk).
 - Vriendensessies: `/s/<id>` met een 4-cijferige sessiecode; uitnodigingslink `/s/<id>#code=<code>`.
+- **Online + uitnodigen:** server `online.js` (routes `/api/online/...`, alles in het geheugen), app `public/js/online.js`. Losse app-bestanden staan in `public/js/` en praten alleen via het koppelstuk `window.DS` (onderaan het script in `index.html`) met de app; `index.html` roept ze aan via `window.OL`. Nieuwe onderdelen op dezelfde manier bouwen.
 
 ## Open punten
 
@@ -39,7 +40,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
   2. App opsplitsen: `public/index.html` → losse CSS- en JS-bestanden per onderwerp (geen bouwstap); service worker aanpassen.
   3. Lange regels leesbaar maken.
   4. `server.js` in delen splitsen (opslag, koppelen, sessies, routes).
-- **Online + uitnodigen** (zie `BESLISSINGEN.md`): bouwen na stap 1, in eigen bestanden en met eigen controles.
+- **Online + uitnodigen:** gebouwd (december 2026), zie `BESLISSINGEN.md`. Later eventueel pushmeldingen.
 - **Tellen op de server** in plaats van op de telefoon (camera): grootste verbetering voor de koppeling, later.
 - Speelscherm op de telefoon: toetsen 11–20, Bull en Mis vallen onder de rand; knoppen bovenin krap.
 - Logo op de monitor: op brede schermen zweeft de veer los van de pijl.
