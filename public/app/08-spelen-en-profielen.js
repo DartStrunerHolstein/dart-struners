@@ -111,7 +111,7 @@ function vSpelenPage(){const mine=mijnSess(),L=mySess().filter(x=>x.id!==mine);
   ${vProfiel()}
   ${window.OL?OL.spelenHtml():''}
   <div class="hgrid">${mine?hcard('/s/'+mine,'vr','Verder met je sessie','Sessie '+mine+' · ga verder waar je gebleven was'):''}
-  <button class="hc" data-a="newsess"><span class="hi">${ico('vr')}</span><span class="ht"><b>Nieuwe sessie met vrienden</b><small>Toernooi, 1 tegen 1, solo, checkout-spel, Killer of Count-up. Je krijgt een eigen link en code</small></span><span class="ha" aria-hidden="true">›</span></button></div>
+  <button class="hc pri" data-a="newsess"><span class="hi">${ico('vr')}</span><span class="ht"><b>Nieuwe sessie met vrienden</b><small>Toernooi, 1 tegen 1, solo, checkout-spel, Killer of Count-up. Je krijgt een eigen link en code</small></span><span class="ha" aria-hidden="true">›</span></button></div>
   ${newConf?`<div class="conf" style="max-width:760px;margin-top:10px"><p style="margin:0 0 10px">Je vorige sessie (${esc(mine)}) wordt dan verwijderd, met alles wat erin stond. Doorgaan?</p><div class="row"><button class="btn pri" data-a="newsess">Ja, nieuwe sessie</button><button class="btn" data-a="newno">Annuleren</button></div></div>`:''}
   <div class="err">${esc(newErr)}</div>
   <h2 style="margin-top:28px">Sessie van een vriend openen</h2>

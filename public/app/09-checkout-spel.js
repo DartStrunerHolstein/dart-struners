@@ -83,7 +83,7 @@ function spTopBlok(px){const so=spSoort(px),mag=spTop(px).length&&admin&&ADM()&&
 function spTopKijk(){return`<div class="kscroll"><h2 class="tvh2">Checkout-top</h2><p class="kempty" style="margin:0 0 12px">Hoogste score per speler, max. 20 punten. Zelf spelen? Ga naar ${esc(location.origin)}/spel</p>${[3,6].filter(px=>spTop(px).length).map(px=>`<h3 class="kh">${spSoort(px).t} · ${px} pijlen</h3>${spTopHtml(true,0,px)}`).join('')}</div>`}
 const spTopIets=()=>top.list.length+top.list6.length>0;
 function vSpel(){const p=SP();
-  if(p.on)return`<h2>Checkout-spel</h2><p class="stat">Bezig: ${esc(spN(0))}${p.n===2?' tegen '+esc(spN(1)):''}</p><div class="row"><button class="btn pri" data-a="spopen">Verder spelen</button></div>`;
+  if(p.on)return`<h2>Checkout-spel</h2><p class="stat">Bezig: ${esc(spN(0))}${p.n===2?' tegen '+esc(spN(1)):''}</p><div class="row"><button class="btn pri big" data-a="spopen">Verder spelen</button></div>`;
   const top=spTopBlok(p.px);
   if(p.done)return`<h2>Uitslag</h2>${msg?`<p class="stat" style="color:var(--pinkt)">${esc(msg)}</p>`:''}${p.n===2?`<p class="stat">${p.hits[0]===p.hits[1]?'Gelijkspel!':esc(spN(p.hits[0]>p.hits[1]?0:1))+' wint met '+Math.max(...p.hits)+' – '+Math.min(...p.hits)+' punten'}</p>`:`<p class="stat">${p.hits[0]} van de 20 punten</p>`}${spTable()}
    <div class="row" style="margin:12px 0 0"><button class="btn pri" data-a="spstart">Opnieuw met dezelfde spelers</button><button class="btn" data-a="spnew">Nieuw spel</button></div>${(()=>{const L=(p.n===2?[0,1]:[0]).map(i=>String(p.names[i]||'').trim()).filter(n=>n&&prOf(n));if(p.px===6)return'';return L.length?`<p class="stat" style="margin-top:12px">${L.map(n=>`<a href="/kijk?dis=co&speler=${encodeURIComponent(fixName(n))}">Statistieken van ${esc(fixName(n))} ›</a>`).join(' · ')}</p>`:`<p class="stat" style="margin-top:12px">Met een profiel worden je statistieken per getal bewaard.</p>`})()}${top}`;
@@ -93,7 +93,7 @@ function vSpel(){const p=SP();
   <div style="max-width:560px;display:grid;gap:8px;margin:12px 0"><input type="text" id="sp1" maxlength="24" list="spl-dl" autocomplete="off" placeholder="${p.n===2?'Speler 1':'Je naam'}" value="${esc(p.names[0])}" aria-label="Speler 1">${p.n===2?`<input type="text" id="sp2" maxlength="24" list="spl-dl" autocomplete="off" placeholder="Speler 2" value="${esc(p.names[1])}" aria-label="Speler 2">`:''}${prChips(p.n===2?'sp1,sp2':'sp1')}</div>
   <div class="set"><label>Uitgooien<select id="dout"><option value="1"${S.dout?' selected':''}>Dubbel uit</option><option value="0"${S.dout?'':' selected'}>Enkel uit</option></select></label></div>
   <p class="stat" style="margin:4px 0 12px">Vul een naam in om op het leaderboard te komen.</p>
-  <div class="row"><button class="btn pri" data-a="spstart">Start spel</button></div>${top}`}
+  <div class="row"><button class="btn pri big" data-a="spstart">Start spel</button></div>${top}`}
 function spOv(){const p=SP(),rem=spRem(p),left=spOver(p),rs=spRoutes(p),b1=p.px===6&&p.bt===1;
   return`<div class="ovb">
    <div class="ovh"><span>Checkout-spel · ${S.dout?'dubbel uit':'enkel uit'} · ${p.px} pijlen</span><span class="ovr"><button class="btn" data-a="monlocal">Monitor</button>${camBtn()}<button class="btn" data-a="sound">${S.sound?'Geluid aan':'Geluid uit'}</button><button class="btn" data-a="spclose">Menu</button></span></div>

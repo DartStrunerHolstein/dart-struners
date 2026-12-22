@@ -83,14 +83,14 @@ const klPips=p=>Array.from({length:KL_MAX},(_,i)=>`<i class="${i<p?'f':''}"></i>
 function klTabel(dark){const k=KL();
   return`<table class="tbl sptbl kltbl${dark?' dk':''}"><thead><tr><th class="tn">Speler</th><th>Getal</th><th>Punten</th><th></th></tr></thead><tbody>${k.names.map((_,i)=>`<tr class="${k.on&&k.fase==='spel'&&k.cur===i?'on':''}${k.uit[i]?' uit':''}"><td class="tn">${esc(klN(i))}</td><td class="pt">${k.nums[i]||'–'}</td><td><span class="klpip">${klPips(k.pts[i]||0)}</span></td><td>${k.uit[i]?'eruit':klKiller(k,i)?'<b class="klk">KILLER</b>':''}</td></tr>`).join('')}</tbody></table>`}
 function vKiller(){const k=KL();
-  if(k.on)return`<h2>Killer</h2><p class="stat">Bezig: ${k.names.map((_,i)=>esc(klN(i))).join(', ')}</p><div class="row"><button class="btn pri" data-kla="open">Verder spelen</button></div>`;
+  if(k.on)return`<h2>Killer</h2><p class="stat">Bezig: ${k.names.map((_,i)=>esc(klN(i))).join(', ')}</p><div class="row"><button class="btn pri big" data-kla="open">Verder spelen</button></div>`;
   if(k.done)return`<h2>Uitslag Killer</h2><p class="stat" style="color:var(--pinkt);font-size:20px"><b>${esc(klN(k.win))}</b> wint!</p>${klTabel()}
     <div class="row" style="margin:12px 0 0"><button class="btn pri" data-kla="start">Opnieuw met dezelfde spelers</button><button class="btn" data-kla="nieuw">Nieuw spel</button></div>`;
   return`<h2>Killer</h2><p class="stat">Iedereen gooit eerst met de andere hand een eigen getal. Gooi op je eigen getal tot je 5 punten hebt (enkel 1, dubbel 2, triple 3): dan ben je <b>killer</b>. Een killer haalt punten af bij de anderen door op hun getal te gooien. Onder de 0 lig je eruit; onder de 5 ben je geen killer meer. Raakt een killer zijn eigen getal, dan kost dat punten. Wie overblijft, wint.</p>
   <form id="klf" class="row" style="max-width:560px"><input type="text" id="klnm" maxlength="24" list="spl-dl" placeholder="Naam speler" autocomplete="off" aria-label="Naam speler"><button class="btn pri">Toevoegen</button></form>${prChips('klnm')}
   ${k.names.length?`<ul class="list">${k.names.map((n,i)=>`<li><span class="sd">${i+1}</span><span class="n">${esc(n)}</span><button class="x" data-kldel="${i}" aria-label="Verwijder ${esc(n)}">×</button></li>`).join('')}</ul>`:'<p class="empty">Nog geen spelers. Voeg er minstens 2 toe.</p>'}
   ${msg?`<p class="stat" style="color:var(--pinkt)">${esc(msg)}</p>`:''}
-  <div class="row"><button class="btn pri" data-kla="start"${k.names.length<2?' disabled':''}>Start Killer</button></div>`}
+  <div class="row"><button class="btn pri big" data-kla="start"${k.names.length<2?' disabled':''}>Start Killer</button></div>`}
 function klKop(k){
   if(k.fase==='getal')return`<small>Getal kiezen · gooi met je andere hand</small><div class="kln">${esc(klN(k.cur))}</div><small>${k.names.filter((_,i)=>k.nums[i]).length} van ${k.names.length} getallen verdeeld</small>`;
   const i=k.cur,p=k.pts[i]||0;

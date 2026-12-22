@@ -1,4 +1,7 @@
 /* ---------- opstarten ---------- */
+// Startpagina: groot logo (elders een smalle balk); een tik erop gooit de pijl opnieuw
+if(HOME&&!tv){document.body.classList.add('home');const hin=document.querySelector('.hin');
+  hin.querySelector('.logo').addEventListener('click',()=>{hin.classList.remove('gooi');void hin.offsetWidth;hin.classList.add('gooi')})}
 (async()=>{
   if(tv){tvTO=setTimeout(()=>{tvSlow=true;renderTV()},10000);renderTV();stream();liveFetch();setInterval(()=>{if(KIJK||monLive()||Date.now()%15000<5000)liveFetch()},5000);return}
   if(HOME||SPELEN){ready=true;render();if(SPELEN)checkSessies();splInit();return}

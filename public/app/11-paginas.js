@@ -6,7 +6,7 @@ function vComp(){
   ${P.length?`<ul class="list">${P.map((p,i)=>`<li><span class="sd">${i+1}</span><span class="n">${esc(p)}</span><button class="x" data-cdel="${i}" aria-label="Verwijder ${esc(p)}">×</button></li>`).join('')}</ul>`:'<p class="empty">Nog geen spelers. Voeg er minstens 3 toe.</p>'}
   ${P.length>=2?`<p class="stat">${P.length*(P.length-1)} wedstrijden in totaal</p>`:''}
   <div class="set">${gameSel()}<label>Speelschema<select id="lot"><option value="1"${S.lot?' selected':''}>Willekeurig loten</option><option value="0"${S.lot?'':' selected'}>Volgorde van de lijst</option></select></label></div>
-  <button class="btn pri" data-a="cstart"${P.length<3?' disabled':''}>Start competitie</button>`;
+  <button class="btn pri big" data-a="cstart"${P.length<3?' disabled':''}>Start competitie</button>`;
   const M=cMatches(),done=M.filter((m,k)=>getO('C'+k).win!==null).length;
   const tg=`<div class="mode kind" style="max-width:360px"><button data-ctab="stand" class="${ctab==='stand'?'on':''}">Stand</button><button data-ctab="wedstrijden" class="${ctab==='wedstrijden'?'on':''}">Wedstrijden</button></div>`;
   let h='';
@@ -19,7 +19,7 @@ function vComp(){
     const rounds={};M.forEach((m,k)=>{(rounds[m.rd]=rounds[m.rd]||[]).push(k)});
     const next=Object.keys(rounds).find(r=>rounds[r].some(k=>getO('C'+k).win===null));
     h+=`<h2>Wedstrijden</h2><p class="stat">${done} van ${M.length} gespeeld · eerst de heenronde, daarna de terugwedstrijden</p>`+
-      Object.keys(rounds).map(r=>`<h3 class="rd">Ronde ${r}${r===next?' · nu aan de beurt':''}</h3><div class="grid" style="margin-bottom:8px">${rounds[r].map(k=>cCard('C'+k,M[k])).join('')}</div>`).join('');
+      Object.keys(rounds).map(r=>`<h3 class="rd">Ronde ${r}${r===next?' · nu aan de beurt':''}</h3><div class="grid${r===next?' nu':''}" style="margin-bottom:8px">${rounds[r].map(k=>cCard('C'+k,M[k])).join('')}</div>`).join('');
   }
   h+=`<div class="set" style="margin-top:20px">${gameSel()}</div>`+(!ADM()?'':cConf?`<div class="conf"><p style="margin:0 0 6px"><b>Let op: de huidige competitie verdwijnt.</b></p><p style="margin:0 0 10px">De stand, alle uitslagen en de competitie-statistieken worden gewist en zijn daarna niet meer terug te halen. De spelers blijven staan. Download de gegevens eerst als je ze wilt bewaren.</p><div class="row"><button class="btn pri" data-a="crpt">Eerst downloaden (PDF)</button><button class="btn danger" data-a="creset">Verwijderen en opnieuw beginnen</button><button class="btn" data-a="cno">Annuleren</button></div></div>`:`<div class="row"><button class="btn" data-a="crpt">Competitie downloaden (PDF)</button><button class="btn" data-a="cask">Nieuwe competitie</button></div>`);
   return tg+h;
@@ -31,8 +31,8 @@ function linksHtml(){
    <div>Bewaar deze gegevens. Met de link en de code kan iemand anders deze sessie ook beheren. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt. Maak je op dit apparaat een nieuwe sessie, dan wordt deze verwijderd.</div>
    <div class="lk"><code>${esc(o)}</code><button class="btn" data-copy="${esc(o)}">Kopieer</button></div>
    <div class="lk"><code>Sessiecode: ${esc(pin)}</code><button class="btn" data-copy="${esc(pin)}">Kopieer</button></div>
-   <div class="row" style="align-items:center"><button class="btn pri" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Deelt een link waarmee je vriend meteen in deze sessie zit, zonder code te typen.'}</span></div>
-   <div class="row" style="align-items:center"><button class="btn${S.zichtbaar===false?'':' pri'}" data-a="zicht">${S.zichtbaar===false?'Niet zichtbaar in Live kijken':'Zichtbaar in Live kijken'}</button><span class="stat" style="margin:0">${S.zichtbaar===false?'Alleen wie jullie kijklink heeft, kan meekijken.':'Iedereen ziet jullie wedstrijd bij Live kijken. Tik om te verbergen.'}</span></div>`:''}<h3${SID?' style="margin-top:12px"':''}>Delen en monitor</h3>
+   <div class="row" style="align-items:center"><button class="btn" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Deelt een link waarmee je vriend meteen in deze sessie zit, zonder code te typen.'}</span></div>
+   <div class="row" style="align-items:center"><button class="btn" data-a="zicht">${S.zichtbaar===false?'Niet zichtbaar in Live kijken':'Zichtbaar in Live kijken'}</button><span class="stat" style="margin:0">${S.zichtbaar===false?'Alleen wie jullie kijklink heeft, kan meekijken.':'Iedereen ziet jullie wedstrijd bij Live kijken. Tik om te verbergen.'}</span></div>`:''}<h3${SID?' style="margin-top:12px"':''}>Delen en monitor</h3>
    ${SID?'':`<div>Startpagina voor iedereen, met Live kijken, Spelen en Monitor:</div>
    <div class="lk"><code>${esc(o)}/</code><button class="btn" data-copy="${esc(o)}/">Kopieer</button></div>`}
    <div>Monitor in de dartruimte: open deze link op de computer aan de monitor.</div>
@@ -90,7 +90,7 @@ function vToernooi(){
   <div class="set"><label>Wedstrijden<select id="bo">${[1,3,5,7].map(v=>`<option value="${v}"${v==S.bo?' selected':''}>Best of ${v}</option>`).join('')}</select></label>
   <label>Finale<select id="boF">${[1,3,5,7].map(v=>`<option value="${v}"${v==S.boF?' selected':''}>Best of ${v}</option>`).join('')}</select></label>
   ${gameSel()}</div>
-  <div class="set" style="margin-top:-8px"><label>Loting<select id="lot"><option value="1"${S.lot?' selected':''}>Willekeurig bij start</option><option value="0"${S.lot?'':' selected'}>Volgorde van de lijst</option></select></label></div><div class="row"><button class="btn pri" data-a="start"${S.players.length<3?' disabled':''}>Start toernooi</button></div>`;
+  <div class="set" style="margin-top:-8px"><label>Loting<select id="lot"><option value="1"${S.lot?' selected':''}>Willekeurig bij start</option><option value="0"${S.lot?'':' selected'}>Volgorde van de lijst</option></select></label></div><div class="row"><button class="btn pri big" data-a="start"${S.players.length<3?' disabled':''}>Start toernooi</button></div>`;
 }
 let invMsg='';
 async function invite(){const url=location.origin+'/s/'+SID+'#code='+encodeURIComponent(pin);

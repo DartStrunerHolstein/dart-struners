@@ -6,6 +6,8 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ### Startpagina
 - **Spelen staat centraal** als grote spelknop (wens van Patrick, met een spelmenu als voorbeeld); Live kijken, Statistieken en Monitor klein eronder. In de eigen roze stijl gehouden.
+- **Eén stijl voor de hele app** (Patrick, december 2026): belangrijke knoppen roze met een dikke donkere onderrand (`.btn.pri`), de knop die een spel start extra groot (`.btn.big`), al het andere wit en rustig. Per scherm zo min mogelijk roze knoppen, anders valt niets meer op. Kleuren staan als `--knop`, `--rand` en `--dik` bovenaan `stijl.css`.
+- **Logo en kop:** groot logo alleen op de startpagina, elders een smalle balk; geen uitlegtekst en geen sterretjes meer. De pijl vliegt erin bij het openen en als je op het logo tikt. Wie op het apparaat 'minder beweging' heeft aanstaan, ziet geen animatie.
 - **Geen losse knop Checkout-spel meer op Spelen** (Patrick): het is één van de spellen binnen een sessie. De pagina `/spel` blijft bestaan voor wie de link heeft.
 
 ### Count-up (spelvorm)

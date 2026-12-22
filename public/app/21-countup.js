@@ -94,14 +94,14 @@ function cuBeurten(){const k=CU(),st=cuStand(k),ix=cuRang(k,st);
   return`<div class="cusc"><table class="tbl sptbl cutbl"><thead><tr><th class="tn">Beurt</th>${Array.from({length:CU_BEURTEN},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${ix.map(i=>`<tr><td class="tn">${esc(cuN(i))}</td>${Array.from({length:CU_BEURTEN},(_,b)=>`<td>${st.b[i][b]===undefined?'–':st.b[i][b]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 const cuUitslag=k=>{const st=cuStand(k);return k.names.length===1?st.t[0]+' punten':cuN(k.win)+' wint!'};
 function vCountup(){const k=CU();
-  if(k.on)return`<h2>Count-up</h2><p class="stat">Bezig: ${k.names.map((_,i)=>esc(cuN(i))).join(', ')}</p><div class="row"><button class="btn pri" data-cua="open">Verder spelen</button></div>`;
+  if(k.on)return`<h2>Count-up</h2><p class="stat">Bezig: ${k.names.map((_,i)=>esc(cuN(i))).join(', ')}</p><div class="row"><button class="btn pri big" data-cua="open">Verder spelen</button></div>`;
   if(k.done)return`<h2>Uitslag Count-up</h2><p class="stat" style="color:var(--pinkt);font-size:20px"><b>${esc(cuUitslag(k))}</b>${k.bull?' Na bullen.':''}</p>${cuTabel()}${cuBeurten()}
     <div class="row" style="margin:12px 0 0"><button class="btn pri" data-cua="start">Opnieuw met dezelfde spelers</button><button class="btn" data-cua="nieuw">Nieuw spel</button><button class="btn" data-cua="undo">Laatste pijl terug</button></div>`;
   return`<h2>Count-up</h2><p class="stat">Gooi om de beurt 3 pijlen, ${CU_BEURTEN} beurten lang. Alle punten tellen op: wie het hoogste totaal gooit, wint. Gelijk bovenaan? Dan beslist één pijl op de bull. Voor 1 tot ${CU_SPELERS} spelers.</p>
   <form id="cuf" class="row" style="max-width:560px"><input type="text" id="cunm" maxlength="24" list="spl-dl" placeholder="Naam speler" autocomplete="off" aria-label="Naam speler"><button class="btn pri">Toevoegen</button></form>${prChips('cunm')}
   ${k.names.length?`<ul class="list">${k.names.map((n,i)=>`<li><span class="sd">${i+1}</span><span class="n">${esc(n)}</span><button class="x" data-cudel="${i}" aria-label="Verwijder ${esc(n)}">×</button></li>`).join('')}</ul>`:'<p class="empty">Nog geen spelers. Voeg er minstens 1 toe.</p>'}
   ${msg?`<p class="stat" style="color:var(--pinkt)">${esc(msg)}</p>`:''}
-  <div class="row"><button class="btn pri" data-cua="start"${k.names.length?'':' disabled'}>Start Count-up</button></div>`}
+  <div class="row"><button class="btn pri big" data-cua="start"${k.names.length?'':' disabled'}>Start Count-up</button></div>`}
 // Bullen bij gelijkspel: camera, tik op het bord of zelf de winnaar aanwijzen
 function cuBullHtml(k,big){const b=k.bull,R=cuBull(b),kl=big?'tvact':'bullk',pri=big?'pri':'btn pri',sec=big?'':'btn';
   const rij=b.ps.map((i,x)=>{const d=b.d[i];return`<li class="${R.done&&R.win===i?'w':''}"><span>${x+1}. ${esc(cuN(i))}</span><b>${d?esc(d.lab)+' · '+bdCm(d.r):'<i>nog gooien</i>'}</b></li>`}).join('');
