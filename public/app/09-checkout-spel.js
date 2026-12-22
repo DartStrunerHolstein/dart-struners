@@ -25,7 +25,7 @@ function spRoutes(p){const rem=spRem(p),left=spOver(p),nm=spN(p.cur),rs=routes(r
   return r.length<3?rs:[r,...rs.filter(x=>x.join(' ')!==k)]}
 // Vanuit Training in de carrière (/spel?training=<save>): je speelt alleen, onder je eigen profiel, en een hele ronde wordt bij je training bewaard
 const TRAIN=SPELP?Math.min(3,+(new URLSearchParams(location.search).get('training'))||0):0;
-function spTrain(){const p=SP(),ik=prIk();if(!ik){location.replace('/carriere');return}
+function spTrain(){document.documentElement.classList.add('cdonker');const p=SP(),ik=prIk();if(!ik){location.replace('/carriere');return}
   if(p.on)return; // er loopt nog een spel: eerst verder spelen
   p.px=new URLSearchParams(location.search).get('px')==='6'?6:3;p.n=1;p.names=[ik.n,''];p.done=false;p.tr=TRAIN;spSave()}
 async function spTrainKlaar(p){const ik=prIk();if(!p.tr||p.n!==1||!ik)return'';

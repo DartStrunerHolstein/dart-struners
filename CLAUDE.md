@@ -38,7 +38,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 ## Open punten
 
-- **Carrière:** stap 1 (Q-School), 2 (Pro Tour) en 3a (European, Challenge en Development Tour) gebouwd; stap 3b (majors met sets) tot en met 5 staan in `BESLISSINGEN.md`. Nieuwe stijl met tegels klaar op alle schermen; daarna een tabblad Training (zie `BESLISSINGEN.md`).
+- **Carrière:** stap 1 (Q-School), 2 (Pro Tour) en 3a (European, Challenge en Development Tour) gebouwd; stap 3b (majors met sets) tot en met 5 staan in `BESLISSINGEN.md`. Nieuwe stijl met tegels klaar op alle schermen; tabblad Training ook (checkout-spel en opnieuw meten); meer trainingsspellen kan later.
 - **Code beter opzetten** (afgesproken december 2026), in stappen, telkens met `npm test` en zonder dat de app anders werkt:
   1. Vangnet: `npm test` + deze afspraken – klaar.
   2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + JS-bestanden; Killer kwam erbij als `20-killer.js`, Count-up als `21-countup.js`, de carrièrewedstrijd als `22-carriere.js`, opstarten is nu `23-opstarten.js`), samengevoegd door `pagina.js` – klaar.

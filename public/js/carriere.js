@@ -392,7 +392,7 @@
     return `<section class="czt czvol czkeus" id="cakeus"><h3 class="czh">Je nieuwe meting</h3><div class="czc"><div><small>Nu</small><b>${DS.f1(n.b)}</b></div><div><small>Gemeten</small><b class="cam">${DS.f1(k.gem)}</b></div></div>
       <p>${v > 0 ? 'Je gooide beter. Neem je dit over, dan worden je tegenstanders sterker.' : v < 0 ? 'Je gooide minder. Neem je dit over, dan worden je tegenstanders makkelijker.' : 'Precies gelijk gebleven.'}${n.hoe === 'realistisch' ? ' Je stapt dan over van Realistisch naar tegenstanders rond jouw niveau.' : ''}</p>
       ${T.mag ? '' : '<p><b>Speel eerst je toernooi af.</b> Daarna kun je het nieuwe niveau overnemen.</p>'}
-      <div class="row"><button class="btn pri" data-ca="niveau" data-over="1"${T.mag ? dis() : ' disabled'}>Overnemen</button>${knop('niveau', 'Oude niveau houden')}</div></section>`;
+      <div class="row"><button class="btn pri" type="button" data-ca="niveau" data-over="1"${T.mag ? dis() : ' disabled'}>Overnemen</button>${knop('niveau', 'Oude niveau houden')}</div></section>`;
   }
   function vTraining() {
     const T = D.training || { lijst: [], mag: false }, n = D.c.niveau;

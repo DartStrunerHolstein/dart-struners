@@ -590,7 +590,6 @@ body.home #nav{display:none}
 .canr{font:400 28px Anton,Impact,sans-serif}.topnav .lnk{background:none;border:0;padding:0;color:var(--pinkt);font-family:inherit;font-size:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .cakt{display:block;max-width:760px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px}.cakt.nu{border-color:var(--pink)}.cakt summary{cursor:pointer;list-style:none}.cakt summary::-webkit-details-marker{display:none}.cakt summary>span,.cakt>span{display:grid;gap:2px}.cakt small{color:var(--mut);font-weight:600;font-size:13px}.cakt small.cam{color:var(--pinkt)}.cakt .cakl{margin:10px 0 0}
 .cadr{text-align:right}.cazk{display:grid;gap:4px;max-width:420px;font-size:14px;font-weight:700;color:var(--mut)}.cagrens td{border-bottom:3px solid var(--pink)!important}
-@media(max-width:600px){#nav:has([data-ctb]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#nav [data-ctb]{padding:0 4px;font-size:13px}}
 .carl td.tn{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.carlk{margin:4px 0 12px}.carlk button{min-height:44px}.cazk{margin:0 0 12px}.can>.btn.pri{justify-content:center;text-align:center}.carlk button.on{background:var(--pinkt);color:#fff}
 .can .btn.big{height:auto;padding-top:12px;padding-bottom:16px;line-height:1.1;white-space:normal}@media(max-width:600px){.can .cagr{font-size:34px}}
 .cana{border-top:1px solid var(--line);padding-top:12px;width:100%}.cana small{color:var(--mut);font-weight:600}
@@ -657,4 +656,4 @@ html.cdonker{color-scheme:dark;background:#14060e}
 @media(max-width:600px){.czsub{display:grid;grid-template-columns:1fr 1fr;gap:6px}.czhalf .czc b{font-size:22px}}
 /* Training */
 .czoef .btn{justify-content:center;margin-top:auto}.czoef .czb{width:220px;height:220px;opacity:.16}.czoef .czc b{font-size:22px}.czkeus{border-color:var(--pink);background:#3a0f28}.czkeus .czc{display:flex;gap:32px}
-@media(max-width:900px){.czoef{grid-column:1/-1}}@media(max-width:600px){.cdonker nav button{padding:0 2px;font-size:15px}}
+@media(max-width:900px){.czoef{grid-column:1/-1}}@media(max-width:600px){.cdonker nav button{padding:0 2px;font-size:clamp(11px,3.7vw,15px);letter-spacing:0}}
