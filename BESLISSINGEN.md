@@ -19,6 +19,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Geen Tour Card = meteen door naar volgend jaar** (Patrick); het seizoen wordt dan zonder jou gespeeld. De Challenge Tour komt in stap 3.
 - **Majors tellen pas mee als je ze zelf kunt spelen** (Patrick, stap 3/4). Bedragen op de Order of Merit zijn daardoor lager dan in het echt.
 - **Ranglijsten:** Order of Merit 2 jaar, ProTour 1 jaar, seizoenslijst per jaar. Geld telt vanaf het jaar waarin je je kaart kreeg. Een kaart geldt twee jaar; daarna houdt alleen de top 64 hem. Kaart kwijt = volgend jaar meteen in de Final Stage.
+- **Spelers stoppen en er komt nieuw talent bij** (Patrick): na elk seizoen, met een kans die vanaf 38 jaar oploopt (`stopKans`; geen kaart = eerder, top 32 = later). Voor elke gestopte prof komt een verzonnen talent van 17 tot 21 jaar op Q-School, dat tot zijn 27e naar zijn eigen top groeit. Vanaf 42 leveren spelers langzaam in. Geboortejaren uit Wikidata; onbekende worden geschat en niet getoond. Je eigen darter hoeft nooit te stoppen.
 - Vereenvoudigd: de andere Q-School en de laatste kaarten (Challenge/Development Tour) worden kort uitgerekend; de kalender volgt het schema van 2026, onbekende plaatsen blijven leeg; computeruitslagen altijd op echte lengte.
 - Saves van versie 1 worden bij het starten van de server bijgewerkt (`migreer`); het oude bestand blijft staan als `carriere.json.v1`.
 - Echte namen mogen, **geen foto's of PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.

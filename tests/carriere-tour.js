@@ -60,6 +60,23 @@ module.exports = async function () {
   check('zonder kaart: seizoen zonder jou gespeeld, dan weer Q-School vanaf de First Stage', c.fase === 'first' && !!W.openWed(c) && c.evs.some(e => e.j === c.jaar - 1));
   check('save blijft klein genoeg (onder 250 KB)', JSON.stringify(c).length < 250000, JSON.stringify(c).length);
 
+  console.log('\nCarrière: pensioen en nieuw talent');
+  rnd = reeks(21); c = maak(rnd); const begin = new Set(T.PROFS.map(x => x.n)); let vol = true, gelijk = true, dubbel = false, sterk = [];
+  for (let j = 0; j < 20; j++) {
+    c = school(c, rnd, false); W.volgendJaar(c, rnd);
+    const A = [c.tour, c.spelers, c.ander].flatMap(m => Object.values(m)); vol = vol && Object.keys(c.spelers).length === 415; gelijk = gelijk && c.nieuws.weg.length === c.nieuws.talent.length;
+    dubbel = dubbel || new Set(A.map(x => x.n)).size !== A.length || c.gestopt.some(g => A.some(x => x.n === g.n));
+    if (j % 5 === 4) sterk.push(Object.values(c.tour).map(x => x.r).sort((a, b) => b - a).slice(0, 64));
+  }
+  const nu = Object.values(c.tour);
+  check('na 20 jaar is minstens de helft van de profs vervangen', nu.filter(x => begin.has(x.n)).length < 64 && c.gestopt.length > 40, nu.filter(x => begin.has(x.n)).length + ' over, ' + c.gestopt.length + ' gestopt');
+  check('voor elke gestopte prof een nieuw talent, veld altijd vol', gelijk && vol);
+  check('geen dubbele namen, gestopte spelers komen niet terug', !dubbel);
+  check('niveau blijft gelijk: nummer 1 tussen 92 en 101, nummer 64 tussen 80 en 90', sterk.every(s => s[0] >= 92 && s[0] <= 101 && s[63] >= 80 && s[63] <= 90), sterk.map(s => s[0] + '/' + s[63]).join(' '));
+  check('niemand jonger dan 38 stopt', c.gestopt.every(g => !g.lt || g.lt >= 38));
+  check('jong talent haalt de Pro Tour', nu.some(x => x.top), nu.filter(x => x.top).length);
+  check('save blijft klein genoeg na 20 jaar', JSON.stringify(c).length < 250000, JSON.stringify(c).length);
+
   console.log('\nCarrière: saves van vóór de Pro Tour');
   // Een save zoals versie 1 hem opsloeg: zonder dartwereld
   const oud = school(maak(rnd), rnd, true); for (const k of ['tour', 'ander', 'evs', 'prijs', 'seizoen', 'anr', 'terug']) delete oud[k]; oud.v = 1;

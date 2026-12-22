@@ -39,14 +39,14 @@ const ECHT = {
 };
 // Voor- en achternamen voor de verzonnen spelers, per land
 const NAMEN = {
-  ENG: ['Jack Harry Lewis Callum Dean Craig Lee Gary Paul Ryan Kieran Josh Connor Mark Stuart Tony', 'Whitlock Barnes Fletcher Holland Pearce Marsden Croft Hartley Bostock Ellwood Tranter Hollis Rudge Kirkby Stubbs Lomas Ashdown Penrose'],
-  SCO: ['Ross Fraser Callum Euan Gordon Craig Scott', 'Buchan Lockhart Menzies Strachan Geddes Rennie Haldane Moffat'],
-  WAL: ['Rhys Gareth Owain Dylan Ieuan Huw', 'Prosser Bevan Gethin Llewellyn Probert Maddocks'],
+  ENG: ['Jack Harry Lewis Callum Dean Craig Lee Gary Paul Ryan Kieran Josh Connor Mark Stuart Tony Alfie Archie Freddie Jude Reece Toby Zach', 'Whitlock Barnes Fletcher Holland Pearce Marsden Croft Hartley Bostock Ellwood Tranter Hollis Rudge Kirkby Stubbs Lomas Ashdown Penrose'],
+  SCO: ['Ross Fraser Callum Euan Gordon Craig Scott Finlay Lewis Rory', 'Buchan Lockhart Menzies Strachan Geddes Rennie Haldane Moffat'],
+  WAL: ['Rhys Gareth Owain Dylan Ieuan Huw Tomos Macsen', 'Prosser Bevan Gethin Llewellyn Probert Maddocks'],
   NIR: ['Conor Ryan Stephen Darren', 'McKeown Magill Hanna Devlin McAuley'],
-  IRL: ['Cian Declan Eoin Padraig Sean', 'Brophy Kinsella Tierney Mulcahy Fallon Quirke'],
-  NED: ['Bas Daan Joost Kevin Mike Niels Patrick Rick Sander Tim Wesley Stefan', 'Hoekstra Vermeer Kuipers Blom Schouten Verhagen Postma Dijkman Roelofs Terpstra Wiersma Groeneveld Molenaar'],
-  BEL: ['Bram Jeroen Kobe Stijn Wout Yannick', 'Claessens Goossens Wouters Peeters Lemmens Aerts Verstraete'],
-  GER: ['Florian Jan Kai Lukas Marcel Niko Sven Tobias Dennis Timo', 'Brandt Hartwig Kessler Lorenz Reimann Seidel Vogt Winkler Albrecht Dietz Ziegler'],
+  IRL: ['Cian Declan Eoin Padraig Sean Oisin Fionn', 'Brophy Kinsella Tierney Mulcahy Fallon Quirke'],
+  NED: ['Bas Daan Joost Kevin Mike Niels Patrick Rick Sander Tim Wesley Stefan Luuk Sem Thijs Jesse Milan', 'Hoekstra Vermeer Kuipers Blom Schouten Verhagen Postma Dijkman Roelofs Terpstra Wiersma Groeneveld Molenaar'],
+  BEL: ['Bram Jeroen Kobe Stijn Wout Yannick Lars Senne', 'Claessens Goossens Wouters Peeters Lemmens Aerts Verstraete'],
+  GER: ['Florian Jan Kai Lukas Marcel Niko Sven Tobias Dennis Timo Finn Jonas Leon', 'Brandt Hartwig Kessler Lorenz Reimann Seidel Vogt Winkler Albrecht Dietz Ziegler'],
   AUT: ['Lukas Markus Stefan Harald', 'Gruber Pichler Steiner Moser'],
   POL: ['Tomasz Marek Kamil Jakub', 'Wrona Zielak Kowalik Sikora'],
   CZE: ['Jakub Petr Tomas David', 'Horak Kolar Benes Vesely'],
@@ -65,7 +65,7 @@ const tussen = (v, a, b) => Math.max(a, Math.min(b, v));
 function schud(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------- spelers ----------
-const alleNamen = c => new Set([c.speler.naam].concat(...[c.spelers, c.tour, c.ander].map(m => Object.values(m || {}).map(x => x.n))));
+const alleNamen = c => new Set([c.speler.naam].concat(...[c.spelers, c.tour, c.ander].map(m => Object.values(m || {}).map(x => x.n)), (c.gestopt || []).map(x => x.n)));
 function vulSpelers(c, rnd) {
   const bezet = alleNamen(c);
   const nieuw = x => { c.nr = (c.nr || 0) + 1; c.spelers['s' + c.nr] = x; bezet.add(x.n); };
@@ -223,7 +223,7 @@ function maakTour(c, rnd) {
     if (p.nr <= 64 || p.twee) c.tour['t' + p.nr] = Object.assign(x, { tot: c.jaar, van: c.jaar });
     else verlies(c, 't' + p.nr, x);
   }
-  vulAnder(c, rnd);
+  vulAnder(c, rnd); leeftijden(c, rnd);
 }
 // Tour Card kwijt: volgend jaar met vrijstelling naar Q-School
 function verlies(c, id, x) { delete x.tot; delete x.van; delete x.pos; x.vrij = 1; (schoolVan(x.l) === c.school ? c.spelers : c.ander)[id] = x; }
@@ -236,6 +236,45 @@ function vulAnder(c, rnd) {
     const l = kies(VERDEELD[school], rnd), [v, a] = NAMEN[l].map(t => t.split(' ')), n = kies(v, rnd) + ' ' + kies(a, rnd) + (i > 400 ? ' jr. ' + i : '');
     if (!bezet.has(n)) erbij({ n, l, r: Math.round(tussen(79 + 4 * normaal(rnd), 66, 92) * 10) / 10 });
   }
+}
+
+// ---------- ouder worden, stoppen en nieuw talent ----------
+const alleSpelers = c => [c.tour, c.spelers, c.ander].flatMap(m => Object.entries(m).map(([id, x]) => ({ m, id, x })));
+// gb = geboortejaar. gs = 1: bij een echte speler is het geschat, dat tonen we niet
+function leeftijden(c, rnd) {
+  for (const { x } of alleSpelers(c)) if (!x.gb) {
+    if (x.e && TOUR.GEBOREN[x.n]) x.gb = TOUR.GEBOREN[x.n];
+    else { x.gb = c.jaar - Math.round(tussen(32 + 8 * normaal(rnd), 18, 52)); if (x.e) x.gs = 1; }
+  }
+}
+// Kans om na dit jaar te stoppen. Wie zijn Tour Card kwijt is, stopt eerder; wie bij de beste 32 hoort, gaat langer door.
+function stopKans(lt, kaart, plek) {
+  const k = lt < 38 ? 0 : lt < 42 ? 0.02 : lt < 46 ? 0.05 : lt < 50 ? 0.1 : lt < 55 ? 0.18 : lt < 60 ? 0.3 : lt < 65 ? 0.5 : 0.7;
+  return tussen(k * (kaart ? 1 : 1.6) * (plek && plek <= 32 ? 0.6 : 1), 0, 0.95);
+}
+// Na elk seizoen: spelers stoppen, voor elke gestopte prof komt een jong talent, jong groeit en oud levert in
+function generatie(c, rnd) {
+  const jaar = c.jaar, weg = [], talent = [], bezet = alleNamen(c); let n = 0; leeftijden(c, rnd);
+  c.gestopt = c.gestopt || [];
+  for (const { m, id, x } of alleSpelers(c)) {
+    const lt = jaar - x.gb, prof = m === c.tour || x.exprof === jaar;
+    if (rnd() >= stopKans(lt, m === c.tour, prof ? x.pos || x.expos : 0)) continue;
+    delete m[id]; if (!prof) continue;
+    const g = { n: x.n, l: x.l, j: jaar }; if (!x.gs) g.lt = lt; weg.push(g); n++;
+  }
+  c.gestopt = weg.concat(c.gestopt).slice(0, 300); for (const g of weg) bezet.add(g.n);
+  while (n-- > 0) {
+    const school = rnd() < 0.5 ? 'uk' : 'eu'; let l, nm, i = 0;
+    do { l = kies(VERDEELD[school], rnd); const [v, a] = NAMEN[l].map(t => t.split(' ')); nm = kies(v, rnd) + ' ' + kies(a, rnd) + (i++ > 200 ? ' jr. ' + i : ''); } while (bezet.has(nm));
+    // top: hoe goed dit talent uiteindelijk kan worden, verdeeld zoals de profs van nu
+    const top = Math.round((100 - 3.6 * Math.log(1 + 127 * rnd())) * 10) / 10, x = { n: nm, l, gb: jaar + 1 - 17 - Math.floor(rnd() * 5), top, r: Math.round((top - 2 - 4 * rnd()) * 10) / 10 };
+    bezet.add(nm); c.tnr = (c.tnr || 0) + 1; (school === c.school ? c.spelers : c.ander)['j' + c.tnr] = x; talent.push({ n: nm, l, lt: jaar + 1 - x.gb });
+  }
+  for (const { x } of alleSpelers(c)) {
+    const lt = jaar + 1 - x.gb, groei = x.top && lt < 27 ? Math.max(0, x.top - x.r) * 0.3 : lt >= 55 ? -0.9 : lt >= 48 ? -0.5 : lt >= 42 ? -0.2 : 0;
+    x.r = Math.round(tussen(x.r + groei + 1.3 * normaal(rnd), 58, 101) * 10) / 10;
+  }
+  c.nieuws = { jaar: jaar + 1, weg, talent };
 }
 
 // ---------- ranglijsten ----------
@@ -274,7 +313,7 @@ function startSeizoen(c, lengte, rnd = Math.random) {
   // De laatste kaarten gaan (vereenvoudigd) naar de beste overblijvers, zoals via de Challenge en Development Tour
   const over = 128 - Object.keys(c.tour).length - (c.kaart ? 1 : 0), rest = Object.assign({}, c.spelers, c.ander);
   sterk(rest).slice(0, Math.max(0, over)).forEach((id, i) => kaart(c.spelers[id] ? c.spelers : c.ander, id, c.jaar + (i < 6 ? 1 : 0)));
-  c.fase = 'tour'; c.ev = 0; c.nu = null; c.laatst = null;
+  leeftijden(c, rnd); c.fase = 'tour'; c.ev = 0; c.nu = null; c.laatst = null;
 }
 
 // Plaatsingsschema: 1 en 2 kunnen elkaar pas in de finale treffen
@@ -359,8 +398,8 @@ function volgendJaar(c, rnd = Math.random, lengte) {
   if (c.kaart && c.kaart.tot <= c.jaar) c.kaart = null;
   // Vrijstelling geldt één keer
   for (const m of [c.spelers, c.ander]) for (const x of Object.values(m)) delete x.vrij;
-  for (const id of Object.keys(c.tour)) if (c.tour[id].tot <= c.jaar) { const x = c.tour[id]; delete c.tour[id]; verlies(c, id, x); }
-  for (const m of [c.tour, c.spelers, c.ander]) for (const x of Object.values(m)) x.r = Math.round(tussen(x.r + 1.3 * normaal(rnd), 58, 101) * 10) / 10;
+  for (const id of Object.keys(c.tour)) if (c.tour[id].tot <= c.jaar) { const x = c.tour[id]; delete c.tour[id]; x.exprof = c.jaar; x.expos = x.pos; verlies(c, id, x); }
+  generatie(c, rnd);
   // De andere school blijft een groep van 64: de zwaksten stoppen
   const A = Object.keys(c.ander).sort((a, b) => c.ander[b].r - c.ander[a].r); for (const id of A.slice(56)) delete c.ander[id];
   vulAnder(c, rnd);
@@ -419,7 +458,7 @@ function view(c) {
   return {
     jaar: c.jaar, speler: c.speler, land: LANDEN[c.speler.land], niveau: c.niveau, lengte: c.lengte, kaart: c.kaart, hist: c.hist,
     school: { naam: SCHOOL[c.school].naam, plaats: SCHOOL[c.school].plaats, viaLijst: SCHOOL[c.school].viaLijst },
-    seizoen: c.seizoen, prijs: c.prijs, jijVrij: !!c.jijVrij,
+    seizoen: c.seizoen, prijs: c.prijs, nieuws: c.nieuws && c.nieuws.jaar === c.jaar ? c.nieuws : null, jijVrij: !!c.jijVrij,
     tour: pro ? { nr: c.ev, van: K.length, volgende: E && Object.assign({ geld: geldVan(c, E.soort, 0), bo: boVan(E.soort, c.lengte, E.soort === 'pc' ? 128 : 64), ronden: (E.soort === 'pc' ? [128] : []).concat(64, 32, 16, 8, 4, 2).map(n => ({ r: tourRonde(n), bo: boVan(E.soort, c.lengte, n), geld: n > 64 ? 0 : geldVan(c, E.soort, Math.log2(n)) })), mag: !!c.kaart && (E.soort === 'pc' || geplaatst(c)) }, E), bezig: !!c.nu, laatst: c.laatst, balans: c.fase === 'einde' ? c.balans : null, oom: plek(O), pro: plek(ranglijst(c, 'pro')), pc: plek(ranglijst(c, 'pc')) } : null,
     fase: c.fase, faseNaam: F ? F.naam : pro ? 'Pro Tour' : 'Afgelopen', dag: c.dag, dagen: F ? F.dagen : 0,
     open: openWed(c), over: vandaag.length > 0 || c.over.includes(JIJ),
@@ -438,7 +477,8 @@ function wereld(c) {
   const oom = ranglijst(c, 'oom');
   return {
     lijsten: Object.keys(LIJST).map(k => ({ k, naam: LIJST[k].naam, L: ranglijst(c, k).map(x => Object.assign(N(x.id), { g: x.geld })) })),
-    spelers: oom.map((x, i) => Object.assign(N(x.id), { nr: i + 1, g: x.geld, t: titels[x.id] || 0, tot: (kaartVan(c, x.id) || {}).tot, gem: x.id === JIJ ? null : Math.round(gemVan(c, c.tour[x.id].r) * 10) / 10, e: x.id === JIJ || c.tour[x.id].e ? 1 : 0 })),
+    gestopt: c.gestopt || [],
+    spelers: oom.map((x, i) => Object.assign(N(x.id), { nr: i + 1, g: x.geld, t: titels[x.id] || 0, tot: (kaartVan(c, x.id) || {}).tot, gem: x.id === JIJ ? null : Math.round(gemVan(c, c.tour[x.id].r) * 10) / 10, e: x.id === JIJ || c.tour[x.id].e ? 1 : 0, lt: x.id === JIJ ? c.speler.leeftijd : c.tour[x.id].gs || !c.tour[x.id].gb ? null : c.jaar - c.tour[x.id].gb })),
     kalender: begonnen ? kalender(c).map((E, i) => {
       const e = c.evs.find(q => q.j === c.jaar && q.i === i), p = c.prijs.find(q => q.j === c.jaar && q.i === i);
       return Object.assign({}, E, { klaar: !!e, nu: c.fase === 'tour' && c.ev === i ? 1 : 0, geld: geldVan(c, E.soort, 0), jij: p ? { ronde: p.ronde, geld: p.geld } : null }, e ? { top: e.p.slice(0, 4).map(ids => ids.map(N)) } : {});

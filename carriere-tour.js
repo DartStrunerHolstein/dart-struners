@@ -32,4 +32,44 @@ const SOORT = {
   pcf: { naam: 'Players Championship Finals', geld: [130000, 70000, 40000, 27500, 15000, 7000, 4000], bo: { echt: { 2: 21, 4: 21, 8: 19, 16: 19, x: 11 }, kort: { 2: 13, 4: 13, 8: 11, 16: 11, x: 7 } } }
 };
 
-module.exports = { PROFS, PC, KORT, SOORT };
+// Geboortejaren (bron: Wikidata, december 2026). Wie hier ontbreekt, krijgt in het spel een geschatte leeftijd die niet getoond wordt.
+const GEBOREN = {};
+for (const r of `1966: Mervyn King
+1967: Raymond van Barneveld
+1968: Jim Long
+1970: Andrew Gilding, Gary Anderson, Ian White, Peter Wright
+1972: Mensur Suljović
+1973: Andy Boulton, Brendan Dolan, Mario Vandenbogaerde, Stefaan Henderyck
+1974: Jonny Clayton
+1976: Darius Labanauskas
+1977: Krzysztof Ratajski
+1978: Alan Soutar
+1979: Benjamin Pratnemer
+1980: Dave Chisnall
+1981: Chris Landman, Richard Veenstra
+1983: Gabriel Clemens, James Wade, Ritchie Edhouse
+1984: James Hurrell, Tytus Kanik
+1985: Gerwyn Price, Kim Huybrechts, Martin Lukeman, Ryan Joyce, Stephen Bunting
+1986: Christian Kist, Daryl Gurney, William O'Connor
+1987: Cor Dekker, Cristo Reyes, Damon Heta, Darryl Pilgrim, Niall Culleton, Ryan Searle, Stephen Burton, Tom Bissell
+1988: Jermaine Wattimena, Luke Woodhouse, Madars Razma, Maik Kuivenhoven, Sietse Lap
+1989: Cameron Menzies, Joe Cullen, Michael van Gerwen, Ross Smith, Stefan Bellmont, Thibault Tricole
+1990: Chris Dobey, Danny Noppert, Jeffrey de Graaf, Michael Smith, Ricky Evans, Rob Cross, Scott Williams, Wesley Plaisier
+1991: Dennie Olde Kalter, Nathan Aspinall, Oskar Lukasiak
+1992: Adam Lipscombe, Arno Merk, Dirk van Duijvenbode, Tom Sykes
+1993: Jeffrey Sparidaans, Jimmy van Schie, Justin Hood, Nick Kenny
+1994: Alexander Merkx, Dimitri Van den Bergh, Lukas Wenig, Ricardo Pietreczko
+1995: Greg Ritchie, Kai Gotthardt, Luke Humphries, Mike De Decker, Shane McGuirk, Stephen Rosney
+1996: Connor Scutt, Jeffrey de Zwaan, Martin Schindler, Max Hopp, Ryan Meikle, Thomas Lovely
+1997: Adam Warner, Rhys Griffin
+1998: Callan Rydz, Filip Bereza, Kevin Doets, Maximilian Czerwinski, Niels Zonneveld
+1999: Adam Leek, Adam Paxton
+2000: Bradley Brooks, Marvin van Velzen, Niko Springer, Pascal Rupprecht, Rusty-Jake Rodriguez, Wessel Nijman
+2001: Josh Rock, Viktor Tingström
+2002: Adam Gawlas, Dominik Grüllich, Gian van Veen, Jurjen van der Velde, Keane Barry, Leon Weber, Owen Bates, Tyler Thorpe
+2003: Cam Crabtree, Sebastian Białecki
+2004: Beau Greaves, Tavis Dudeney
+2005: Charlie Manby
+2007: Luke Littler, Yorick Hofkens`.split('\n')) { const [j, n] = r.split(': '); for (const x of n.split(', ')) GEBOREN[x] = +j; }
+
+module.exports = { GEBOREN, PROFS, PC, KORT, SOORT };
