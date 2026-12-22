@@ -36,4 +36,21 @@ module.exports = async function () {
   check('uitslag verbeteren: jouw wedstrijd verandert, de rest van die ronde blijft gelijk', !!W.openWed(c) && c.schema.delen[0].ron[0].p.filter(p => !p.includes(W.JIJ)).join('|') === anders && sluit(c));
   const id = W.openWed(c).id; delete c.schema; W.schemaBij(c, rnd);
   check('wedstrijd die al klaarstond vóór de update: schema komt erbij, wedstrijd blijft', W.openWed(c).id === id && c.schema.delen[0].ron[0].n === 64 && !!W.view(c).hierna);
+
+  // Verkort: iedereen in jouw toernooi speelt dezelfde lengte als jij, ook als jij er al uit ligt
+  for (const lengte of ['kort', 'echt']) {
+    rnd = reeks(7); c = maak(rnd, { lengte }); goed = true; n = 0; let ev = 0;
+    const kijk = () => { const w = W.openWed(c); if (!w) return; const d = c.schema.delen[c.schema.delen.length - 1], R = d.ron[d.ron.length - 1]; for (const p of R.p) if (p.length === 4) { n++; goed = goed && Math.max(p[2], p[3]) === W.nodig(w.bo); } };
+    while (c.fase !== 'klaar') { kijk(); if (W.openWed(c)) c = winst(c, rnd, true); else W.verder(c, rnd); }
+    W.startSeizoen(c, null, rnd);
+    for (const soort of ['pc', 'et']) {
+      while (W.kalender(c)[c.ev].soort !== soort) W.volgendToernooi(c, false, rnd);
+      W.volgendToernooi(c, true, rnd); ev++;
+      while (c.nu) { kijk(); c = winst(c, rnd, true); }
+    }
+    check((lengte === 'kort' ? 'Verkort' : 'Echt') + ': alle wedstrijden in het schema hebben jouw lengte', goed && n > 300 && ev === 2, n);
+  }
+  rnd = reeks(9); c = maak(rnd, { lengte: 'kort' }); while (!W.openWed(c)) W.verder(c, rnd);
+  const bo1 = W.openWed(c).bo; c = winst(c, rnd, false); const na = c.schema.delen.flatMap(d => d.ron).slice(1).flatMap(R => R.p).filter(p => p.length === 4);
+  check('Verkort: ook na jouw verlies speelt de rest dezelfde korte lengte', !W.openWed(c) && na.length > 100 && na.every(p => Math.max(p[2], p[3]) === W.nodig(bo1)), na.length);
 };

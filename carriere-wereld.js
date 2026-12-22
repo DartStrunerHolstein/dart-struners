@@ -127,6 +127,7 @@ function startDag(c, rnd) {
 // ---------- het toernooischema (bracket) ----------
 // c.schema = { k, naam, sub, delen: [{ naam, eind, ron: [{ r, n, p: [[a, b, legs a, legs b], ...] }] }] }. Een deel is een stuk waarin de
 // winnaars steeds naast elkaar doorschuiven (kwalificatie en hoofdtoernooi zijn dus twee delen); eind = hoeveel er dan overblijven.
+// Iedereen speelt de lengte die jij koos; alleen toernooien waar jij niet aan meedoet zijn altijd echte lengte.
 // De andere wedstrijden van een ronde worden gespeeld zodra jouw wedstrijd klaarstaat. Zo weet je tegen wie je daarna moet.
 function schemaVan(c, houder, k, naam, sub) { if (!houder.schema || houder.schema.k !== k) houder.schema = { k, naam, sub, delen: [] }; return houder.schema; }
 function rondeIn(sch, deel, eind, r, n, paren, sim) {
@@ -160,7 +161,7 @@ function loop(c, rnd) {
     const paren = []; for (let i = 0; i < m; i++) paren.push([c.over[2 * i], c.over[2 * i + 1]]);
     const mijn = paren.find(p => p.includes(JIJ)), ronde = rondeNaam(c.fase, n);
     const sch = schemaVan(c, c, c.jaar + '/' + c.fase + '/' + c.dag, SCHOOL[c.school].naam, F.naam + ' dag ' + c.dag);
-    const R = rondeIn(sch, voor ? 'Voorronde' : 'Schema', voor ? m : F.doel, ronde, n, paren, (a, b) => speelSim(c.spelers[a].r, c.spelers[b].r, F.bo.echt, rnd));
+    const R = rondeIn(sch, voor ? 'Voorronde' : 'Schema', voor ? m : F.doel, ronde, n, paren, (a, b) => speelSim(c.spelers[a].r, c.spelers[b].r, F.bo[c.zonder ? 'echt' : c.lengte], rnd));
     let w = null;
     if (mijn) {
       w = c.wed.find(x => x.jaar === c.jaar && x.fase === c.fase && x.dag === c.dag && x.ronde === ronde);
@@ -442,7 +443,7 @@ function toernooiLoop(c, rnd) {
     if (T.kwal && T.over.length === 10) { etHoofd(c, T, rnd); continue; }
     const n = T.over.length, ronde = rondeVan(T, n), door = [], weg = [];
     const paren = []; for (let i = 0; i < n; i += 2) paren.push([T.over[i], T.over[i + 1]]);
-    const R = rondeIn(sch, T.kwal ? 'Kwalificatie' : 'Hoofdtoernooi', T.kwal ? 10 : 1, ronde, n, paren, (a, b) => speelSim(T.vorm[a], T.vorm[b], boVan(T.s, 'echt', n), rnd));
+    const R = rondeIn(sch, T.kwal ? 'Kwalificatie' : 'Hoofdtoernooi', T.kwal ? 10 : 1, ronde, n, paren, (a, b) => speelSim(T.vorm[a], T.vorm[b], boVan(T.s, T.auto ? 'echt' : c.lengte, n), rnd));
     const k = T.over.indexOf(JIJ); let w = null;
     if (k >= 0 && T.over[k ^ 1]) {
       w = c.wed.find(x => x.jaar === c.jaar && x.fase === 'tour' && x.ev === c.ev && x.ronde === ronde);

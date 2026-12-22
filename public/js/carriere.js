@@ -237,7 +237,7 @@
       const K = d.ron.slice(ri).map(R => ({ r: R.r, p: R.p }));
       let vorig = d.ron[d.ron.length - 1].p; for (const r of d.later) { const W = vorig.map(win), p = []; for (let i = 0; i < W.length; i += 2) p.push(Object.assign([W[i], W[i + 1]], { nog: 1 })); K.push({ r, p }); vorig = p.map(() => [null, null]); }
       setTimeout(() => { const el = document.getElementById('cabrk'); if (!el) return; const m = el.querySelector('.mij'); if (brkNaar && m) brkPos = [0, Math.max(0, m.offsetTop - el.clientHeight / 2 + 40)]; brkNaar = false; el.scrollLeft = brkPos[0]; el.scrollTop = brkPos[1]; }, 0);
-      return `<h3 class="cah3">Schema</h3><p class="stat">${esc(S.naam)}${S.sub ? ' · ' + esc(S.sub) : ''}. Kies vanaf welke ronde je kijkt en schuif opzij voor de rest.${D.c.lengte === 'kort' ? ' Computers spelen onderling altijd de echte lengte.' : ''}</p>
+      return `<h3 class="cah3">Schema</h3><p class="stat">${esc(S.naam)}${S.sub ? ' · ' + esc(S.sub) : ''}. Kies vanaf welke ronde je kijkt en schuif opzij voor de rest.</p>
        <div class="prq carlk">${S.delen.map((x, i) => x.ron.map((R, j) => `<button type="button" data-ca="brk" data-d="${i}" data-r="${j}" aria-label="${esc(R.r)}" aria-pressed="${i === di && j === ri}" class="${i === di && j === ri ? 'on' : ''}">${esc(KORTR(R.r))}</button>`).join('')).join('')}</div>
        <div class="cabrk" id="cabrk" tabindex="0" role="region" aria-label="Toernooischema"><div class="cabk">${K.map(x => `<section><h4>${esc(x.r)}</h4><ol>${x.p.map(doos).join('')}</ol></section>`).join('')}</div></div>`;
     });
