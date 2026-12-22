@@ -117,6 +117,19 @@ module.exports = async function () {
     check('carrièrewedstrijden komen niet in het gewone archief', (await req(s.url + '/api/wedstrijden')).json.list.length === 2);
     r = await post('/verder'); check('verder naar dag 2', r.json.c.dag === 2 && !!r.json.c.open);
     await new Promise(z => setTimeout(z, 600));
-    check('carrière staat in een eigen bestand', !!JSON.parse(fs.readFileSync(path.join(s.data, 'carriere.json'), 'utf8')).list[pr.id].c);
+    check('carrière staat in een eigen bestand', !!JSON.parse(fs.readFileSync(path.join(s.data, 'carriere.json'), 'utf8')).list[pr.id][1].c);
+    const H2 = Object.assign({ 'X-Save': '2' }, H), H3 = Object.assign({ 'X-Save': '3' }, H), voor = JSON.stringify((await req(s.url + '/api/carriere', { headers: H })).json.c);
+    r = await post('/nieuw', { naam: 'Tweede', land: 'ENG', leeftijd: 20, hoe: 'zelf', niveau: 60, lengte: 'echt' }, H2);
+    const j2 = (await post('/speel', { dev }, H2)).json;
+    check('tweede save: eigen carrière en eigen sessie', r.status === 200 && r.json.c.speler.naam === 'Tweede' && j2.sid && j2.sid !== j.sid);
+    check('derde save kan ook, een vierde niet', (await post('/nieuw', { naam: 'Derde', land: 'NED', leeftijd: 20, hoe: 'zelf', niveau: 60 }, H3)).status === 200 && (await post('/nieuw', { naam: 'Vierde', land: 'NED', leeftijd: 20, hoe: 'zelf', niveau: 60 }, Object.assign({ 'X-Save': '4' }, H))).status === 400);
+    const w22 = r.json.c.open; await sess(j2, { mid: w22.id, game: 501, dout: 1, bo: 9, legs: [5, 0], s: [] });
+    r = await req(s.url + '/api/carriere', { headers: H });
+    check('uitslag in save 2 verandert save 1 niet', JSON.stringify(r.json.c) === voor && r.json.saves.map(x => x.n || 0).join() === '3,1,0', r.json.saves);
+    check('andere save: gekoppelde wedstrijd niet nog eens te gebruiken', !(await req(s.url + '/api/carriere', { headers: H3 })).json.koppelbaar.some(x => x.k === kk));
+    await req(s.url + '/api/s/' + j2.sid + '/state', { method: 'POST', headers: { 'X-Pin': j2.code }, body: { S: await st(j2), live: { sum: { t: 'Carrière', a: 'a', b: 'b', sc: '0–0' } } } });
+    check('carrièrewedstrijd staat niet bij Live kijken', !(await req(s.url + '/api/live')).json.list.some(x => x.sid === j2.sid));
+    r = await post('/stop', { zeker: true }, H2);
+    check('save 2 wissen laat save 1 en 3 staan', r.json.saves.map(x => x.leeg || 0).join() === '0,1,0');
   } finally { await s.stop(); }
 };

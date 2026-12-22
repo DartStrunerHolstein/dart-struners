@@ -6,6 +6,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ### Carrière
 - **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings; 3. European/Challenge/Development Tour en majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
+- **Je speelt alleen, 3 saves per account** (Patrick): een carrière hoort bij het spelersprofiel en is op elk apparaat te openen. Elke save heeft een eigen sessie. Carrièrewedstrijden staan niet bij Live kijken.
 - **De computer gooit voor de tegenstander** (Patrick). Hij mikt echt op het bord met een spreiding die bij zijn gemiddelde hoort (tabel `CARRSP`, nagemeten in `tests/carriere.js`).
 - **Niveau** (Patrick): meten met 4 keer 501, zelf kiezen, of realistisch. Staat vast voor de hele carrière. Sterkere spelers gooien beter, maar in kleine stappen (`gemVan`, k = 0,6; realistisch k = 1).
 - **Lengte** kiezen bij de start (Patrick): echt of verkort. Computerwedstrijden zijn altijd echte lengte.

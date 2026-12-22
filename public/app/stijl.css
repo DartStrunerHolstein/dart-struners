@@ -587,3 +587,4 @@ body.home #nav{display:none}
 .cad{max-width:760px;margin:0 0 14px}.cad summary{font-weight:800;cursor:pointer;padding:10px 0}
 .carst{flex:1 1 100%;text-align:center;font-weight:700;padding:4px 0}.carst .warn{color:var(--hl)}.cawie{font-size:20px}.tvact .carst{flex-basis:100%}.tvact .btn.tvcar{color:#fff}
 @media(max-width:600px){.cavs{grid-template-columns:1fr;gap:2px}.cavs b{font-size:32px}.can{padding:18px 14px}.can .btn.big{padding:0 12px 4px;font-size:26px}}
+.canr{font:400 28px Anton,Impact,sans-serif}.topnav .lnk{background:none;border:0;padding:0;color:var(--pinkt);font-family:inherit;font-size:inherit;font-weight:700;text-decoration:underline;cursor:pointer}

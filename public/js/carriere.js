@@ -13,11 +13,15 @@
   let D = null, van = '', laden = false, fout = '', bezig = false, tab = 'dash', hand = '', stop = false;
   let F = { naam: '', bijnaam: '', land: 'NED', leeftijd: '', hand: 'rechts', hoe: 'meting', niveau: '', lengte: '' };
   try { F = Object.assign(F, JSON.parse(get(CK) || '{}')); } catch (e) {}
+  // Welke save is open? Onthouden zolang dit tabblad open is, zodat je na een wedstrijd weer in dezelfde save uitkomt
+  const SK = 'dartstruners-carriere-save'; let save = 0;
+  try { save = +sessionStorage.getItem(SK) || 0; } catch (e) {}
+  const zetSave = n => { save = n; try { sessionStorage.setItem(SK, String(n)); } catch (e) {} };
   const hash = location.hash.slice(1); if (TABS.some(t => t[0] === hash)) tab = hash;
 
   function ik() { const L = DS.profielen(); return L.find(x => x.id === get(IKK)) || L[0] || null; }
   async function api(pad, body) {
-    const p = ik(), h = { 'X-Speler-Id': p.id, 'X-Speler-Token': p.t };
+    const p = ik(), h = { 'X-Speler-Id': p.id, 'X-Speler-Token': p.t, 'X-Save': String(save || 1) };
     if (body) h['Content-Type'] = 'application/json';
     let r; try { r = await fetch('/api/carriere' + pad, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); }
     catch (e) { throw new Error('Geen verbinding met de server'); }
@@ -26,10 +30,10 @@
     return d;
   }
   async function haal() {
-    const p = ik(); if (!p || laden) return; laden = true; fout = '';
+    const p = ik(), sv = save; if (!p || laden) return; laden = true; fout = '';
     try { const d = await api(''); D = d; } catch (e) { fout = e.message; }
     van = p.id; laden = false;
-    if (ik() && ik().id !== p.id) { D = null; van = ''; }
+    if (save !== sv || ik() && ik().id !== p.id) { D = null; van = ''; }
     DS.render();
   }
   async function doe(pad, body, na) {
@@ -56,7 +60,7 @@
   function vNieuw() {
     const m = D.meting, opt = (v, l) => `<option value="${v}"${String(F[l]) === String(v) ? ' selected' : ''}>`;
     const keuze = (naam, v, t, uitleg) => `<label class="cak${F[naam] === v ? ' on' : ''}"><input type="radio" name="${naam}" data-cf="${naam}" value="${v}"${F[naam] === v ? ' checked' : ''}><span><b>${t}</b><small>${uitleg}</small></span></label>`;
-    return `<h2>Nieuwe carrière</h2><p class="stat">Je begint zonder Tour Card, op Q-School.</p>
+    return `<h2>Nieuwe carrière</h2><p class="stat">Save ${save}</p><p class="stat">Je begint zonder Tour Card, op Q-School.</p>
     <form id="cnieuw" class="caf">
      <h3>Je darter</h3>
      <div class="cag"><label>Naam<input type="text" data-cf="naam" maxlength="24" autocomplete="off" value="${esc(F.naam || ik().n)}"></label>
@@ -153,27 +157,34 @@
     return `<h2>${esc(p.naam)}</h2>${p.bijnaam ? `<p class="stat">"${esc(p.bijnaam)}"</p>` : ''}
      <table class="tbl cast"><tbody>${r('Land', esc(c.land))}${r('Leeftijd', p.leeftijd)}${r('Gooihand', p.hand === 'links' ? 'Links' : 'Rechts')}${r('Status', c.kaart ? 'Tour Card ' + c.kaart.van + ' en ' + c.kaart.tot : 'Geen Tour Card')}${r('Niveau', DS.f1(c.niveau.b) + ' (' + ({ meting: 'gemeten', zelf: 'zelf gekozen', realistisch: 'realistisch' }[c.niveau.hoe] || '') + ')')}${r('Wedstrijden', LEN[c.lengte])}</tbody></table>
      ${c.hist.length ? `<h3 class="cah3">Eerdere jaren</h3><ul class="cakl">${c.hist.map(h => `<li><span>${h.jaar} · ${esc(h.wat)}</span><small>${esc(h.uit)}</small></li>`).join('')}</ul>` : ''}
-     <h3 class="cah3">Opnieuw beginnen</h3>${stop ? `<div class="conf"><p style="margin:0 0 10px"><b>Je hele carrière wordt gewist.</b> Dit kun je niet terugdraaien.</p><div class="row">${knop('stopja', 'Ja, wissen')}${knop('stopnee', 'Annuleren')}</div></div>` : `<div class="row">${knop('stop', 'Carrière wissen')}</div>`}`;
+     <h3 class="cah3">Opnieuw beginnen</h3>${stop ? `<div class="conf"><p style="margin:0 0 10px"><b>De carrière in save ${save} wordt gewist.</b> Dit kun je niet terugdraaien.</p><div class="row">${knop('stopja', 'Ja, wissen')}${knop('stopnee', 'Annuleren')}</div></div>` : `<div class="row">${knop('stop', 'Carrière wissen')}</div>`}`;
   }
 
+  // Keuzescherm: drie saves per account
+  function vSaves() {
+    return `<h2>Carrière</h2><p class="stat">Je hebt 3 saves. Ze horen bij je account, dus je speelt op elk apparaat verder. Kies er een.</p><div class="hgrid">${D.saves.map(s => `<button class="hc" data-ca="save" data-nr="${s.nr}"${dis()}><span class="hi canr">${s.nr}</span><span class="ht"><b>${s.leeg ? 'Lege save' : esc(s.naam)}</b><small>${s.leeg ? 'Nieuwe carrière beginnen' : `${esc(s.wat)} ${s.jaar} · ${s.kaart ? 'Tour Card' : 'geen Tour Card'} · ${s.n} ${s.n === 1 ? 'wedstrijd' : 'wedstrijden'}`}</small></span><span class="ha" aria-hidden="true">›</span></button>`).join('')}</div><div class="err">${esc(fout)}</div>`;
+  }
   function kop() {
     const L = DS.profielen(), p = ik();
-    return `<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a></p>` + (L.length > 1 ? `<div class="prq"><small>Carrière van:</small>${L.map(x => `<button type="button" data-ca="ik" data-id="${esc(x.id)}" aria-pressed="${x.id === p.id}" class="${x.id === p.id ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>` : '');
+    return `<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a>${save && D ? `<button class="lnk" data-ca="saves">Save ${save} van 3 · wisselen</button>` : ''}</p>` + (L.length > 1 ? `<div class="prq"><small>Carrière van:</small>${L.map(x => `<button type="button" data-ca="ik" data-id="${esc(x.id)}" aria-pressed="${x.id === p.id}" class="${x.id === p.id ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>` : '');
   }
   function html() {
     const p = ik();
     if (!p) return kop() + `<h2>Carrière</h2><p class="stat">Speel jezelf van Q-School naar de top. Log in met je profiel, dan blijft je carrière bewaard.</p>` + DS.profielHtml();
     if (van !== p.id) { if (!laden) setTimeout(haal, 0); return kop() + '<p class="empty">Laden…</p>'; }
     if (!D) return kop() + `<div class="err">${esc(fout)}</div><div class="row">${knop('haal', 'Opnieuw proberen')}</div>`;
+    if (!save) return kop() + vSaves();
     if (!D.c) return kop() + vNieuw();
     return kop() + (fout ? `<div class="err" role="alert">${esc(fout)}</div>` : '') + ({ dash: vDash, speler: vSpeler, wed: vWed, toernooi: vToernooi, stats: vStats }[tab] || vDash)();
   }
-  const nav = () => ik() && D && D.c && van === ik().id ? TABS.map(([k, l]) => `<button data-ctb="${k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('') : '';
+  const nav = () => save && ik() && D && D.c && van === ik().id ? TABS.map(([k, l]) => `<button data-ctb="${k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('') : '';
 
   // ---------- knoppen en velden ----------
   const DOE = {
     haal: () => { van = ''; DS.render(); },
-    ik: t => { put(IKK, t.dataset.id); van = ''; D = null; hand = ''; stop = false; DS.render(); },
+    ik: t => { put(IKK, t.dataset.id); zetSave(0); van = ''; D = null; hand = ''; stop = false; DS.render(); },
+    save: t => { zetSave(+t.dataset.nr); tab = 'dash'; hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
+    saves: () => { zetSave(0); hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     meet: () => doe('/meting', { dev: DS.dev() }, speel),
     speel: () => doe('/speel', { dev: DS.dev() }, speel),
     verder: () => doe('/verder', {}, () => scrollTo(0, 0)),
@@ -182,7 +193,7 @@
     handweg: () => { hand = ''; fout = ''; DS.render(); },
     koppel: t => doe('/koppel', { k: t.dataset.k }, () => { hand = ''; }),
     stop: () => { stop = true; DS.render(); }, stopnee: () => { stop = false; DS.render(); },
-    stopja: () => doe('/stop', { zeker: true }, () => { stop = false; tab = 'dash'; })
+    stopja: () => doe('/stop', { zeker: true }, () => { stop = false; tab = 'dash'; zetSave(0); })
   };
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-ctb]');

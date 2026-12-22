@@ -1,5 +1,5 @@
 // De Dart Struners – Carrière: opslag en verzoeken (/api/carriere...). De spelregels staan in carriere-wereld.js.
-// Eén carrière per spelersprofiel, bewaard in DATA_DIR/carriere.json, los van competitie en sessies.
+// Drie carrières (saves) per spelersprofiel, elk met een eigen sessie, bewaard in DATA_DIR/carriere.json, los van competitie en sessies.
 // Een carrièrewedstrijd wordt door de server klaargezet in een eigen sessie, met een kenmerk (mid) erbij. Alleen een uitslag
 // met precies dat kenmerk en het juiste formaat telt; een oefenwedstrijd kan dus nooit per ongeluk meetellen.
 'use strict';
@@ -9,7 +9,8 @@ const W = require('./carriere-wereld');
 
 module.exports = function maakCarriere(deps) {
   const { bestand, splOk, splNaam, sessieZetten, wedstrijden, send, readBody } = deps;
-  let data = { list: {} }; // profiel-id -> { c: carrière, meting: {mid, gem, at}, sid, code }
+  const SAVES = 3;
+  let data = { list: {} }; // profiel-id -> { 1: save, 2: save, 3: save }; save = { c: carrière, meting: {mid, gem, at}, sid, code }
   try {
     if (fs.existsSync(bestand)) { const d = JSON.parse(fs.readFileSync(bestand, 'utf8')); if (d && d.list && typeof d.list === 'object') data = d; }
   } catch (e) {
@@ -32,6 +33,12 @@ module.exports = function maakCarriere(deps) {
     const id = String(req.headers['x-speler-id'] || ''), t = String(req.headers['x-speler-token'] || '');
     return id && splOk(id, t) ? id : null;
   }
+  const savesVan = id => Object.values(data.list[id] || {});
+  // Overzicht voor het keuzescherm
+  const overzicht = id => Array.from({ length: SAVES }, (_, i) => {
+    const r = (data.list[id] || {})[i + 1], c = r && r.c;
+    return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: W.view(c).school.naam, n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
+  });
   const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN });
 
   // De beginstand van een wedstrijd in de sessie. Loopt deze wedstrijd daar al, dan blijft hij staan en gaan we verder.
@@ -39,7 +46,8 @@ module.exports = function maakCarriere(deps) {
     const s = sessieZetten({ sid: rec.sid, code: rec.code }, oud => {
       if (oud && oud.carr && oud.carr.mid === carr.mid) { oud.carr.dev = carr.dev; return oud; }
       const S = { players: [], started: false, seeds: [], results: {}, turns: {}, kind: 'single', game: 501, dout: 1, comp: { players: [], started: false }, single, carr };
-      for (const k of ['sound', 'voice', 'inmode', 'zichtbaar']) if (oud && oud[k] !== undefined) S[k] = oud[k];
+      S.zichtbaar = false; // de carrière speel je alleen: niet tussen de wedstrijden bij Live kijken
+      for (const k of ['sound', 'voice', 'inmode']) if (oud && oud[k] !== undefined) S[k] = oud[k];
       return S;
     });
     if (!s) throw new Error('Er zijn nu te veel sessies. Probeer het later opnieuw.');
@@ -50,7 +58,7 @@ module.exports = function maakCarriere(deps) {
   // Gewone 1 tegen 1-wedstrijden van dit profiel die qua formaat bij de open carrièrewedstrijd passen
   function koppelbaar(id, c) {
     const w = W.openWed(c); if (!w) return [];
-    const al = new Set(c.wed.map(x => x.wk).filter(Boolean)), out = [];
+    const al = new Set(savesVan(id).flatMap(r => r.c ? r.c.wed.map(x => x.wk) : []).filter(Boolean)), out = [];
     for (const [k, x] of Object.entries(wedstrijden())) {
       if (al.has(k) || (x.soort || '1v1') !== '1v1' || x.game !== 501 || !Array.isArray(x.legs) || !x.players || x.players.length !== 2 || Date.now() - x.at > 14 * 864e5) continue;
       const ik = x.players.findIndex(p => p.pid === id); if (ik < 0) continue;
@@ -64,7 +72,7 @@ module.exports = function maakCarriere(deps) {
 
   // Uitslag uit de sessie van de carrière (de sessiecode is al gecontroleerd)
   function uitSessie(sid, b) {
-    const rec = Object.values(data.list).find(r => r.sid === sid);
+    const rec = Object.keys(data.list).flatMap(savesVan).find(r => r.sid === sid);
     if (!rec || !b || typeof b.mid !== 'string') throw new Error('Deze sessie hoort niet bij een carrière');
     if (b.game !== 501 || !b.dout) throw new Error('Een carrièrewedstrijd is 501 dubbel uit');
     if (rec.meting && rec.meting.mid === b.mid) {
@@ -82,23 +90,24 @@ module.exports = function maakCarriere(deps) {
   async function route(req, res, p) {
     const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
     const id = wie(req); if (!id) { send(res, 401, { error: 'Log eerst in met je spelersprofiel' }); return; }
-    const rec = data.list[id];
-    if (req.method === 'GET' && !m[1]) { send(res, 200, Object.assign(kijk(rec), { koppelbaar: rec && rec.c ? koppelbaar(id, rec.c) : [] })); return; }
+    const nr = Number(req.headers['x-save'] || 1); if (!(Number.isInteger(nr) && nr >= 1 && nr <= SAVES)) throw new Error('Kies save 1, 2 of 3');
+    const van = data.list[id] || {}, rec = van[nr], zet = r => { data.list[id] = van; van[nr] = r; return r; };
+    if (req.method === 'GET' && !m[1]) { send(res, 200, Object.assign(kijk(rec), { saves: overzicht(id), koppelbaar: rec && rec.c ? koppelbaar(id, rec.c) : [] })); return; }
     if (req.method !== 'POST' || !m[1]) return false;
     const b = await readBody(req), wat = m[1], dev = /^[a-z0-9]{10}$/.test(b.dev || '') ? b.dev : '';
     if (wat === 'meting') {
       if (rec && rec.c) throw new Error('Je niveau staat vast voor deze carrière');
-      const r = rec || (data.list[id] = {});
+      const r = rec || zet({});
       if (!r.meting || r.meting.gem) r.meting = { mid: 'm' + crypto.randomBytes(5).toString('hex'), at: Date.now() };
       send(res, 200, klaarzetten(r, { soort: 'meting', mid: r.meting.mid, dev, titel: 'Niveau meten · 4 keer 501 uitgooien' }, { names: [splNaam(id), ''], bo: 4, solo: 1 })); return;
     }
     if (wat === 'nieuw') {
-      if (rec && rec.c) throw new Error('Je hebt al een carrière');
+      if (rec && rec.c) throw new Error('Op deze plek staat al een carrière');
       const niveau = b.hoe === 'meting' ? (rec && rec.meting && rec.meting.gem) : b.hoe === 'realistisch' ? 80 : b.niveau;
       if (b.hoe === 'meting' && !niveau) throw new Error('Meet eerst je niveau: gooi 4 keer 501 uit');
       const c = W.nieuw(Object.assign({}, b, { niveau, jaar: undefined }));
-      data.list[id] = Object.assign(rec || {}, { c, at: Date.now() }); bewaar();
-      send(res, 200, kijk(data.list[id])); return;
+      const r = zet(Object.assign(rec || {}, { c })); bewaar();
+      send(res, 200, Object.assign(kijk(r), { saves: overzicht(id), koppelbaar: koppelbaar(id, c) })); return;
     }
     if (!rec || !rec.c) throw new Error('Begin eerst een carrière');
     if (wat === 'speel') {
@@ -119,13 +128,18 @@ module.exports = function maakCarriere(deps) {
       if (b.zeker !== true) throw new Error('Bevestig eerst dat je wilt stoppen');
       delete rec.c; delete rec.meting; bewaar();
     }
-    send(res, 200, Object.assign(kijk(rec), { koppelbaar: rec.c ? koppelbaar(id, rec.c) : [] }));
+    send(res, 200, Object.assign(kijk(rec), { saves: overzicht(id), koppelbaar: rec.c ? koppelbaar(id, rec.c) : [] }));
   }
 
   return {
     route, uitSessie,
     profielWeg: id => { if (data.list[id]) { delete data.list[id]; bewaar(); } },
-    // Bij samenvoegen verhuist de carrière mee; heeft het andere profiel er al een, dan blijft die staan
-    profielSamen: (van, naar) => { const r = data.list[van]; if (!r) return; if (!(data.list[naar] && data.list[naar].c)) data.list[naar] = r; delete data.list[van]; bewaar(); }
+    // Bij samenvoegen verhuizen de carrières naar de lege plekken van het andere profiel (wat daar al staat, gaat voor)
+    profielSamen: (van, naar) => {
+      const L = savesVan(van).filter(r => r.c); if (!data.list[van]) return;
+      const doel = data.list[naar] || {};
+      for (let i = 1; i <= SAVES && L.length; i++) if (!(doel[i] && doel[i].c)) doel[i] = L.shift();
+      data.list[naar] = doel; delete data.list[van]; bewaar();
+    }
   };
 };
