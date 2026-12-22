@@ -114,4 +114,5 @@ function vSpelenPage(){const mine=mijnSess(),L=mySess().filter(x=>x.id!==mine);
   <h2 style="margin-top:28px">Sessie van een vriend openen</h2>
   <form id="fjoin" class="row" style="max-width:560px"><input type="text" id="jid" placeholder="Link of sessienaam, bijv. f3gtvh" autocomplete="off" autocapitalize="none" aria-label="Link of sessienaam"><button class="btn pri">Openen</button></form>
   <div class="err">${esc(joinErr)}</div>
+  ${bordBlok()}
   ${L.length?`<h2 style="margin-top:28px">Sessies die je hebt geopend</h2><ul class="list">${L.map(x=>`<li><span class="n"><a href="/s/${x.id}">Sessie ${x.id}</a></span><small style="color:var(--mut);padding-right:12px">${new Date(x.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</small></li>`).join('')}</ul>`:''}`}

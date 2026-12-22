@@ -8,7 +8,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 - **Nooit pushen naar GitHub zonder expliciet akkoord.** Eerst lokaal committen en testen, dan vragen.
 - **`main` = live.** Live staat op **https://dartstruners.alwaysdata.net**. In Beheer haalt **Website bijwerken** de tak `main` op (`git pull`) en herstart de server. Naar `main` alleen met akkoord van Patrick. Er is (bewust) **geen testsite**: daarom extra zorgvuldig lokaal testen, ook in de browser op telefoonformaat.
-- Zeg bij elke update wat Patrick moet doen: **Website bijwerken** (altijd na een wijziging op `main`), en of de laptop bij het bord een nieuwe `bord/bord.js` nodig heeft.
+- Zeg bij elke update wat Patrick moet doen: **Website bijwerken** (altijd na een wijziging op `main`), en of `bord/START-BORD.bat` veranderd is (dan moet iedereen opnieuw downloaden). `bord/bord.js` halen de laptops zelf op bij het starten van het programma: **wat daarvan op `main` staat, gaat dus naar alle laptops**, extra goed testen.
 - **Geen geheimen in de code.** `ADMIN_PIN`, `TELLER_PIN`, `BORD_PIN` staan alleen als omgevingsvariabele bij alwaysdata.
 - **Geen e-mailadressen.** Spelers loggen in met naam + 4-cijferige pincode. Dat blijft zo makkelijk; niet moeilijker maken zonder overleg.
 - Echte gegevens (stand, profielen, sessies) niet aanpassen zonder toestemming.

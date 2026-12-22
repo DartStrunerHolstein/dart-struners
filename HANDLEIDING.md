@@ -10,6 +10,7 @@ De Dart Struners draait online op **https://dartstruners.alwaysdata.net**. Eén 
 |---|---|
 | `server.js` | Het programmaatje dat de app online aanbiedt en de stand bewaart |
 | `public/index.html` | De app zelf |
+| `bord-bestanden.js` | Biedt de map `bord/` aan als download en voor het bijwerken |
 | `bord/` | Het doorgeefprogramma voor Autodarts (draait op de laptop bij het bord) |
 | `tests/` | Automatische controles (`npm test`) |
 | `package.json` | Vertelt hoe de app gestart wordt en hoe de controles draaien |
@@ -150,11 +151,13 @@ Op de meekijkpagina kunnen kijkers chatten met alleen een naam. Nieuwe berichten
 - **Reservekopie:** klik af en toe op **Exporteren** onderaan de app. Dan heb je een bestand met alle gegevens.
 - **Code vergeten of wijzigen:** pas bij alwaysdata de omgevingsvariabele `ADMIN_PIN` aan en herstart de site.
 - **Te vaak een verkeerde code:** na 5 foute pogingen wacht de app 5 minuten voordat je het opnieuw kunt proberen.
-- **Bijwerken:** staat er een nieuwe versie op GitHub (tak `main`), tik dan in Beheer op **Website bijwerken**. Is `bord/bord.js` veranderd, zet dan ook die nieuwe versie op de laptop bij het bord.
+- **Bijwerken:** staat er een nieuwe versie op GitHub (tak `main`), tik dan in Beheer op **Website bijwerken**. Is `bord/bord.js` veranderd, dan halen de laptops bij het bord die vanzelf op zodra het koppelprogramma opnieuw start.
 
 ---
 
 ## Automatisch tellen met de camera's (Autodarts)
+
+**Downloaden en starten** doe je op de pagina **Spelen**, onder **Camera's koppelen** (op de Windows-laptop bij het bord). Stuur anderen gewoon de link van de website; een zip rondsturen hoeft niet meer. Autodarts start je zelf.
 
 In de map **bord** staat het doorgeefprogramma. Het draait op de laptop bij het bord, naast Autodarts, zoekt Autodarts zelf en toont een **koppelcode**. Tik op je telefoon (of tablet/computer) in de wedstrijd op **Camera** en typ die code één keer in; daarna tellen de pijlen vanzelf mee en kun je een verkeerde pijl gewoon verbeteren. Alles staat uitgelegd in `bord/LEESMIJ.md`.
 

@@ -152,7 +152,14 @@ function camInfo(){
 // Alleen op een Windows-computer; op een telefoon kan het programma niet draaien.
 const isWin=()=>/Windows/i.test(navigator.userAgent);
 function bordStartHtml(){if(!isWin())return'';
-  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? Start daar één keer START-BORD.bat en kies J bij "Starten vanaf de website".</small></span>`}
+  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? <a href="${BORD_ZIP}" download>Download het programma</a>, start daar één keer START-BORD.bat en kies J.</small></span>`}
+const BORD_ZIP='/api/bord/DartStruners-Bord.zip';
+// Vast blok op de pagina Spelen: het doorgeefprogramma starten of (de eerste keer) downloaden
+function bordBlok(){
+  return`<section class="bblok"><h2>Camera's koppelen</h2>${isWin()?`<p class="stat">Voor de laptop bij het bord. Start eerst zelf Autodarts en daarna hier het koppelprogramma.</p>
+   <div class="row"><a class="btn pri" href="dartstruners-bord://start">Start koppelprogramma</a><a class="btn" href="${BORD_ZIP}" download>Downloaden (eerste keer)</a></div>
+   <details><summary>Eerste keer, of gebeurt er niets bij Start?</summary><ol><li>Klik op <b>Downloaden</b>.</li><li>Klik met rechts op het zipbestand en kies <b>Alles uitpakken</b>.</li><li>Dubbelklik in die map op <b>START-BORD.bat</b>. Waarschuwt Windows? Kies <b>Meer info</b> en dan <b>Toch uitvoeren</b>.</li><li>Kies <b>J</b> bij "Starten vanaf de website". Vanaf dan werkt de knop.</li></ol><p>Het programma toont een koppelcode. Die typ je één keer in onder <b>Camera</b> in je spel. Bijwerken gaat daarna vanzelf bij het starten.</p></details>`
+   :'<p class="stat">Automatisch tellen met Autodarts? Open deze pagina op de Windows-laptop bij het bord. Daar kun je het koppelprogramma downloaden en starten.</p>'}</section>`}
 async function kopTry(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==4){kopErr='De code heeft 4 tekens.';renderOv();return}
   try{const r=await fetch('/api/koppel/code/'+code+'/wait',{cache:'no-store'});

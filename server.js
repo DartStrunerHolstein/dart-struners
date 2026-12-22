@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { bouwPagina } = require('./pagina');
+const { bordBestanden } = require('./bord-bestanden');
 const { spawn, execFile } = require('child_process');
 
 const PORT = +process.env.PORT || 3000;
@@ -517,6 +518,7 @@ const online = require('./online')({
 });
 
 // ---------- routes ----------
+let bordCache = null;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname.replace(/\/+$/, '') || '/';
@@ -534,6 +536,14 @@ const server = http.createServer(async (req, res) => {
       let buf; try { buf = fs.readFileSync(path.join(PUBLIC, f)); } catch { return send(res, 404, { error: 'Niet gevonden' }); }
       res.writeHead(200, Object.assign({ 'Content-Type': type, 'Cache-Control': f.endsWith('.png') ? 'public, max-age=604800' : 'no-cache' }, HEADERS));
       return res.end(buf);
+    }
+
+    // Doorgeefprogramma voor de laptop bij het bord: downloaden en bijwerken (zie bord-bestanden.js)
+    if (req.method === 'GET' && (p === '/api/bord/versie' || p === '/api/bord/bord.js' || p === '/api/bord/DartStruners-Bord.zip')) {
+      try { bordCache = bordCache || bordBestanden(path.join(__dirname, 'bord')); }
+      catch (e) { console.error('Map bord niet leesbaar:', e.message); return send(res, 404, { error: 'Niet gevonden' }); }
+      if (p.endsWith('/versie')) return send(res, 200, bordCache.versie);
+      return send(res, 200, p.endsWith('.zip') ? bordCache.zip : bordCache.js, p.endsWith('.zip') ? 'application/zip' : 'text/javascript; charset=utf-8');
     }
 
     // Nieuwe vriendensessie: geeft een eigen link en code terug

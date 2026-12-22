@@ -1,6 +1,9 @@
 @echo off
 title De Dart Struners - Bord
 cd /d "%~dp0"
+if not exist "bord.js" goto nietuitgepakt
+set "BORD_HERSTART=1"
+set "BORD_NA_UPDATE="
 
 set "NODEVER=v22.12.0"
 set "NODEDIR=node-%NODEVER%-win-x64"
@@ -30,8 +33,27 @@ set "NODE=%NODEDIR%\node.exe"
 
 :start
 "%NODE%" bord.js %*
+set "UIT=%errorlevel%"
+if "%UIT%"=="75" goto bijgewerkt
+if %UIT% GTR 0 if "%BORD_NA_UPDATE%"=="1" if exist "bord-vorige.js" goto terugzetten
 echo.
 echo Het doorgeefprogramma is gestopt.
+pause
+exit /b
+
+:bijgewerkt
+set "BORD_NA_UPDATE=1"
+goto start
+
+:terugzetten
+copy /y "bord-vorige.js" "bord.js" >nul
+set "BORD_NA_UPDATE=2"
+goto start
+
+:nietuitgepakt
+echo.
+echo Pak eerst het zipbestand uit: klik er met rechts op en kies "Alles uitpakken".
+echo Start daarna START-BORD.bat in de uitgepakte map.
 pause
 exit /b
 

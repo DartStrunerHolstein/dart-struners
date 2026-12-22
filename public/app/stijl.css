@@ -522,3 +522,5 @@ body.started nav{padding-top:12px;padding-bottom:14px}
 /* Keuze van het spel: op de telefoon over twee rijen, anders lopen de namen in elkaar */
 .mode+.stat{margin-top:12px}
 @media(max-width:600px){.mode.kind{display:flex;flex-wrap:wrap;border-radius:24px}.mode.kind button{flex:1 0 auto;padding-left:12px;padding-right:12px;white-space:nowrap}}
+/* Camera's koppelen (pagina Spelen) */
+.bblok{max-width:760px;margin-top:28px}.bblok details{margin-top:10px}.bblok summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline}.bblok ol{margin:6px 0;padding-left:22px;display:grid;gap:6px}.bblok a.btn{text-decoration:none}

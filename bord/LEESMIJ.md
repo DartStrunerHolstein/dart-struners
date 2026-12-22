@@ -13,7 +13,7 @@ Dit programma draait op de computer bij het dartbord, naast Autodarts. Elke pijl
 
 De eerste keer vraagt het programma: **Starten vanaf de website toestaan? (J/N)**. Kies **J**. Daarna hoef je het niet meer zelf te openen:
 
-- Staat het programma uit, dan zie je in de app bij de camera een rode balk met de knop **Programma starten** (alleen op een Windows-computer).
+- Staat het programma uit, dan staat op de website bij **Spelen**, onder **Camera's koppelen**, de knop **Start koppelprogramma** (alleen op een Windows-computer). In een spel zie je bij de camera ook een rode balk met de knop **Programma starten**.
 - Tik erop **op de laptop bij het bord**. De browser vraagt één keer of je het programma wilt openen (soms heet het daar "Windows-opdrachtprocessor"). Vink "altijd toestaan" aan en kies **Openen**.
 - Het programma start klein op de taakbalk. Klik erop om de koppelcode of meldingen te zien.
 - Draait het al? Dan gebeurt er niets extra: er draait nooit meer dan één.
@@ -21,6 +21,12 @@ De eerste keer vraagt het programma: **Starten vanaf de website toestaan? (J/N)*
 - Map verplaatst of een nieuwe zip uitgepakt? Start daar één keer START-BORD.bat, dan klopt de knop weer.
 
 Veilig: de knop kan alleen dit programma starten. Er gaat niets van de website mee naar het programma.
+
+## Bijwerken gaat vanzelf
+
+Bij elke start kijkt het programma of er op de website een nieuwere versie staat. Zo ja, dan haalt het die op, controleert het bestand en start opnieuw. De vorige versie blijft bewaard als `bord-vorige.js`. Loopt de nieuwe versie vast, dan zet START-BORD.bat de vorige terug. Geen internet? Dan start gewoon de versie die er al staat. Eén keer overslaan: `START-BORD.bat --geen-update`.
+
+De eerste keer (of op een nieuwe laptop): open de website op de laptop, ga naar **Spelen** en kies onder **Camera's koppelen** voor **Downloaden**. Pak de zip uit en start START-BORD.bat. De koppelcode blijft hetzelfde.
 
 ## Koppelen (één keer)
 

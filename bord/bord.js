@@ -5,6 +5,7 @@
 // Starten:   node bord.js            (zoekt Autodarts en toont een koppelcode)
 //            node bord.js --opnieuw  (nieuwe koppelcode en Autodarts opnieuw zoeken)
 //            node bord.js --test     (zonder camera's: typ zelf pijlen, bijv. T20)
+//            node bord.js --geen-update (sla het bijwerken via de website over)
 //            node bord.js --site=https://…  (andere website, standaard dartstruners.alwaysdata.net)
 
 'use strict';
@@ -413,6 +414,36 @@ async function regelWebsiteStart(opgeslagen) {
   return wil;
 }
 
+// ---------- vanzelf bijwerken via de website ----------
+// Bij het starten: heeft de website een andere bord.js, dan halen we die op. Hij wordt pas gebruikt als de vingerafdruk klopt
+// en het bestand leesbaar is; de vorige blijft bewaard als bord-vorige.js. Lukt er iets niet, dan starten we gewoon met wat er is.
+// START-BORD.bat zet BORD_HERSTART=1 en start bij code 75 opnieuw; loopt de nieuwe versie vast, dan zet hij de vorige terug.
+const HERSTART = 75;
+async function werkBij() {
+  if (args.includes('--geen-update') || process.env.BORD_NA_UPDATE) return false;
+  if (!/^https:\/\//.test(SITE) && !/^http:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(SITE)) return false; // alleen via een beveiligde verbinding
+  if (fs.existsSync(path.join(__dirname, '..', '.git'))) return false; // map van de ontwikkelaar: niet overschrijven
+  const vinger = b => require('crypto').createHash('sha256').update(b).digest('hex');
+  const nieuw = path.join(__dirname, 'bord-nieuw.js'), eigen = __filename;
+  try {
+    const v = await (await get(SITE + '/api/bord/versie', 5000)).json(), nu = fs.readFileSync(eigen);
+    if (!v || !/^[0-9a-f]{64}$/.test(v.sha256) || v.sha256 === vinger(nu)) return false;
+    console.log('Er is een nieuwe versie van dit programma. Bijwerken…');
+    const b = Buffer.from(await (await get(SITE + '/api/bord/bord.js', 15000)).arrayBuffer());
+    if (vinger(b) !== v.sha256) throw new Error('het bestand kwam niet goed aan');
+    fs.writeFileSync(nieuw, b);
+    require('child_process').execFileSync(process.execPath, ['--check', nieuw], { stdio: 'ignore', windowsHide: true });
+    fs.writeFileSync(path.join(__dirname, 'bord-vorige.js'), nu);
+    fs.renameSync(nieuw, eigen);
+    log('Bijgewerkt naar de nieuwste versie ✓');
+    return true;
+  } catch (e) {
+    try { fs.unlinkSync(nieuw); } catch (_) {}
+    log('Bijwerken lukte niet (' + String(e.message).split('\n')[0] + '). Ik ga verder met de versie die er al staat.');
+    return false;
+  }
+}
+
 function slot() {
   return new Promise(res => {
     const srv = require('net').createServer();
@@ -432,6 +463,11 @@ function slot() {
     await sleep(15000); process.exit(0);
   }
   if (typeof fetch !== 'function') { console.log('Deze Node.js is te oud. Gebruik START-BORD.bat, die regelt de juiste versie.'); process.exit(1); }
+  if (process.env.BORD_NA_UPDATE === '2') log('De nieuwe versie liep vast. De vorige versie is teruggezet.');
+  if (await werkBij()) {
+    if (process.env.BORD_HERSTART === '1') process.exit(HERSTART);
+    log('De nieuwe versie wordt gebruikt zodra je dit programma opnieuw start.');
+  }
   let cfg = {}, opgeslagen = {};
   for (const f of [CONFIG, CONFIG_VAST]) {
     try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); if (c && c.id && c.secret) { opgeslagen = c; if (f === CONFIG_VAST && !args.includes('--opnieuw')) console.log('Koppeling van een eerdere map gevonden: de code blijft ' + c.code + '.'); break; } } catch (e) {}
