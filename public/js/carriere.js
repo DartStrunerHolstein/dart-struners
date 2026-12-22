@@ -11,7 +11,7 @@
   const TABS = [['dash', 'Dashboard'], ['speler', 'Mijn speler'], ['wed', 'Wedstrijden'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Rankings'], ['geld', 'Prijzengeld'], ['db', 'Spelers'], ['stats', 'Statistieken']];
 
   let D = null, van = '', laden = false, fout = '', bezig = false, tab = 'dash', hand = '', stop = false;
-  let WD = null, wdBij = null, lijst = 'oom', zoek = '', meer = 50, kalF = '', szKeus = '', brk = null, brkNaar = true, brkPos = [0, 0]; // brk: gekozen ronde in het schema [deel, ronde] // WD: ranglijsten, spelers en kalender, opgehaald bij D = wdBij
+  let WD = null, wdBij = null, lijst = 'oom', zoek = '', meer = 50, kalF = '', kalM = '', kalD = '', loopt = '', szKeus = '', brk = null, brkNaar = true, brkPos = [0, 0]; // brk: gekozen ronde in het schema [deel, ronde] // WD: ranglijsten, spelers en kalender, opgehaald bij D = wdBij
   let F = { naam: '', bijnaam: '', land: 'NED', leeftijd: '', hand: 'rechts', hoe: 'meting', niveau: '', lengte: '', seizoen: '' };
   try { F = Object.assign(F, JSON.parse(get(CK) || '{}')); } catch (e) {}
   // Welke save is open? Onthouden zolang dit tabblad open is, zodat je na een wedstrijd weer in dezelfde save uitkomt
@@ -63,7 +63,12 @@
   const LEN = { echt: 'Echte lengte', kort: 'Verkort' }, BRON = { app: 'automatisch', hand: 'met de hand', koppel: 'gekoppeld' };
   const datum = t => { try { return new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
 
-  const SZ = { vol: 'Zoals in het echt. Pro Tour: 34 Players Championships, 15 European Tours en de Finals. Challenge en Development Tour: elk 24. Overslaan mag.', kort: 'Pro Tour: 12 Players Championships, 5 European Tours en de Finals. Challenge en Development Tour: elk 8. Het prijzengeld per toernooi is hoger, zodat het jaar evenveel waard is.' };
+  // Kalenderdagen ('jjjj-mm-dd')
+  const dag = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('nl-NL', Object.assign({ timeZone: 'UTC' }, o));
+  const dagLang = d => hoofd(dag(d, { weekday: 'long', day: 'numeric', month: 'long' })), dagKort = d => dag(d, { weekday: 'short', day: 'numeric', month: 'short' });
+  const plusDag = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), dagen = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  const wanneer = e => e.van === e.tot ? dagKort(e.van) : dag(e.van, e.van.slice(0, 7) === e.tot.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'short' }) + ' t/m ' + dag(e.tot, { day: 'numeric', month: 'short' });
+  const SZ = { vol: 'Zoals in het echt. Pro Tour: 34 Players Championships, 15 European Tours en de Finals. Challenge en Development Tour: elk 24. Je kiest zelf waar je je voor inschrijft.', kort: 'Pro Tour: 12 Players Championships, 5 European Tours en de Finals. Challenge en Development Tour: elk 8. Het prijzengeld per toernooi is hoger, zodat het jaar evenveel waard is.' };
 
   // ---------- nieuwe carrière ----------
   function vNieuw() {
@@ -149,13 +154,22 @@
     return `<section class="can"><small>Einde van seizoen ${b.jaar}</small><div class="cagr">${kopje}</div><p>${tekst}</p><p class="stat">Nummer 1 van de wereld: ${esc(b.een)}</p>${kaarten}${knopje(naar)}</section>`;
   }
   const VIA = { geplaatst: 'Je bent geplaatst (top 16) en begint in de tweede ronde.', direct: 'Je bent rechtstreeks geplaatst via de ProTour-ranglijst.', kwal: 'Je speelt eerst kwalificatie: 96 spelers voor 10 plekken. Dat zijn drie of vier wedstrijden.' };
+  const nog = n => n <= 0 ? 'vandaag' : n === 1 ? 'morgen' : 'over ' + n + ' dagen';
   function vTourNu() {
     const c = D.c, t = c.tour, e = t.volgende, l = t.laatst, b = t.balans;
-    const net = l ? `<section class="can"><small>${esc(l.naam)}</small>${l.jij ? `<div class="cagr">${uitTekst(l.jij)}</div><p>Prijzengeld: <b>${pond(l.jij.geld)}</b></p>${l.jij.los ? '<p class="stat">Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</p>' : ''}` : ''}${l.jij && l.jij.ronde === 'Winnaar' ? '' : `<p>Winnaar: <b>${esc(l.wie)}</b></p>`}</section>` : '';
+    const net = tab === 'kal' && !b ? '' : l && !l.jij ? `<p class="stat">${esc(l.naam)}: gewonnen door <b>${esc(l.wie)}</b>, zonder jou.</p>` : l ? `<section class="can"><small>${esc(l.naam)}</small>${l.jij ? `<div class="cagr">${uitTekst(l.jij)}</div><p>Prijzengeld: <b>${pond(l.jij.geld)}</b></p>${l.jij.los ? '<p class="stat">Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</p>' : ''}` : ''}${l.jij && l.jij.ronde === 'Winnaar' ? '' : `<p>Winnaar: <b>${esc(l.wie)}</b></p>`}</section>` : '';
     if (b) return net + vBalans(b);
-    const waar = hoofd(e.maand) + (e.plaats ? ' · ' + esc(e.plaats) : ''), geld = `De winnaar krijgt ${pond(e.geld)}.`;
-    return net + `<section class="can"><small>Toernooi ${t.no} van ${t.van} · ${waar}</small><div class="cagr">${esc(e.naam)}</div>${e.soort === 'et' ? '<small>European Tour</small>' : ''}<p>${e.soort === 'pcf' ? (e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 van dit seizoen speelt de Finals. Jij hebt het net niet gehaald.') : geld}</p>${e.via ? `<p class="stat">${VIA[e.via]}</p>` : ''}
-      ${e.mag ? knop('mee', e.via === 'kwal' ? 'Speel kwalificatie' : 'Doe mee', 'pri big') : knop('sla', 'Speel zonder mij', 'pri big')}${e.mag && e.soort !== 'pcf' ? `<p><button class="lnk" data-ca="sla"${dis()}>Sla dit toernooi over</button></p>` : ''}</section>`;
+    const kalLink = tab === 'kal' ? '' : '<p><button class="lnk" data-ctb="kal">Open de kalender</button></p>', nu = `<div class="cagr" id="cadag">${dagLang(loopt || t.datum)}</div>`;
+    if (!e) return net + `<section class="can"><small>Vandaag</small>${nu}<p>Dit jaar zijn er geen toernooien meer waar je aan mee kunt doen.</p>${knop('tijd', 'Naar het eind van het seizoen', 'pri big')}${kalLink}</section>`;
+    const geld = `De winnaar krijgt ${pond(e.geld)}.`, tour = e.soort === 'et' ? '<small>European Tour</small>' : '', plaats = e.plaats ? ' · ' + esc(e.plaats) : '';
+    if (!t.vandaag || loopt) {
+      const n = dagen(loopt || t.datum, e.van);
+      return net + `<section class="can"><small>Vandaag</small>${nu}<p>Eerstvolgende toernooi: <b>${esc(e.naam)}</b><br>${wanneer(e)}${plaats} · <span id="canog">${nog(n)}</span></p>
+        ${e.soort === 'pcf' ? `<p>${e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 speelt de Finals. Daar sta je nu niet bij.'}</p>` : `<p>${e.in ? '<b class="cam">✓ Je bent ingeschreven</b>' : 'Je bent nog niet ingeschreven.'} <button class="lnk" data-ca="in" data-i="${e.i}" data-aan="${e.in ? '' : 1}"${dis()}>${e.in ? 'Afmelden' : 'Inschrijven'}</button></p>`}
+        ${knop('tijd', 'Verder', 'pri big')}${kalLink}</section>`;
+    }
+    return net + `<section class="can"><small>Vandaag · toernooi ${t.no} van ${t.van}</small>${nu}<h3 class="cavd">${esc(e.naam)}</h3>${tour}<p>${wanneer(e)}${plaats}</p><p>${e.soort === 'pcf' ? (e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 van dit seizoen speelt de Finals. Jij hebt het net niet gehaald.') : geld}</p>${e.via ? `<p class="stat">${VIA[e.via]}</p>` : ''}
+      ${!e.mag ? knop('sla', 'Speel zonder mij', 'pri big') : e.soort === 'pcf' || e.in ? knop('mee', e.via === 'kwal' ? 'Speel kwalificatie' : 'Speel toernooi', 'pri big') : `<p><b>Je bent nog niet ingeschreven.</b> Dit is je laatste kans.</p>${knop('mee', 'Alsnog meedoen', 'pri big')}`}${e.mag && e.soort !== 'pcf' ? `<p><button class="lnk" data-ca="sla"${dis()}>${e.in ? 'Afmelden en overslaan' : 'Overslaan'}</button></p>` : ''}${kalLink}</section>`;
   }
   function stand(s, titel, uitleg) {
     if (!s || !s.n) return '';
@@ -203,17 +217,52 @@
     return `<p class="stat">${L.length} ${L.length === 1 ? 'speler' : 'spelers'}</p><ul class="cakl">${L.slice(0, meer).map(x => `<li><span>${x.nr}. ${naam(x)}<br><small>${esc((D.landen || {})[x.l] || x.l)}${x.lt ? ' · ' + x.lt + ' jaar' : ''} · kaart t/m ${x.tot}${x.e ? '' : ' · verzonnen'}</small></span><span class="cadr">${pond(x.g)}<br><small>${x.gem ? 'gooit rond ' + DS.f1(x.gem) : 'jij'}${x.t ? ' · ' + x.t + (x.t === 1 ? ' titel' : ' titels') : ''}</small></span></li>`).join('')}</ul>${L.length > meer ? `<div class="row">${knop('meer', 'Toon alles')}</div>` : ''}`;
   }
   const vDb = () => '<h2>Spelers</h2>' + metWereld(() => `<p class="stat">Alle spelers met een Tour Card. Hun gemiddelde past bij jouw niveau; hun sterkte is onze eigen inschatting. Prijzengeld en titels zijn van de laatste twee jaar.</p><label class="cazk">Zoek op naam of land<input type="search" id="cazoek" autocomplete="off" value="${esc(zoek)}"></label><div id="cadb">${dbHtml()}</div>${WD.gestopt.length ? `<details class="cad"><summary>Met pensioen (${WD.gestopt.length})</summary><ul class="cakl">${WD.gestopt.map(x => `<li><span>${esc(x.n)} ${land(x.l)}</span><small>${x.j}${x.lt ? ' · ' + x.lt + ' jaar' : ''}</small></li>`).join('')}</ul></details>` : ''}`);
-  // Standaard alleen de tours waar jij aan meedoet; met de knoppen zie je de rest
-  const kalNu = () => kalF || (D.c.kaart ? 'pro' : 'ct');
-  const kalOk = e => ({ pro: ['pc', 'et', 'pcf'], ct: ['ct'], dt: ['dt'] })[kalNu()].includes(e.soort);
-  const kalKnop = () => WD.kalender.some(e => e.soort === 'ct') ? `<div class="prq carlk">${[['pro', 'Pro Tour'], ['ct', 'Challenge'], ['dt', 'Development']].map(([k, n]) => `<button type="button" data-ca="kalf" data-k="${k}" aria-pressed="${k === kalNu()}" class="${k === kalNu() ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
-  const vKal = () => `<h2>Kalender ${D.c.jaar}</h2>` + metWereld(() => {
-    if (!WD.kalender.length) return '<p>Zodra je kiest hoe lang je seizoenen zijn, staat hier het hele jaar.</p>';
-    return `<p class="stat">Maanden en plaatsen volgen het schema van 2026. Tik op een gespeeld toernooi voor de uitslag.</p>${kalKnop()}` + WD.kalender.filter(e => kalOk(e)).map(e => {
-      const k = `<span><b>${esc(e.naam)}</b><small>${e.soort === 'et' ? 'European Tour · ' : ''}${hoofd(e.maand)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · winnaar ${pond(e.geld)}</small>${e.klaar ? `<small>Gewonnen door ${naam(e.top[0][0])}${e.jij ? ' · jij: ' + (e.jij.ronde === 'Winnaar' ? 'winnaar' : e.jij.ronde.toLowerCase()) : ''}</small>` : e.nu ? '<small class="cam"><b>Nu aan de beurt</b></small>' : ''}</span>`;
-      return e.klaar ? `<details class="cakt"><summary>${k}</summary><ul class="cakl">${[['Winnaar', 0], ['Finalist', 1], ['Halve finale', 2], ['Kwartfinale', 3]].map(([t, n]) => `<li><small>${t}</small><span class="cadr">${e.top[n].map(naam).join(', ')}</span></li>`).join('')}</ul></details>` : `<div class="cakt${e.nu ? ' nu' : ''}">${k}</div>`;
-    }).join('');
+  // ---------- de kalender: een maand per scherm, tik op een dag of blader ----------
+  // Standaard alleen de tours waar jij aan mee mag doen; met de knoppen zie je de rest
+  const KF = { jij: 0, pro: ['pc', 'et', 'pcf'], ct: ['ct'], dt: ['dt'] }, MV = { pc: 'Players Championships', et: 'European Tours', ct: 'Challenge Tours', dt: 'Development Tours' };
+  const kalNu = () => kalF || 'jij', kalOk = e => e.soort === 'qs' || (kalNu() === 'jij' ? WD.mag[e.soort] : KF[kalNu()].includes(e.soort));
+  const kalAlles = () => WD.qs.concat(WD.kalender).filter(kalOk), kalMaand = () => kalM || (loopt || WD.vandaag).slice(0, 7);
+  const code = e => e.soort === 'qs' ? 'Q' : e.soort === 'et' ? 'Euro' : e.soort === 'pcf' ? 'Finals' : e.soort.toUpperCase() + ' ' + e.naam.replace(/\D/g, '');
+  const kan = e => !!D.c.tour && !D.c.tour.balans && !e.klaar && !(e.nu && D.c.tour.bezig) && e.soort !== 'qs' && e.soort !== 'pcf' && WD.mag[e.soort];
+  const kleur = e => e.klaar ? (e.jij ? 'kj' : 'kk') : e.in || e.soort === 'qs' && D.c.meedoen !== false || e.soort === 'pcf' && WD.mag.pcf ? 'ki' : kan(e) ? 'km' : 'kk';
+  function rooster() {
+    const m = kalMaand(), eerste = m + '-01', van = plusDag(eerste, -((new Date(eerste + 'T00:00:00Z').getUTCDay() + 6) % 7)), nu = loopt || WD.vandaag, L = kalAlles(); let uit = '';
+    for (let d = van, i = 0; i % 7 || i === 0 || d.slice(0, 7) === m; d = plusDag(d, 1), i++) {
+      if (d.slice(0, 7) !== m) { uit += '<i></i>'; continue; }
+      const E = L.filter(e => e.van <= d && d <= e.tot);
+      uit += `<button type="button" data-ca="kd" data-d="${d}"${E.length ? '' : ' disabled'} class="${d === nu ? 'nu' : d < nu ? 'oud' : ''}${d === kalD ? ' on' : ''}" aria-pressed="${d === kalD}" aria-label="${esc(dagLang(d) + (d === nu ? ', vandaag' : '') + (E.length ? ': ' + E.map(e => e.naam + (e.in ? ' (ingeschreven)' : '')).join(', ') : ''))}"><b>${+d.slice(8)}</b>${E.slice(0, 2).map(e => `<em class="${kleur(e)}">${code(e)}</em>`).join('')}${E.length > 2 ? `<small>+${E.length - 2}</small>` : ''}</button>`;
+    }
+    return ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(x => `<span>${x}</span>`).join('') + uit;
+  }
+  function kalItem(e) {
+    const uitslag = e.klaar && e.top, st = e.soort === 'qs' ? (e.klaar ? 'Gespeeld' : e.nu ? '<b class="cam">Nu bezig</b>' : '') : e.klaar ? `Gewonnen door ${naam(e.top[0][0])}${e.jij ? ' · jij: ' + (e.jij.ronde === 'Winnaar' ? 'winnaar' : e.jij.ronde.toLowerCase()) : ''}` : e.soort === 'pcf' ? 'Alleen voor de top 64 van de Players Championships' : e.in ? '<b class="cam">✓ Ingeschreven</b>' : '';
+    const k = `<span><b>${esc(e.naam)}</b><small>${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''}${e.geld ? ' · winnaar ' + pond(e.geld) : ''}</small>${st ? `<small>${st}</small>` : ''}</span>`;
+    return uitslag ? `<details class="cakt"><summary>${k}</summary><ul class="cakl">${[['Winnaar', 0], ['Finalist', 1], ['Halve finale', 2], ['Kwartfinale', 3]].map(([t, n]) => `<li><small>${t}</small><span class="cadr">${e.top[n].map(naam).join(', ')}</span></li>`).join('')}</ul></details>`
+      : `<div class="cakt${e.nu && e.soort === 'qs' ? ' nu' : ''}${kan(e) ? ' kin' : ''}">${k}${kan(e) ? knop('in', e.in ? 'Afmelden' : 'Inschrijven', e.in ? '' : 'pri', ` data-i="${e.i}" data-aan="${e.in ? '' : 1}" aria-label="${e.in ? 'Afmelden voor' : 'Inschrijven voor'} ${esc(e.naam)}"`) : ''}</div>`;
+  }
+  const vKal = () => `<h2>Kalender ${D.c.jaar}</h2>${D.c.tour && !D.c.tour.balans ? D.c.open ? `<p><b>${esc(D.c.open.toernooi)}</b> is bezig. <button class="lnk" data-ctb="toernooi">Naar je wedstrijd</button></p>` : `<div class="cakc">${vTourNu()}</div>` : ''}` + metWereld(() => {
+    const m = kalMaand(), L = kalAlles(), M = L.filter(e => kalD ? e.van <= kalD && kalD <= e.tot : e.van.slice(0, 7) === m || e.tot.slice(0, 7) === m), j = +m.slice(5);
+    const soorten = ['pc', 'et', 'ct', 'dt'].map(k => [k, WD.kalender.filter(e => e.soort === k && kan(e))]).filter(([, X]) => X.length);
+    return (WD.kalender.length ? `<div class="prq carlk">${[['jij', 'Voor jou'], ['pro', 'Pro Tour'], ['ct', 'Challenge'], ['dt', 'Development']].map(([k, n]) => `<button type="button" data-ca="kalf" data-k="${k}" aria-pressed="${k === kalNu()}" class="${k === kalNu() ? 'on' : ''}">${n}</button>`).join('')}</div>` : '<p>Zodra je na Q-School kiest hoe lang je seizoenen zijn, komen hier alle toernooien te staan.</p>') + `
+     <div class="cakm"><button type="button" class="btn" data-ca="km" data-n="-1" aria-label="Vorige maand"${j === 1 ? ' disabled' : ''}>‹</button><h3 id="camnd" aria-live="polite">${hoofd(dag(m + '-01', { month: 'long', year: 'numeric' }))}</h3><button type="button" class="btn" data-ca="km" data-n="1" aria-label="Volgende maand"${j === 12 ? ' disabled' : ''}>›</button></div>
+     <div class="cakr" id="cagrid">${rooster()}</div>
+     <p class="cakuit"><span><em class="ki">1</em> je doet mee</span><span><em class="km">1</em> inschrijven kan</span><span><em class="kj">1</em> gespeeld</span><span><em class="kk">1</em> zonder jou</span></p>
+     ${soorten.length ? `<div class="cakal"><b>In één keer inschrijven</b>${soorten.map(([k, X]) => { const al = X.every(e => e.in); return knop('in', (al ? 'Afmelden voor alle ' : 'Alle ') + X.length + ' ' + MV[k], '', ` data-soort="${k}" data-aan="${al ? '' : 1}"`); }).join('')}<small class="stat">Je kunt je daarna per toernooi weer afmelden.</small></div>` : ''}
+     <h3 class="cah3">${kalD ? dagLang(kalD) : 'Deze maand'}</h3>${kalD ? '<p><button class="lnk" data-ca="kd" data-d="">Toon de hele maand</button></p>' : ''}${M.length ? M.map(kalItem).join('') : '<p class="empty">Geen toernooien.</p>'}
+     <p class="stat">Tik op een gespeeld toernooi voor de uitslag. De data volgen het schema van 2026; een paar najaarsdata zijn geschat.</p>`;
   });
+  // De dagen zichtbaar laten doorlopen tot de nieuwe datum
+  async function loopDagen(van, tot) {
+    const n = dagen(van, tot); if (n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ms = Math.max(30, Math.min(140, 1400 / n)), e = D.c.tour.volgende; kalM = ''; kalD = '';
+    for (let i = 1; i <= n; i++) {
+      loopt = plusDag(van, i); const el = id => document.getElementById(id);
+      if (el('cadag')) el('cadag').textContent = dagLang(loopt);
+      if (el('canog') && e) el('canog').textContent = nog(dagen(loopt, e.van));
+      if (el('cagrid') && WD && !WD.mis) { el('cagrid').innerHTML = rooster(); el('camnd').textContent = hoofd(dag(loopt.slice(0, 7) + '-01', { month: 'long', year: 'numeric' })); }
+      await new Promise(r => setTimeout(r, ms));
+    }
+  }
   function vGeld() {
     const P = D.c.prijs, J = [...new Set(P.map(x => x.j))].reverse(), best = P.reduce((q, x) => Math.max(q, x.geld), 0);
     return `<h2>Prijzengeld</h2><div class="cats">${tegel('Hele carrière', pond(som(P)))}${tegel('Dit jaar', pond(som(P.filter(x => x.j === D.c.jaar))))}${tegel('Hoogste prijs', pond(best))}${tegel('Toernooien', P.length)}</div>` + (P.length ? J.map(j => { const L = P.filter(x => x.j === j).reverse(); return `<h3 class="cah3">${j} · ${pond(som(L))}</h3><ul class="cakl">${L.map(x => `<li><span>${esc(x.naam)}<br><small>${esc(x.ronde)}${x.los ? ' · telt niet voor de ranglijst' : ''}</small></span><b>${pond(x.geld)}</b></li>`).join('')}</ul>`; }).join('') : '<p class="empty">Nog geen prijzengeld. Dat verdien je op de Pro Tour.</p>');
@@ -250,7 +299,7 @@
   function vToernooi() {
     const t = D.c.tour, e = t && t.volgende; if (!t) return vSchool();
     const M = D.c.wed.filter(w => w.fase === 'tour' && w.jaar === D.c.jaar && w.ev === t.nr && w.st === 'klaar').reverse();
-    return (e ? `<h2>${esc(e.naam)}</h2><p class="stat">${hoofd(e.maand)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>${t.bezig ? vNu() + vSchema() : ''}${M.length ? wedLijst(M, 'Jouw weg') : ''}
+    return (e ? `<h2>${esc(e.naam)}</h2><p class="stat">${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>${t.bezig ? vNu() + vSchema() : ''}${M.length ? wedLijst(M, 'Jouw weg') : ''}
      <table class="tbl"><thead><tr><th class="tn">Ronde</th><th>Best of</th><th>Verliezer krijgt</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>') + (t.bezig ? '' : vSchema()) + `<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
   }
   function vSchool() {
@@ -303,7 +352,7 @@
   // ---------- knoppen en velden ----------
   const DOE = {
     haal: () => { van = ''; DS.render(); },
-    save: t => { zetSave(+t.dataset.nr); szKeus = ''; kalF = ''; tab = 'dash'; hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
+    save: t => { zetSave(+t.dataset.nr); szKeus = ''; kalF = ''; kalM = ''; kalD = ''; tab = 'dash'; hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     saves: () => { zetSave(0); hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     meet: () => doe('/meting', { dev: DS.dev() }, speel),
     speel: () => doe('/speel', { dev: DS.dev() }, speel),
@@ -311,7 +360,16 @@
     opnieuw: t => doe('/opnieuw', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     seizoen: t => doe('/seizoen', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     mee: () => doe('/toernooi', { mee: true, ev: D.c.tour.nr }, () => scrollTo(0, 0)),
-    sla: () => doe('/toernooi', { mee: false, ev: D.c.tour.nr }, () => scrollTo(0, 0)),
+    sla: () => doe('/toernooi', { mee: false, ev: D.c.tour.nr }, d => { if (d.c.tour && !d.c.tour.balans) setTimeout(DOE.tijd, 0); }), // overslaan: meteen door naar het volgende moment
+    tijd: async () => {
+      if (bezig) return; const t = D.c.tour; bezig = true; fout = ''; DS.render();
+      try { const d = await api('/tijd', { ev: t.nr, datum: t.datum }); if (d.c.tour && !d.c.tour.balans) await loopDagen(t.datum, d.c.tour.datum); D = d; kalM = ''; kalD = ''; } catch (e) { fout = e.message; }
+      loopt = ''; bezig = false; DS.render(); if (tab !== 'kal') scrollTo(0, 0);
+    },
+    // Na inschrijven blijft de kalender staan: alleen de vinkjes veranderen
+    in: t => { const w = WD, was = wdBij === D; doe('/inschrijven', { jaar: D.c.jaar, aan: !!t.dataset.aan, soort: t.dataset.soort, i: t.dataset.i === undefined ? undefined : +t.dataset.i }, d => { if (!was || !w || w.mis) return; for (const e of w.kalender) e.in = d.c.tour.in.includes(e.i) ? 1 : 0; wdBij = d; }); },
+    km: t => { const m = kalMaand(), n = +m.slice(5) + +t.dataset.n; kalM = m.slice(0, 5) + String(n).padStart(2, '0'); kalD = ''; DS.render(); },
+    kd: t => { kalD = kalD === t.dataset.d ? '' : t.dataset.d; DS.render(); },
     schema: () => { tab = 'toernooi'; brk = null; brkNaar = true; hand = ''; try { history.replaceState(null, '', '#toernooi'); } catch (_) {} DS.render(); scrollTo(0, 0); },
     brk: t => { brk = [+t.dataset.d, +t.dataset.r]; brkNaar = true; brkPos = [0, 0]; DS.render(); },
     sz: t => { szKeus = t.dataset.sz; DS.render(); }, kalf: t => { kalF = t.dataset.k; DS.render(); },
@@ -324,7 +382,7 @@
   };
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-ctb]');
-    if (n) { tab = n.dataset.ctb; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
+    if (n) { tab = n.dataset.ctb; kalM = ''; kalD = ''; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
     const t = e.target.closest('[data-ca]'); if (t && anders()) { DS.render(); return; } if (t && !t.disabled && DOE[t.dataset.ca]) DOE[t.dataset.ca](t);
   });
   function veld(e) { const k = e.target.dataset && e.target.dataset.cf; if (!k) return; F[k] = e.target.value; put(CK, JSON.stringify(F)); if (e.target.type === 'radio') { e.target.blur(); DS.render(); } }

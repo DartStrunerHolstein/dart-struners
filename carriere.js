@@ -21,7 +21,7 @@ module.exports = function maakCarriere(deps) {
   try {
     const oud = Object.values(data.list).flatMap(x => Object.values(x)).filter(r => r && r.c && r.c.v < 2);
     if (oud.length) { if (!fs.existsSync(bestand + '.v1')) fs.copyFileSync(bestand, bestand + '.v1'); for (const r of oud) W.migreer(r.c); }
-    for (const r of Object.values(data.list).flatMap(x => Object.values(x))) if (r && r.c) W.schemaBij(r.c);
+    for (const r of Object.values(data.list).flatMap(x => Object.values(x))) if (r && r.c) { W.schemaBij(r.c); W.kalenderAan(r.c); }
   } catch (e) { console.error('Carrières bijwerken mislukt:', e.message); }
   let timer = null;
   function bewaar() {
@@ -94,7 +94,7 @@ module.exports = function maakCarriere(deps) {
   }
 
   async function route(req, res, p) {
-    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|seizoen|toernooi|wereld|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
+    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|seizoen|toernooi|tijd|inschrijven|wereld|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
     const id = wie(req); if (!id) { send(res, 401, { error: 'Log eerst in met je spelersprofiel' }); return; }
     const nr = Number(req.headers['x-save'] || 1); if (!(Number.isInteger(nr) && nr >= 1 && nr <= SAVES)) throw new Error('Kies save 1, 2 of 3');
     const van = data.list[id] || {}, rec = van[nr], zet = r => { data.list[id] = van; van[nr] = r; return r; };
@@ -112,7 +112,7 @@ module.exports = function maakCarriere(deps) {
       if (rec && rec.c) throw new Error('Op deze plek staat al een carrière');
       const niveau = b.hoe === 'meting' ? (rec && rec.meting && rec.meting.gem) : b.hoe === 'realistisch' ? 80 : b.niveau;
       if (b.hoe === 'meting' && !niveau) throw new Error('Meet eerst je niveau: gooi 4 keer 501 uit');
-      const c = W.nieuw(Object.assign({}, b, { niveau, jaar: undefined }));
+      const c = W.nieuw(Object.assign({}, b, { niveau, jaar: undefined })); W.kalenderAan(c);
       const r = zet(Object.assign(rec || {}, { c })); bewaar();
       send(res, 200, Object.assign(kijk(r), { saves: overzicht(id), koppelbaar: koppelbaar(id, c) })); return;
     }
@@ -131,6 +131,13 @@ module.exports = function maakCarriere(deps) {
     else if (wat === 'toernooi') {
       if (b.ev !== rec.c.ev) throw new Error('Dit toernooi is al geweest. Ververs de pagina.'); // dubbel tikken slaat nooit twee toernooien over
       W.volgendToernooi(rec.c, b.mee === true); bewaar();
+    }
+    else if (wat === 'tijd') {
+      if (b.ev !== rec.c.ev || b.datum !== rec.c.vd) throw new Error('De tijd is al verder. Ververs de pagina.');
+      W.tijd(rec.c); bewaar();
+    } else if (wat === 'inschrijven') {
+      if (b.jaar !== rec.c.jaar) throw new Error('Dit seizoen is al geweest. Ververs de pagina.');
+      W.inschrijven(rec.c, typeof b.soort === 'string' ? { soort: b.soort } : { i: b.i }, b.aan === true); bewaar();
     }
     else if (wat === 'uitslag') {
       // Met de hand: alleen de legs; de wedstrijdstatistieken blijven leeg.
