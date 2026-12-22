@@ -229,9 +229,11 @@
     const L = WD.qs.concat(WD.kalender).filter(e => !e.klaar && (e.soort === 'qs' || WD.mag[e.soort])).slice(0, 4);
     return L.length ? `<ul class="cze">${L.map(e => `<li><time>${dag(e.van, { day: 'numeric' })}<small>${dag(e.van, { month: 'short' })}</small></time><span><b>${esc(e.naam)}</b><small>${e.nu && (e.soort === 'qs' || D.c.tour && D.c.tour.bezig) ? '<b class="cam">Nu bezig</b>' : e.in ? '<b class="cam">✓ Ingeschreven</b>' : esc(e.plaats || '')}</small></span></li>`).join('')}</ul>` : '<p>Geen toernooien meer dit seizoen.</p>';
   }));
+  let fotoNr = Math.floor(Math.random() * 1000); // tussen de toernooien: telkens als je Centraal opent een andere topper
   function vDash() {
-    const c = D.c, s = totaal(), G = c.wed.filter(w => w.st === 'klaar'), N = Object.keys(FOTO), w = c.open;
-    const wie = w ? w.tn : c.tour && c.tour.balans || c.fase === 'klaar' ? '' : N[(c.jaar + (c.tour ? c.tour.nr : c.dag || 0)) % N.length];
+    const c = D.c, s = totaal(), G = c.wed.filter(w => w.st === 'klaar'), w = c.open, l = c.tour && c.tour.laatst, een = !l && WD && !WD.mis && WD.lijsten[0].L[0];
+    const N = Object.keys(FOTO).filter(n => n !== (l ? l.wie : een ? een.n : 'Luke Littler')); // wie al in de nieuwstegel staat niet nog eens
+    const wie = w ? w.tn : c.tour && c.tour.balans || c.fase === 'klaar' ? '' : N[fotoNr % N.length];
     const cel = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
     return `<div class="cz">${czMij(s, G)}
       <section class="czt czp">${beeld(wie, true)}${vNu()}</section>${czNieuws(wie)}${czStand()}${czKal()}
@@ -432,7 +434,7 @@
   };
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-ctb]');
-    if (n) { tab = n.dataset.ctb; kalM = ''; kalD = ''; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
+    if (n) { tab = n.dataset.ctb; if (tab === 'dash') fotoNr++; kalM = ''; kalD = ''; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
     const t = e.target.closest('[data-ca]'); if (t && anders()) { DS.render(); return; } if (t && !t.disabled && DOE[t.dataset.ca]) DOE[t.dataset.ca](t);
   });
   function veld(e) { const k = e.target.dataset && e.target.dataset.cf; if (!k) return; F[k] = e.target.value; put(CK, JSON.stringify(F)); if (e.target.type === 'radio') { e.target.blur(); DS.render(); } }
