@@ -524,3 +524,7 @@ body.started nav{padding-top:12px;padding-bottom:14px}
 @media(max-width:600px){.mode.kind{display:flex;flex-wrap:wrap;border-radius:24px}.mode.kind button{flex:1 0 auto;padding-left:12px;padding-right:12px;white-space:nowrap}}
 /* Camera's koppelen (pagina Spelen) */
 .bblok{max-width:760px;margin-top:28px}.bblok details{margin-top:10px}.bblok summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline}.bblok ol{margin:6px 0;padding-left:22px;display:grid;gap:6px}.bblok a.btn{text-decoration:none}
+/* Startpagina: knoppen links, Online rechts (op smalle schermen onder elkaar) */
+.hsplit{display:grid;gap:28px;align-items:start}.hsplit>*{min-width:0}
+@media(min-width:960px){.hsplit{grid-template-columns:minmax(0,1fr) minmax(320px,380px)}}
+.hon .prf{margin:0 0 18px}.hon .olb{margin:0;padding:16px;background:var(--card);border:2px solid var(--line);border-radius:18px}.hon .olb h2{margin-top:0}

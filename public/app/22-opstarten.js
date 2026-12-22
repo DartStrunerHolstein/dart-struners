@@ -1,7 +1,7 @@
 /* ---------- opstarten ---------- */
 (async()=>{
   if(tv){tvTO=setTimeout(()=>{tvSlow=true;renderTV()},10000);renderTV();stream();liveFetch();setInterval(()=>{if(KIJK||monLive()||Date.now()%15000<5000)liveFetch()},5000);return}
-  if(HOME||SPELEN){ready=true;render();if(SPELEN){checkSessies();splInit()}return}
+  if(HOME||SPELEN){ready=true;render();if(SPELEN)checkSessies();splInit();return}
   if(camOn&&kopCode)camStream();
   if(SPELP){S=DEF();S.kind='spel';try{const o=JSON.parse(localStorage.getItem('dartstruners-spel'));if(o&&o.spel){S.spel=o.spel;if(o.dout!==undefined)S.dout=o.dout;if(o.sound!==undefined)S.sound=o.sound;if(o.voice)S.voice=o.voice}}catch(e){}
     try{const r=await fetch('/api/spel/top',{cache:'no-store'});topTake(await r.json());setNet(true)}catch(e){}

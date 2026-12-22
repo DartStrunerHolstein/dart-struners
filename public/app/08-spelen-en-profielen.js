@@ -6,8 +6,10 @@ const ICO={st:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mon:'<path d="M3 5
 const ico=k=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const hcard=(href,k,t,d,attr)=>`<a class="hc" href="${href}"${attr||''}><span class="hi">${ico(k)}</span><span class="ht"><b>${t}</b><small>${d}</small></span><span class="ha" aria-hidden="true">›</span></a>`;
 function vHome(){
-  return`<div class="hgrid">${hcard('/kijk','kijk','Live kijken','Volg de wedstrijden, de stand en chat mee')}${hcard('/spelen','spel','Spelen','Checkout-spel of zelf een potje met vrienden')}${hcard('/kijk?tab=statistieken','st','Statistieken','Competitie, 1 tegen 1, checkout-spel en toernooien per speler')}${hcard('/monitor','mon','Monitor','Groot scorebord voor de tv in de dartruimte')}</div>
-  ${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p>`}
+  // Rechts (op de telefoon: onder de knoppen) wie er online is; zonder profiel eerst inloggen
+  return`<div class="hsplit"><div><div class="hgrid">${hcard('/kijk','kijk','Live kijken','Volg de wedstrijden, de stand en chat mee')}${hcard('/spelen','spel','Spelen','Checkout-spel of zelf een potje met vrienden')}${hcard('/kijk?tab=statistieken','st','Statistieken','Competitie, 1 tegen 1, checkout-spel en toernooien per speler')}${hcard('/monitor','mon','Monitor','Groot scorebord voor de tv in de dartruimte')}</div>
+  ${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p></div>
+  <aside class="hon" aria-label="Online spelers">${prList().length?'':vProfiel()}${window.OL?OL.spelenHtml():''}</aside></div>`}
 // ---------- installeerbare app ----------
 let instEv=null,iosTip=false;
 const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};

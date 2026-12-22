@@ -135,7 +135,7 @@
     if (!bekend) return '<p class="olleeg">Even kijken wie er online is…</p>';
     if (!L.length) return DS.SID
       ? `<p class="olleeg">Er is nu niemand anders online. Iemand zonder de app open? Stuur een link met <b>Uitnodigen</b> hieronder.</p>`
-      : `<p class="olleeg">Er is nu niemand anders online. Iemand zonder de app open? Maak een sessie en deel de link met <b>Uitnodigen</b>.</p>`;
+      : `<p class="olleeg">Er is nu niemand anders online. Iemand zonder de app open? Maak bij <b>Spelen</b> een sessie en deel de link.</p>`;
     return `<ul class="olist">${L.map(x => `<li><i class="oldot${x.bezig ? ' bz' : ''}" aria-hidden="true"></i><span class="oln">${esc(x.n)}</span><small>${x.bezig ? 'speelt' : 'vrij'}</small>
       <button type="button" class="btn pri" data-ol="uit" data-id="${esc(x.id)}"${bezigMet ? ' disabled' : ''}>${bezigMet === x.id ? 'Bezig…' : 'Uitnodigen'}</button></li>`).join('')}</ul>`;
   }

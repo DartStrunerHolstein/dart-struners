@@ -33,7 +33,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Alleen de host nodigt uit vanuit de lobby** (de server controleert dat). Anderen kunnen wel de link delen.
 - **Niet-hosts** zien "<host> kiest het spel" en doen vanzelf mee zodra de host een wedstrijd start (één keer per wedstrijd). Met "Toch zelf kiezen" kan iemand het overnemen, bijvoorbeeld als de host weg is. Dit wordt alleen in de app geregeld, niet op de server: het zijn vrienden onder elkaar.
 - **Geen pincodevraag voor lobbyleden.** Normaal vraagt de app de pincode als je een profielnaam gebruikt die niet op jouw apparaat staat. Voor spelers die in de lobby zitten (host + wie accepteerde) niet: zij hebben zelf ja gezegd.
-- De Online-lijst staat op de pagina Spelen, onder het profiel.
+- De Online-lijst staat op de pagina Spelen, onder het profiel, en rechts op de startpagina (op de telefoon onder de knoppen). Dat laatste vroeg Patrick: op Spelen viel hij niet op.
 
 ### Werkwijze
 - **App opgesplitst door samenvoegen op de server** (december 2026): de code staat in `public/app/`, de server plakt het bij het opvragen weer aan elkaar tot precies de oude pagina. Gekozen boven losse scriptbestanden in de browser: dan zou alles anders gaan samenwerken (variabelen delen, laadvolgorde, zonder verbinding openen via de service worker) en is het risico op stille fouten groter. Bewijs bij het opsplitsen: de samengestelde pagina was letter voor letter gelijk aan de oude.

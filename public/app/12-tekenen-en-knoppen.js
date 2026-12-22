@@ -2,7 +2,7 @@ function render(){
   if(tv){refresh();renderTV();return}
   if(!ready){return}
   if(HOME||SPELEN){document.body.classList.remove('started');document.getElementById('nav').innerHTML='';
-    document.getElementById('app').innerHTML=HOME?vHome():vSpelenPage();if(SPELEN)prBind();
+    document.getElementById('app').innerHTML=HOME?vHome():vSpelenPage();prBind();
     const fj=document.getElementById('fjoin');if(fj)fj.addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('jid').value.trim().toLowerCase(),m=/(?:\/s\/)?([a-z0-9]{6})\/?(?:monitor|kijk)?\/?$/.exec(v);
       if(!m){joinErr='Dat is geen geldige sessielink. Vraag de link of de 6 tekens van de sessie aan je vriend.';render();return}location.href='/s/'+m[1]});
     return}

@@ -54,7 +54,7 @@ In een wedstrijd (en in het checkout-spel) staat bovenin **Monitor**: dit appara
 In een sessie staat **Uitnodigen**: dat deelt een link waarmee je vriend meteen in de sessie zit (zonder code te typen). Start een wedstrijd; op het andere apparaat verschijnt **Meedoen**. Hebben jullie allebei een bord met camera's, koppel dan ieder zijn eigen camera en kies bij **Mijn camera telt voor:** je eigen naam. Dan telt elk bord alleen in de beurt van die speler, en zien jullie elkaars worpen live.
 
 ### Online spelen en uitnodigen
-- Op **Spelen** staat **Online**: spelers met een profiel die de app nu open hebben. Een groen bolletje = vrij, oranje = speelt.
+- Op de **startpagina** (rechts, op de telefoon onder de knoppen) en op **Spelen** staat **Online**: spelers met een profiel die de app nu open hebben. Een groen bolletje = vrij, oranje = speelt.
 - Tik op **Uitnodigen**. Er wordt meteen een lobby voor jullie gemaakt. De ander krijgt onderin een melding met **Accepteren** of **Nu niet** (die vervalt na een minuut) en komt bij Accepteren vanzelf in de lobby, zonder code.
 - In de lobby zie je wie er binnen is. Wie uitnodigde kiest het spel en kan nog meer spelers uitnodigen. Bij **Snel kiezen** staan alle spelers uit de lobby, zonder pincodevraag.
 - Start de host een wedstrijd, dan doen de anderen vanzelf mee. Is de host weg? Tik op **Toch zelf kiezen**.
