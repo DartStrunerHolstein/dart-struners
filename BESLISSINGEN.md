@@ -17,6 +17,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Pro Tour (stap 2):** 128 Tour Card-houders (de echte van 2026, `carriere-tour.js`), Players Championships (best of 11, halve finale 13, finale 15) en de Finals voor de top 64. Prijzengeld naar 2026.
 - **Seizoen kiezen per save** (Patrick): volledig (34) of kort (12, prijzengeld per toernooi omgerekend). Overslaan mag, behalve de Finals als je geplaatst bent.
 - **Geen Tour Card = zelf kiezen** (Patrick, stap 3a): de Challenge Tour spelen, of het jaar overslaan.
+- **Je speelt als wie je bent ingelogd** (Patrick): geen spelerkeuze meer in Carrière. Wisselen = uitloggen op de startpagina en inloggen als de ander. Per apparaat is er één hoofdspeler (`dartstruners-ik`), ook voor Online; wie erbij inlogt voor een potje samen verandert dat niet.
 - **Toernooischema** (feedback van de eerste spelers): het hele schema met uitslagen bij Toernooi, ook op Q-School, en op je wedstrijdkaart tegen wie je hierna speelt. De andere wedstrijden van een ronde worden daarom gespeeld zodra jouw wedstrijd klaarstaat. Alleen het laatste toernooi blijft bewaard (`c.schema`).
 - **Stap 3 in twee delen** (Patrick): 3a de andere tours, 3b de majors (lengte volgt de keuze Echt of Verkort).
 - **European Tour:** 48 spelers: top 16 Order of Merit (vrije eerste ronde), 16 via de ProTour, 10 via kwalificatie en 6 'uit de regio' (vereenvoudigd: sterke spelers zonder kaart). Geplaatst en meteen verloren = wel geld, geen ranglijst.

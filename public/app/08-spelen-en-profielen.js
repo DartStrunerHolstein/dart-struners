@@ -6,11 +6,11 @@ const ICO={car:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 3 1.5 5 4.5 5M17 6h4c
 const ico=k=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const hcard=(href,k,t,d,attr)=>`<a class="hc" href="${href}"${attr||''}><span class="hi">${ico(k)}</span><span class="ht"><b>${t}</b><small>${d}</small></span><span class="ha" aria-hidden="true">›</span></a>`;
 function vHome(){
-  // Rechts (op de telefoon: onder de knoppen) wie er online is; zonder profiel eerst inloggen
+  // Onder de knoppen: als wie je bent ingelogd. Rechts (op de telefoon: daaronder) wie er online is
   return`<div class="hsplit"><div><a class="hplay" href="/spelen"><b>Spelen</b><small>Potje met vrienden, checkout-spel, Killer of Count-up</small></a>
   <nav class="hklein" aria-label="Meer">${[['/carriere','car','Carrière'],['/kijk','kijk','Live kijken'],['/kijk?tab=statistieken','st','Statistieken'],['/monitor','mon','Monitor']].map(([h,k,t])=>`<a href="${h}">${ico(k)}<b>${t}</b></a>`).join('')}</nav>
-  ${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p></div>
-  <aside class="hon" aria-label="Online spelers">${prList().length?'':vProfiel()}${window.OL?OL.spelenHtml():''}</aside></div>`}
+  ${vProfiel(1)}${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p></div>
+  <aside class="hon" aria-label="Online spelers">${window.OL?OL.spelenHtml():''}</aside></div>`}
 // ---------- installeerbare app ----------
 let instEv=null,iosTip=false;
 const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
@@ -27,7 +27,16 @@ let SPL={v:-1,list:[]},prf={mode:'',err:'',busy:false},pd=null,splEd=null,splErr
 const nk=n=>String(n||'').trim().toLowerCase();
 const prList=()=>{try{const a=JSON.parse(localStorage.getItem(PRK)||'[]');return Array.isArray(a)?a.filter(x=>x&&/^[0-9a-f]{10}$/.test(x.id)&&typeof x.t==='string'&&typeof x.n==='string'):[]}catch(e){return[]}};
 const prSet=a=>{try{localStorage.setItem(PRK,JSON.stringify(a.slice(0,20)))}catch(e){}};
-const prAdd=x=>{prSet([{id:x.id,n:x.n,t:x.t}].concat(prList().filter(y=>y.id!==x.id)))};
+// Als wie ben je ingelogd? Eén hoofdspeler per apparaat: van hem zijn Carrière en Online. Anderen kunnen erbij ingelogd zijn om samen
+// op dit apparaat te spelen; dat verandert de hoofdspeler niet. Nog nooit gekozen (oudere versie): wie je daar had gekozen, anders de eerste.
+const PRIK='dartstruners-ik';
+function prIk(){try{const L=prList();let k=localStorage.getItem(PRIK);
+  if(k===null){if(!L.length)return null;const o=['dartstruners-carriere-ik','dartstruners-online-ik'].map(x=>localStorage.getItem(x)).find(x=>L.some(y=>y.id===x));k=o||L[0].id;localStorage.setItem(PRIK,k)}
+  return L.find(x=>x.id===k)||null}catch(e){return prList()[0]||null}}
+const prIkZet=id=>{try{localStorage.setItem(PRIK,id)}catch(e){}if(window.OL&&OL.wissel)OL.wissel()};
+const prUit=id=>{const p=prIk();prSet(prList().filter(x=>x.id!==id));if(p&&p.id===id)prIkZet('')};
+prIk();
+const prAdd=(x,zelf)=>{prSet([{id:x.id,n:x.n,t:x.t}].concat(prList().filter(y=>y.id!==x.id)));if(!prIk()&&zelf)prIkZet(x.id)}; // zelf: via Inloggen of Profiel aanmaken, niet via een pincodevraag bij een potje
 const splFind=n=>{const k=nk(n);return k?SPL.list.find(x=>nk(x.n)===k||(x.a||[]).some(a=>nk(a)===k))||null:null};
 const prOf=n=>{const p=splFind(n),L=prList();return p?L.find(x=>x.id===p.id)||null:L.find(x=>nk(x.n)===nk(n))||null};
 const fixName=n=>{const p=splFind(n);return p?p.n:n};
@@ -67,21 +76,24 @@ async function pdOk(){if(!pd||pd.busy)return;const i=document.getElementById('pd
   try{const d=await prPost('/api/spelers/login',{id:pd.q[pd.i].id,pin});prAdd(d);splDl();pd.busy=false;pd.i++;
     if(pd.i>=pd.q.length){const go=pd.go;pd=null;pdRender();go();return}pdRender()}
   catch(e){pd.busy=false;pd.err=e.message||'Geen verbinding';pdRender()}}
-function vProfiel(){const L=prList(),f=prf;
+// kort (startpagina en Carrière): alleen als wie je bent ingelogd, zonder de anderen op dit apparaat
+function vProfiel(kort){const ik=prIk(),L=prList().filter(x=>!ik||x.id!==ik.id),f=prf;
+  if(kort&&ik)return`<section class="prf prf-k"><span class="hi">${ico('vr')}</span><span>Ingelogd als <b>${esc(ik.n)}</b></span><button class="btn" data-prout="${ik.id}">Uitloggen</button></section>`;
   const form=f.mode==='nieuw'?`<form id="fprn" class="prf-f"><input type="text" id="prn" maxlength="20" placeholder="Je naam" autocomplete="nickname" aria-label="Je naam"><input type="password" id="prp" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Pincode (4 cijfers)" autocomplete="new-password" aria-label="Pincode"><input type="password" id="prp2" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Pincode nog een keer" autocomplete="new-password" aria-label="Pincode herhalen"><div class="row"><button class="btn pri"${f.busy?' disabled':''}>Profiel aanmaken</button><button type="button" class="btn" data-a="prno">Annuleren</button></div><small class="stat">Onthoud je pincode goed. Vergeten? Dan kan de beheerder hem resetten.</small></form>`
    :f.mode==='login'?`<form id="fprl" class="prf-f"><input type="text" id="prln" maxlength="20" list="spl-dl" placeholder="Je naam" autocomplete="off" aria-label="Je naam"><input type="password" id="prlp" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Pincode" autocomplete="current-password" aria-label="Pincode"><div class="row"><button class="btn pri"${f.busy?' disabled':''}>Inloggen</button><button type="button" class="btn" data-a="prno">Annuleren</button></div></form>`:'';
-  return`<section class="prf"><div class="prf-h"><span class="hi">${ico('vr')}</span><div><b>${L.length?'Ingelogd op dit apparaat':'Je spelersprofiel'}</b><small>${L.length?'Scores en statistieken worden bewaard onder je profiel.':'Speel je vaker mee? Met een profiel (naam + pincode) worden je scores en statistieken bewaard en kan niemand onder jouw naam spelen. Zonder profiel speel je gewoon als gast.'}</small></div></div>
-   ${L.length?`<div class="prl">${L.map(x=>`<span class="pch"><b>${esc(x.n)}</b><button data-prout="${x.id}" aria-label="${esc(x.n)} afmelden op dit apparaat" title="Afmelden">×</button></span>`).join('')}</div>`:''}
-   ${form||`<div class="row">${L.length?`<button class="btn" data-a="prlogin">+ Nog iemand inloggen</button><button class="btn" data-a="prnew">+ Nieuw profiel</button>`:`<button class="btn pri" data-a="prnew">Profiel aanmaken</button><button class="btn" data-a="prlogin">Ik heb al een profiel</button>`}</div>`}
+  return`<section class="prf"><div class="prf-h"><span class="hi">${ico('vr')}</span><div><b>${ik?'Ingelogd als '+esc(ik.n):'Je spelersprofiel'}</b><small>${ik?'Je scores, statistieken en carrière worden bewaard onder dit profiel.':'Speel je vaker mee? Met een profiel (naam + pincode) worden je scores en statistieken bewaard en kan niemand onder jouw naam spelen. Zonder profiel speel je gewoon als gast.'}</small></div></div>
+   ${ik?`<div class="row"><button class="btn" data-prout="${ik.id}">Uitloggen</button></div>`:''}
+   ${L.length&&!kort?`<small class="stat">Spelen ook op dit apparaat:</small><div class="prl">${L.map(x=>`<span class="pch"><b>${esc(x.n)}</b><button data-prout="${x.id}" aria-label="${esc(x.n)} afmelden op dit apparaat" title="Afmelden">×</button></span>`).join('')}</div>`:''}
+   ${form||`<div class="row">${ik?`<button class="btn" data-a="prlogin">+ Nog iemand inloggen</button><button class="btn" data-a="prnew">+ Nieuw profiel</button>`:`<button class="btn pri" data-a="prnew">Profiel aanmaken</button><button class="btn" data-a="prlogin">Ik heb al een profiel</button>`}</div>`}
    <div class="err">${esc(f.err)}</div></section>`}
 function prBind(){
   const fn=document.getElementById('fprn');if(fn){fn.addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('prn').value.trim(),a=document.getElementById('prp').value.trim(),b=document.getElementById('prp2').value.trim();
     if(n.length<2){prf.err='Vul je naam in';render();return}if(!/^\d{4}$/.test(a)){prf.err='Kies een pincode van 4 cijfers';render();return}if(a!==b){prf.err='De twee pincodes zijn niet hetzelfde';render();return}
-    prf.busy=true;prf.err='';try{const d=await prPost('/api/spelers/nieuw',{naam:n,pin:a});prAdd(d);prf={mode:'',err:'',busy:false};await splLoad()}catch(x){prf.busy=false;prf.err=x.message}render()});
+    prf.busy=true;prf.err='';try{const d=await prPost('/api/spelers/nieuw',{naam:n,pin:a});prAdd(d,true);prf={mode:'',err:'',busy:false};await splLoad()}catch(x){prf.busy=false;prf.err=x.message}render()});
     if(!prf.err)setTimeout(()=>{const i=document.getElementById('prn');if(i)i.focus()},30)}
   const fl=document.getElementById('fprl');if(fl){fl.addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('prln').value.trim(),a=document.getElementById('prlp').value.trim();
     if(!n){prf.err='Vul je naam in';render();return}if(!/^\d{4}$/.test(a)){prf.err='Vul je pincode van 4 cijfers in';render();return}
-    const p=splFind(n);prf.busy=true;prf.err='';try{const d=await prPost('/api/spelers/login',p?{id:p.id,pin:a}:{naam:n,pin:a});prAdd(d);prf={mode:'',err:'',busy:false};splDl()}catch(x){prf.busy=false;prf.err=x.message}render()});
+    const p=splFind(n);prf.busy=true;prf.err='';try{const d=await prPost('/api/spelers/login',p?{id:p.id,pin:a}:{naam:n,pin:a});prAdd(d,true);prf={mode:'',err:'',busy:false};splDl()}catch(x){prf.busy=false;prf.err=x.message}render()});
     if(!prf.err)setTimeout(()=>{const i=document.getElementById('prln');if(i)i.focus()},30)}}
 // Beheer: profielen hernoemen, pincode resetten, samenvoegen, verwijderen
 async function splAdmin(body){splErr='';try{const r=await fetch('/api/spelers/beheer',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)splErr=d.error||'Dat lukte niet';else splEd=null}catch(e){splErr='Geen verbinding'}

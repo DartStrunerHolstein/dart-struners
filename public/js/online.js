@@ -6,7 +6,7 @@
   const DS = window.DS;
   if (!DS || DS.kijk()) return; // monitor en meekijkpagina doen niet mee
 
-  const IKK = 'dartstruners-online-ik', ZK = 'dartstruners-online-zicht';
+  const ZK = 'dartstruners-online-zicht';
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const esc = DS.esc;
@@ -15,11 +15,9 @@
   let fout = '', bezigMet = '', eigenKeuze = false, afgehandeld = new Set(), gejoind = new Set(), toast = '', toastT = 0;
   let ac = null, loop = false, gen = 0;
 
-  // Met welk profiel van dit apparaat ben ik online? (meestal is er maar één)
-  function ik() {
-    const L = DS.profielen(); if (!L.length) return null;
-    return L.find(x => x.id === get(IKK)) || L[0];
-  }
+  const ik = () => DS.ik(); // als wie je bent ingelogd op dit apparaat
+  // In- of uitgelogd: opnieuw verbinden als de nieuwe speler
+  function wissel() { st = { v: -1, ik: null, online: [], voorMij: [], lobby: null }; fout = ''; herstart(); }
   const zicht = () => get(ZK) !== '0';
   const lobbyCode = () => (DS.SID ? DS.pin() : '');
   const actief = () => !!(ik() || (DS.SID && lobbyCode()));
@@ -125,7 +123,6 @@
     if (a === 'zelf') { eigenKeuze = true; DS.render(); return; }
   });
   document.addEventListener('change', e => {
-    if (e.target && e.target.id === 'olik') { put(IKK, e.target.value); st.v = -1; herstart(); DS.render(); }
   });
 
   // ---------- stukjes voor de pagina's ----------
@@ -140,14 +137,13 @@
       <button type="button" class="btn pri" data-ol="uit" data-id="${esc(x.id)}"${bezigMet ? ' disabled' : ''}>${bezigMet === x.id ? 'Bezig…' : 'Uitnodigen'}</button></li>`).join('')}</ul>`;
   }
   function wieBenIk() {
-    const L = DS.profielen(), p = ik();
-    const keuze = L.length > 1 ? `<select id="olik" aria-label="Online als">${L.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select>` : `<b>${esc(p.n)}</b>`;
+    const keuze = `<b>${esc(ik().n)}</b>`;
     return `<div class="olik"><span>Online als ${keuze}</span><button type="button" class="olsw${zicht() ? ' on' : ''}" data-ol="zicht" role="switch" aria-checked="${zicht()}"><i></i>Zichtbaar voor anderen</button></div>`;
   }
 
   // Op Spelen: het Online-blok
   function spelenHtml() {
-    if (!ik()) return `<section class="olb"><h2>Online</h2><p class="olleeg">Maak hierboven een profiel (of log in) om te zien wie er online is en elkaar uit te nodigen.</p></section>`;
+    if (!ik()) return `<section class="olb"><h2>Online</h2><p class="olleeg">Maak een profiel (of log in) om te zien wie er online is en elkaar uit te nodigen.</p></section>`;
     if (!loop) setTimeout(luister, 0);
     return `<section class="olb"><h2>Online</h2>${wieBenIk()}
       ${zicht() ? '' : '<p class="olleeg">Je bent onzichtbaar: anderen zien je niet en kunnen je niet uitnodigen.</p>'}
@@ -208,7 +204,7 @@
   const inLobby = id => inLobbyIds().includes(id);
   function namen() { const lb = st.lobby; if (!lb || !lb.host) return []; return [lb.host.n].concat(lb.leden.filter(x => x.st === 'ja').map(x => x.n)); }
 
-  window.OL = { spelenHtml, lobbyHtml, nietHost, wachtHtml, autoMee, namen, inLobby };
+  window.OL = { wissel, spelenHtml, lobbyHtml, nietHost, wachtHtml, autoMee, namen, inLobby };
   if (actief()) luister();
   DS.render();
 })();

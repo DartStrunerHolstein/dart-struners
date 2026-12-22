@@ -5,7 +5,7 @@
   'use strict';
   const DS = window.DS;
   if (!DS || location.pathname.replace(/\/+$/, '').toLowerCase() !== '/carriere') return;
-  const esc = DS.esc, IKK = 'dartstruners-carriere-ik', CK = 'dartstruners-carriere-nieuw';
+  const esc = DS.esc, CK = 'dartstruners-carriere-nieuw';
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const TABS = [['dash', 'Dashboard'], ['speler', 'Mijn speler'], ['wed', 'Wedstrijden'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Rankings'], ['geld', 'Prijzengeld'], ['db', 'Spelers'], ['stats', 'Statistieken']];
@@ -15,12 +15,16 @@
   let F = { naam: '', bijnaam: '', land: 'NED', leeftijd: '', hand: 'rechts', hoe: 'meting', niveau: '', lengte: '', seizoen: '' };
   try { F = Object.assign(F, JSON.parse(get(CK) || '{}')); } catch (e) {}
   // Welke save is open? Onthouden zolang dit tabblad open is, zodat je na een wedstrijd weer in dezelfde save uitkomt
-  const SK = 'dartstruners-carriere-save'; let save = 0;
-  try { save = +sessionStorage.getItem(SK) || 0; } catch (e) {}
-  const zetSave = n => { save = n; try { sessionStorage.setItem(SK, String(n)); } catch (e) {} };
+  const SK = 'dartstruners-carriere-save'; let save = 0, saveVan = '';
+  const ik = () => DS.ik(); // je speelt altijd als degene die op dit apparaat is ingelogd
+  try { const [n, w] = (sessionStorage.getItem(SK) || '').split(':'); save = +n || 0; saveVan = w || (ik() || {}).id || ''; } catch (e) {}
+  const zetSave = n => { save = n; saveVan = (ik() || {}).id || ''; try { sessionStorage.setItem(SK, n + ':' + saveVan); } catch (e) {} };
+  if (save) { if (saveVan) try { sessionStorage.setItem(SK, save + ':' + saveVan); } catch (e) {} else save = 0; } // oudere versie bewaarde alleen het nummer
+  // Is er intussen iemand anders ingelogd (ook in een ander tabblad)? Dan niets van de vorige speler laten staan
+  const anders = () => { const p = ik(); if (saveVan === (p ? p.id : '')) return false; zetSave(0); van = ''; D = null; WD = null; fout = ''; hand = ''; stop = false; return true; };
+  addEventListener('storage', () => { if (anders()) DS.render(); });
   const hash = location.hash.slice(1); if (TABS.some(t => t[0] === hash)) tab = hash;
 
-  function ik() { const L = DS.profielen(); return L.find(x => x.id === get(IKK)) || L[0] || null; }
   async function api(pad, body) {
     const p = ik(), h = { 'X-Speler-Id': p.id, 'X-Speler-Token': p.t, 'X-Save': String(save || 1) };
     if (body) h['Content-Type'] = 'application/json';
@@ -280,14 +284,13 @@
 
   // Keuzescherm: drie saves per account
   function vSaves() {
-    return `<h2>Carrière</h2><p class="stat">Je hebt 3 saves. Ze horen bij je account, dus je speelt op elk apparaat verder. Kies er een.</p><div class="hgrid">${D.saves.map(s => `<button class="hc" data-ca="save" data-nr="${s.nr}"${dis()}><span class="hi canr">${s.nr}</span><span class="ht"><b>${s.leeg ? 'Lege save' : esc(s.naam)}</b><small>${s.leeg ? 'Nieuwe carrière beginnen' : `${esc(s.wat)} ${s.jaar} · ${s.kaart ? 'Tour Card' : 'geen Tour Card'} · ${s.n} ${s.n === 1 ? 'wedstrijd' : 'wedstrijden'}`}</small></span><span class="ha" aria-hidden="true">›</span></button>`).join('')}</div><div class="err">${esc(fout)}</div>`;
+    return `<h2>Carrière</h2><p class="stat">Je speelt als <b>${esc(ik().n)}</b> en hebt 3 saves. Ze horen bij je account, dus je speelt op elk apparaat verder. Andere speler? Log dan eerst uit op de <a href="/">startpagina</a>.</p><div class="hgrid">${D.saves.map(s => `<button class="hc" data-ca="save" data-nr="${s.nr}"${dis()}><span class="hi canr">${s.nr}</span><span class="ht"><b>${s.leeg ? 'Lege save' : esc(s.naam)}</b><small>${s.leeg ? 'Nieuwe carrière beginnen' : `${esc(s.wat)} ${s.jaar} · ${s.kaart ? 'Tour Card' : 'geen Tour Card'} · ${s.n} ${s.n === 1 ? 'wedstrijd' : 'wedstrijden'}`}</small></span><span class="ha" aria-hidden="true">›</span></button>`).join('')}</div><div class="err">${esc(fout)}</div>`;
   }
   function kop() {
-    const L = DS.profielen(), p = ik();
-    return `<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a>${save && D ? `<button class="lnk" data-ca="saves">Save ${save} van 3 · wisselen</button>` : ''}</p>` + (L.length > 1 ? `<div class="prq"><small>Carrière van:</small>${L.map(x => `<button type="button" data-ca="ik" data-id="${esc(x.id)}" aria-pressed="${x.id === p.id}" class="${x.id === p.id ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>` : '');
+    return `<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a>${save && D ? `<button class="lnk" data-ca="saves">Save ${save} van 3 · wisselen</button>` : ''}</p>`;
   }
   function html() {
-    const p = ik();
+    anders(); const p = ik();
     if (!p) return kop() + `<h2>Carrière</h2><p class="stat">Speel jezelf van Q-School naar de top. Log in met je profiel, dan blijft je carrière bewaard.</p>` + DS.profielHtml();
     if (van !== p.id) { if (!laden) setTimeout(haal, 0); return kop() + '<p class="empty">Laden…</p>'; }
     if (!D) return kop() + `<div class="err">${esc(fout)}</div><div class="row">${knop('haal', 'Opnieuw proberen')}</div>`;
@@ -300,7 +303,6 @@
   // ---------- knoppen en velden ----------
   const DOE = {
     haal: () => { van = ''; DS.render(); },
-    ik: t => { put(IKK, t.dataset.id); zetSave(0); van = ''; D = null; hand = ''; stop = false; DS.render(); },
     save: t => { zetSave(+t.dataset.nr); szKeus = ''; kalF = ''; tab = 'dash'; hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     saves: () => { zetSave(0); hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     meet: () => doe('/meting', { dev: DS.dev() }, speel),
@@ -323,7 +325,7 @@
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-ctb]');
     if (n) { tab = n.dataset.ctb; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
-    const t = e.target.closest('[data-ca]'); if (t && !t.disabled && DOE[t.dataset.ca]) DOE[t.dataset.ca](t);
+    const t = e.target.closest('[data-ca]'); if (t && anders()) { DS.render(); return; } if (t && !t.disabled && DOE[t.dataset.ca]) DOE[t.dataset.ca](t);
   });
   function veld(e) { const k = e.target.dataset && e.target.dataset.cf; if (!k) return; F[k] = e.target.value; put(CK, JSON.stringify(F)); if (e.target.type === 'radio') { e.target.blur(); DS.render(); } }
   // Zoeken werkt de lijst bij zonder het hele scherm te tekenen, anders verdwijnt het toetsenbord

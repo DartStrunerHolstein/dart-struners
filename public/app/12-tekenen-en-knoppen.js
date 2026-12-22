@@ -73,7 +73,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.trno){trDel='';render();return}
   if(t.dataset.wdel){const k=t.dataset.wdel;trDel='';fetch('/api/wedstrijden/beheer',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify({del:k})}).catch(()=>{}).finally(()=>wedFetch(true));return}
   if(t.dataset.trdel){const k=t.dataset.trdel;trDel='';fetch('/api/toernooien/beheer',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify({del:k})}).catch(()=>{}).finally(()=>trnFetch(true));return}
-  if(t.dataset.prout!==undefined){prSet(prList().filter(x=>x.id!==t.dataset.prout));splDl();render();return}
+  if(t.dataset.prout!==undefined){prUit(t.dataset.prout);splDl();render();return}
   if(t.dataset.spl){const m=t.dataset.spl;
     if(t.dataset.id){splEd={id:t.dataset.id,mode:m};splErr='';render();setTimeout(()=>{const i=document.querySelector('.spe input,.spe select');if(i)i.focus()},30);return}
     if(m==='dicht'){splEd=null;splErr='';render();return}
