@@ -38,7 +38,7 @@ function bordBestanden(map) {
   return {
     js, versie: { sha256: crypto.createHash('sha256').update(js).digest('hex'), size: js.length },
     zip: maakZip([
-      ['DartStruners-Bord/START-BORD.bat', crlf(fs.readFileSync(path.join(map, 'START-BORD.bat')))],
+      ['DartStruners-Bord/Start DartStrunersCamera.bat', crlf(fs.readFileSync(path.join(map, 'Start DartStrunersCamera.bat')))],
       ['DartStruners-Bord/bord.js', js],
       ['DartStruners-Bord/LEESMIJ.txt', crlf(fs.readFileSync(path.join(map, 'LEESMIJ.md')))]
     ])

@@ -1,5 +1,5 @@
 @echo off
-title De Dart Struners - Bord
+title De Dart Struners - Camera
 cd /d "%~dp0"
 if not exist "bord.js" goto nietuitgepakt
 set "BORD_HERSTART=1"
@@ -53,14 +53,14 @@ goto start
 :nietuitgepakt
 echo.
 echo Pak eerst het zipbestand uit: klik er met rechts op en kies "Alles uitpakken".
-echo Start daarna START-BORD.bat in de uitgepakte map.
+echo Start daarna Start DartStrunersCamera in de uitgepakte map.
 pause
 exit /b
 
 :foutuitpakken
 echo.
 echo Uitpakken van Node.js is mislukt. Mogelijk blokkeert de virusscanner dit.
-echo Probeer START-BORD.bat nog een keer.
+echo Probeer Start DartStrunersCamera nog een keer.
 pause
 exit /b
 

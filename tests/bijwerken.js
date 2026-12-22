@@ -38,9 +38,18 @@ module.exports = async function () {
     let r = await req(s.url + '/api/bord/versie');
     check('website geeft de vingerafdruk van bord.js', r.json && r.json.sha256 === crypto.createHash('sha256').update(echt).digest('hex'), r.json);
     const z = leesZip(Buffer.from(await (await fetch(s.url + '/api/bord/DartStruners-Bord.zip')).arrayBuffer())), D = 'DartStruners-Bord/';
-    check('download bevat START-BORD.bat, bord.js en LEESMIJ.txt', Object.keys(z).join() === ['START-BORD.bat', 'bord.js', 'LEESMIJ.txt'].map(x => D + x).join(), Object.keys(z));
+    check('download bevat Start DartStrunersCamera.bat, bord.js en LEESMIJ.txt', Object.keys(z).join() === ['Start DartStrunersCamera.bat', 'bord.js', 'LEESMIJ.txt'].map(x => D + x).join(), Object.keys(z));
     check('bord.js in de download is de nieuwste', z[D + 'bord.js'] && z[D + 'bord.js'].equals(echt));
-    check('START-BORD.bat heeft overal Windows-regeleinden', !/[^\r]\n/.test(String(z[D + 'START-BORD.bat'])));
+    check('Start DartStrunersCamera.bat heeft overal Windows-regeleinden', !/[^\r]\n/.test(String(z[D + 'Start DartStrunersCamera.bat'])));
+
+    // De startknop op de website: nieuwe én oude naam van het startbestand, ook in een map met haakjes
+    const bron = String(echt), stuk = r => (r.exec(bron) || [''])[0];
+    const kies = er => new Function('fs', 'path', '__dirname', stuk(/const startBestand = .*/) + ';return startBestand()')({ existsSync: p => er.includes(path.basename(p)) }, path, '/x');
+    check('startknop gebruikt Start DartStrunersCamera.bat', kies(['Start DartStrunersCamera.bat', 'START-BORD.bat']) === 'Start DartStrunersCamera.bat');
+    check('startknop blijft werken met alleen het oude START-BORD.bat', kies(['START-BORD.bat']) === 'START-BORD.bat');
+    const opdracht = new Function(stuk(/function startOpdracht[\s\S]*?\n}/) + ';return startOpdracht')();
+    check('startknop: gewone map', opdracht('C:\\Mijn map', 'a b.bat', 'cmd').endsWith('/min "C:\\Mijn map\\a b.bat" --website'), opdracht('C:\\Mijn map', 'a b.bat', 'cmd'));
+    check('startknop: map met haakjes start vanuit die map', opdracht('C:\\Bord (1)', 'a b.bat', 'cmd').endsWith('/d "C:\\Bord (1)" cmd /s /c ""a b.bat" --website""'), opdracht('C:\\Bord (1)', 'a b.bat', 'cmd'));
 
     let m = map(); r = await start(m, s.url, { BORD_HERSTART: '1' });
     check('oude versie werkt zichzelf bij en vraagt om een herstart (code 75)', r.code === 75 && lees(m, 'bord.js').equals(echt), r.code + ' ' + r.log.slice(-300));

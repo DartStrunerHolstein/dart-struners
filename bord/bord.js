@@ -194,7 +194,7 @@ async function verstuur(cfg, force) {
     fouten = 0; onbekendSinds = 0;
   } catch (e) {
     // Nooit zomaar stoppen: blijven proberen. Alleen als de website een kwartier lang zegt dat de koppeling onbekend is, een duidelijke melding.
-    if (e.code === 404) { if (!onbekendSinds) onbekendSinds = Date.now(); if (Date.now() - onbekendSinds > 15 * 60e3 && !onbekendGemeld) { onbekendGemeld = true; log('De website kent deze koppeling niet meer. Sluit dit venster en start opnieuw met: START-BORD.bat --opnieuw'); } }
+    if (e.code === 404) { if (!onbekendSinds) onbekendSinds = Date.now(); if (Date.now() - onbekendSinds > 15 * 60e3 && !onbekendGemeld) { onbekendGemeld = true; log('De website kent deze koppeling niet meer. Sluit dit venster en start opnieuw met: "Start DartStrunersCamera.bat" --opnieuw'); } }
     else onbekendSinds = 0;
     if (fouten++ % 10 === 0) log('Website niet bereikbaar (' + e.message + '). Ik probeer het steeds opnieuw…');
   }
@@ -375,17 +375,26 @@ async function testModus(cfg) {
 // Maar één doorgeefprogramma tegelijk op deze computer (anders telt elke pijl dubbel)
 // ---------- starten vanaf de website ----------
 // Meldt bij Windows (alleen voor deze gebruiker, geen beheerdersrechten nodig) de link dartstruners-bord:// aan.
-// Een klik op 'Programma starten' op de website opent dan START-BORD.bat, klein op de taakbalk.
+// Een klik op 'Programma starten' op de website opent dan Start DartStrunersCamera.bat, klein op de taakbalk.
 // Uit de link gaat bewust niets mee naar het programma (geen %1): een website kan er alleen dit programma mee starten.
 const PROTO_KEY = 'HKCU\\Software\\Classes\\dartstruners-bord';
+// Het startbestand heette eerst START-BORD.bat; wie dat nog heeft, kan het gewoon blijven gebruiken
+const startBestand = () => ['Start DartStrunersCamera.bat', 'START-BORD.bat'].find(f => fs.existsSync(path.join(__dirname, f))) || 'Start DartStrunersCamera.bat';
+// Staan er haakjes of andere bijzondere tekens in de map (bijv. 'DartStruners-Bord (1)'), dan haalt Windows de aanhalingstekens
+// om het pad weg en vindt hij het bestand niet. Dan eerst naar de map gaan en alleen de bestandsnaam starten.
+function startOpdracht(map, bestand, cmd) {
+  const venster = 'start "De Dart Struners - Camera" /min ';
+  if (!/[&<>()@^|]/.test(map)) return '"' + cmd + '" /c ' + venster + '"' + map + '\\' + bestand + '" --website';
+  return '"' + cmd + '" /s /c "' + venster + '/d "' + map + '" cmd /s /c ""' + bestand + '" --website""';
+}
+let knopWerkt = false; // de startknop op de website is op deze laptop aangemeld
 function websiteKoppeling(aan) {
   if (!WIN) return false;
   const { execFileSync } = require('child_process');
   const reg = a => execFileSync('reg', a, { stdio: 'ignore', windowsHide: true });
   try {
     if (!aan) { try { reg(['delete', PROTO_KEY, '/f']); } catch (e) {} return true; }
-    const bat = path.join(__dirname, 'START-BORD.bat');
-    const cmd = '"' + (process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe') + '" /c start "De Dart Struners - Bord" /min "' + bat + '" --website';
+    const cmd = startOpdracht(__dirname, startBestand(), process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe');
     reg(['add', PROTO_KEY, '/ve', '/d', 'URL:De Dart Struners Bord', '/f']);
     reg(['add', PROTO_KEY, '/v', 'URL Protocol', '/d', '', '/f']);
     reg(['add', PROTO_KEY + '\\shell\\open\\command', '/ve', '/d', cmd, '/f']);
@@ -405,11 +414,11 @@ async function regelWebsiteStart(opgeslagen) {
   }
   if (wil === true) {
     // Elke keer opnieuw aanmelden: staat de map ergens anders (nieuwe zip uitgepakt), dan klopt de link weer
-    if (websiteKoppeling(true)) { if (opgeslagen.website !== true) log('Starten vanaf de website staat aan ✓ (uitzetten: START-BORD.bat --website-uit)'); }
+    if (websiteKoppeling(true)) { knopWerkt = true; if (opgeslagen.website !== true) log('Starten vanaf de website staat aan ✓ (uitzetten: "Start DartStrunersCamera.bat" --website-uit)'); }
     else log('Starten vanaf de website instellen lukte niet. Start het programma dan gewoon zelf.');
   } else if (wil === false && opgeslagen.website !== false) {
     websiteKoppeling(false);
-    console.log('Starten vanaf de website staat uit (aanzetten: START-BORD.bat --website-aan).');
+    console.log('Starten vanaf de website staat uit (aanzetten: "Start DartStrunersCamera.bat" --website-aan).');
   }
   return wil;
 }
@@ -417,7 +426,7 @@ async function regelWebsiteStart(opgeslagen) {
 // ---------- vanzelf bijwerken via de website ----------
 // Bij het starten: heeft de website een andere bord.js, dan halen we die op. Hij wordt pas gebruikt als de vingerafdruk klopt
 // en het bestand leesbaar is; de vorige blijft bewaard als bord-vorige.js. Lukt er iets niet, dan starten we gewoon met wat er is.
-// START-BORD.bat zet BORD_HERSTART=1 en start bij code 75 opnieuw; loopt de nieuwe versie vast, dan zet hij de vorige terug.
+// Start DartStrunersCamera.bat zet BORD_HERSTART=1 en start bij code 75 opnieuw; loopt de nieuwe versie vast, dan zet hij de vorige terug.
 const HERSTART = 75;
 async function werkBij() {
   if (args.includes('--geen-update') || process.env.BORD_NA_UPDATE) return false;
@@ -462,7 +471,7 @@ function slot() {
     console.log('Gebruik dat venster, of sluit het eerst en start dan opnieuw. Dit venster sluit over 15 seconden.');
     await sleep(15000); process.exit(0);
   }
-  if (typeof fetch !== 'function') { console.log('Deze Node.js is te oud. Gebruik START-BORD.bat, die regelt de juiste versie.'); process.exit(1); }
+  if (typeof fetch !== 'function') { console.log('Deze Node.js is te oud. Gebruik Start DartStrunersCamera.bat, die regelt de juiste versie.'); process.exit(1); }
   if (process.env.BORD_NA_UPDATE === '2') log('De nieuwe versie liep vast. De vorige versie is teruggezet.');
   if (await werkBij()) {
     if (process.env.BORD_HERSTART === '1') process.exit(HERSTART);
@@ -492,6 +501,11 @@ function slot() {
   }
   for (const f of [CONFIG, CONFIG_VAST]) { try { fs.writeFileSync(f, JSON.stringify(cfg, null, 2)); } catch (e) {} }
   toonCode(cfg.code);
+  if (knopWerkt && !VANAF_WEBSITE) {
+    console.log('  Goed bezig! Vanaf nu start je dit programma via de website:');
+    console.log('  Spelen > Camera\'s koppelen > Start koppelprogramma.');
+    console.log('  Laat deze map wel staan: ' + __dirname + '\n');
+  }
   console.log('Laat dit venster open zolang je speelt.\n');
   setInterval(() => verstuur(cfg, true), HB); // teken van leven voor de status op de telefoon
   setInterval(() => { if (!telefoon) toonCode(cfg.code); }, 120000);

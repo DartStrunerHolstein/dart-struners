@@ -138,7 +138,7 @@ function camWarn(big){if(!camOn||!camLive())return'';const st=cam.st||{},kb='';
   const t=st.gz&&st.gz!=='ok'?esc(st.gm||'Autodarts telt niet goed.'):'';
   return`<div class="${big?'tvwarn':'camwarn'}" role="alert"><b>⚠ Autodarts</b><span>${t}${t&&kb?' ':''}${esc(kb)}</span>${st.gz==='weg'||st.gz==='dubbel'?'':`<span class="cwb"><button type="button" class="${big?'':'lnk'}" data-a="camreset">Resetten</button></span>`}${big?'<button type="button" class="tvwx" data-a="camwarnx" aria-label="Melding sluiten">×</button>':''}</div>`}
 function camInfo(){
-  if(kopAsk)return`<form class="kopf" id="kopf"><b>Camera koppelen</b><span>Start op de laptop bij het bord <em>START-BORD.bat</em> en typ de code die daar staat.</span>
+  if(kopAsk)return`<form class="kopf" id="kopf"><b>Camera koppelen</b><span>Start op de laptop bij het bord <em>Start DartStrunersCamera</em> en typ de code die daar staat.</span>
     <div class="row"><input id="kopin" maxlength="4" placeholder="bijv. K7P2" autocomplete="off" autocapitalize="characters" value="${esc(kopCode)}" aria-label="Koppelcode"><button class="btn pri" type="submit">Koppelen</button><button class="btn" type="button" data-a="kopno">Annuleren</button></div>
     ${bordStartHtml()}${kopErr?`<span class="cerr">${esc(kopErr)}</span>`:''}</form>`;
   if(!camOn)return'';const ok=camLive(),st=cam.st;
@@ -146,19 +146,25 @@ function camInfo(){
   // Statusbalk: groen = telt mee, oranje = laptop verbonden maar Autodarts telt niet, rood = geen verbinding met de laptop
   const stil=ok&&st&&st.running===false,k=!ok?'bad':stil?'warn':'ok';
   const kop=!ok?'Geen verbinding met de laptop':stil?'Autodarts staat stil':'Camera telt mee';
-  const uitleg=!ok?'Code '+esc(kopCode)+'. Staat START-BORD.bat aan en heeft de laptop internet? Tot die tijd vul je zelf in.':stil?'De laptop is verbonden, maar Autodarts telt niet. Zet Autodarts op Start.':'Klopt een pijl niet? Tik op het vakje om hem te verbeteren.';
+  const uitleg=!ok?'Code '+esc(kopCode)+'. Staat Start DartStrunersCamera aan en heeft de laptop internet? Tot die tijd vul je zelf in.':stil?'De laptop is verbonden, maar Autodarts telt niet. Zet Autodarts op Start.':'Klopt een pijl niet? Tik op het vakje om hem te verbeteren.';
   return`${camWarn(false)}<div class="caminfo ${k}" role="status"><b><i class="cdot"></i>${kop}</b><span>${uitleg}</span>${ok?'':bordStartHtml()}<span class="cwb">${ok?'<button type="button" class="lnk" data-a="camreset">Autodarts resetten</button> · ':''}<button type="button" class="lnk" data-a="kopnew">Andere code</button></span></div>`}
 // Knop 'Programma starten': opent het doorgeefprogramma op deze laptop via de link dartstruners-bord:// (zie bord/LEESMIJ.md).
 // Alleen op een Windows-computer; op een telefoon kan het programma niet draaien.
 const isWin=()=>/Windows/i.test(navigator.userAgent);
 function bordStartHtml(){if(!isWin())return'';
-  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? <a href="${BORD_ZIP}" download>Download het programma</a>, start daar één keer START-BORD.bat en kies J.</small></span>`}
+  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? <a href="${BORD_ZIP}" download>Download het programma</a>, start daar één keer Start DartStrunersCamera en kies J.</small></span>`}
 const BORD_ZIP='/api/bord/DartStruners-Bord.zip';
 // Vast blok op de pagina Spelen: het doorgeefprogramma starten of (de eerste keer) downloaden
 function bordBlok(){
-  return`<section class="bblok"><h2>Camera's koppelen</h2>${isWin()?`<p class="stat">Voor de laptop bij het bord. Start eerst zelf Autodarts en daarna hier het koppelprogramma.</p>
-   <div class="row"><a class="btn pri" href="dartstruners-bord://start">Start koppelprogramma</a><a class="btn" href="${BORD_ZIP}" download>Downloaden (eerste keer)</a></div>
-   <details><summary>Eerste keer, of gebeurt er niets bij Start?</summary><ol><li>Klik op <b>Downloaden</b>.</li><li>Klik met rechts op het zipbestand en kies <b>Alles uitpakken</b>.</li><li>Dubbelklik in die map op <b>START-BORD.bat</b>. Waarschuwt Windows? Kies <b>Meer info</b> en dan <b>Toch uitvoeren</b>.</li><li>Kies <b>J</b> bij "Starten vanaf de website". Vanaf dan werkt de knop.</li></ol><p>Het programma toont een koppelcode. Die typ je één keer in onder <b>Camera</b> in je spel. Bijwerken gaat daarna vanzelf bij het starten.</p></details>`
+  return`<section class="bblok"><h2>Camera's koppelen</h2>${isWin()?`<p class="stat">Voor de laptop bij het bord. Start eerst zelf Autodarts.</p>
+   <h3>Eerste keer op deze laptop</h3>
+   <ol><li><b>Download</b> het programma, klik met rechts op het zipbestand en kies <b>Alles uitpakken</b>.<div class="row"><a class="btn" href="${BORD_ZIP}" download>Downloaden</a></div></li>
+   <li><b>Start het programma:</b> dubbelklik in die map op <b>Start DartStrunersCamera</b>. Kies <b>J</b> als het vraagt of het vanaf de website mag starten.</li>
+   <li><b>Goed bezig!</b> Vanaf nu start je het hier, met de knop hieronder.</li></ol>
+   <h3>Daarna</h3>
+   <div class="row"><a class="btn pri" href="dartstruners-bord://start">Start koppelprogramma</a></div>
+   <p class="stat">Typ de koppelcode uit het programma één keer in onder <b>Camera</b> in je spel. Bijwerken gaat vanzelf.</p>
+   <details><summary>Werkt het niet?</summary><ul><li>Waarschuwt Windows bij het starten? Kies <b>Meer info</b> en dan <b>Toch uitvoeren</b>.</li><li>Zegt Windows dat het bestand niet gevonden is, of gebeurt er niets? Dubbelklik dan nog een keer zelf op <b>Start DartStrunersCamera</b> (op oudere laptops heet het START-BORD). Daarna werkt de knop weer.</li><li>Laat de uitgepakte map staan: de knop start het programma vanuit die map.</li></ul></details>`
    :'<p class="stat">Automatisch tellen met Autodarts? Open deze pagina op de Windows-laptop bij het bord. Daar kun je het koppelprogramma downloaden en starten.</p>'}</section>`}
 async function kopTry(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==4){kopErr='De code heeft 4 tekens.';renderOv();return}
