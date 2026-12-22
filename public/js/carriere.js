@@ -160,7 +160,7 @@
   const nog = n => n <= 0 ? 'vandaag' : n === 1 ? 'morgen' : 'over ' + n + ' dagen';
   function vTourNu() {
     const c = D.c, t = c.tour, e = t.volgende, l = t.laatst, b = t.balans;
-    const net = tab === 'dash' || tab === 'kal' && !b ? ''  : l && !l.jij ? `<p class="stat">${esc(l.naam)}: gewonnen door <b>${esc(l.wie)}</b>, zonder jou.</p>` : l ? `<section class="can"><small>${esc(l.naam)}</small>${l.jij ? `<div class="cagr">${uitTekst(l.jij)}</div><p>Prijzengeld: <b>${pond(l.jij.geld)}</b></p>${l.jij.los ? '<p class="stat">Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</p>' : ''}` : ''}${l.jij && l.jij.ronde === 'Winnaar' ? '' : `<p>Winnaar: <b>${esc(l.wie)}</b></p>`}</section>` : '';
+    const net = tab === 'dash' || tab === 'toernooi' || tab === 'kal' && !b ? ''  : l && !l.jij ? `<p class="stat">${esc(l.naam)}: gewonnen door <b>${esc(l.wie)}</b>, zonder jou.</p>` : l ? `<section class="can"><small>${esc(l.naam)}</small>${l.jij ? `<div class="cagr">${uitTekst(l.jij)}</div><p>Prijzengeld: <b>${pond(l.jij.geld)}</b></p>${l.jij.los ? '<p class="stat">Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</p>' : ''}` : ''}${l.jij && l.jij.ronde === 'Winnaar' ? '' : `<p>Winnaar: <b>${esc(l.wie)}</b></p>`}</section>` : '';
     if (b) return net + vBalans(b);
     const kalLink = tab === 'kal' ? '' : '<p><button class="lnk" data-ctb="kal">Open de kalender</button></p>', nu = `<div class="cagr" id="cadag">${dagLang(loopt || t.datum)}</div>`;
     if (!e) return net + `<section class="can"><small>Vandaag</small>${nu}<p>Dit jaar zijn er geen toernooien meer waar je aan mee kunt doen.</p>${knop('tijd', 'Naar het eind van het seizoen', 'pri big')}${kalLink}</section>`;
@@ -189,12 +189,13 @@
   }
   // ---------- het beginscherm: tegels, zoals in een voetbalmanager ----------
   // Foto's van een paar bekende profs als aankleding: public/fotos/<naam>.jpg. Allemaal vrij te gebruiken (CC BY-SA 4.0) mét
-  // naamsvermelding: die staat onderaan het beginscherm (vFotos). Een foto erbij? Alleen met zo'n licentie, en altijd met de bron.
+  // naamsvermelding: die staat onderaan elk scherm (vFotos). Een foto erbij? Alleen met zo'n licentie, en altijd met de bron.
   const B25 = '2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank–', B26 = '2026-03-26_Premier_League_Darts_–_Night_8_–_Berlin_2026_by_Sandro_Halank–';
   const FOTO = { 'Luke Littler': B26 + '168', 'Michael van Gerwen': B26 + '136', 'Luke Humphries': B26 + '049', 'Gian van Veen': B26 + '102', 'Gerwyn Price': B25 + '167', 'Stephen Bunting': B25 + '056', 'Nathan Aspinall': B25 + '016', 'Josh Rock': B26 + '130', 'Rob Cross': B25 + '100', 'James Wade': '2022-06-13_Play-offs_(2022_Premier_League_Darts)_by_Sandro_Halank–073', 'Jonny Clayton': B26 + '028_(cropped)', 'Chris Dobey': B25 + '158', 'Max Hopp': B26 + '123' };
   const heeftFoto = n => Object.prototype.hasOwnProperty.call(FOTO, n);
+  const fotoVan = n => '/fotos/' + n.toLowerCase().replace(/ /g, '-') + '.jpg';
   // Geen foto van deze speler? Dan een dartbord, nooit het gezicht van een ander
-  const beeld = (n, bij) => heeftFoto(n) ? `<img class="czf" src="/fotos/${n.toLowerCase().replace(/ /g, '-')}.jpg" alt="${esc(n)}" width="560" height="525">${bij ? `<small class="czn">${esc(n)}</small>` : ''}` : '<i class="czb" aria-hidden="true"></i>';
+  const beeld = (n, bij) => heeftFoto(n) ? `<img class="czf" src="${fotoVan(n)}" alt="${esc(n)}" width="560" height="525">${bij ? `<small class="czn">${esc(n)}</small>` : ''}` : '<i class="czb" aria-hidden="true"></i>';
   const vFotos = () => `<details class="cad czfo"><summary>Over de foto's</summary><p class="stat">Foto's: Sandro Halank, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, bijgesneden en verkleind. De spelers en de fotograaf hebben niets met deze app te maken.</p><p class="stat">${Object.keys(FOTO).map(n => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(FOTO[n])}.jpg" target="_blank" rel="noopener">${n}</a>`).join(' · ')}</p></details>`;
   const czKop = (t, naar) => `<h3 class="czh">${naar ? `<button type="button" data-ctb="${naar}">${t}<i aria-hidden="true">›</i></button>` : t}</h3>`;
   const czTegel = (kl, t, naar, inh) => `<section class="czt ${kl}"${naar ? ` data-ctb="${naar}"` : ''}>${czKop(t, naar)}${inh}</section>`;
@@ -202,14 +203,14 @@
   function czMij(s, gespeeld) {
     const c = D.c, t = c.tour, p = mijnPlek(c.fase === 'first' ? c.stand1 : c.stand2), k = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
     const plek = !t ? ['Q-School', p] : c.kaart ? ['Order of Merit', t.oom] : ['Challenge Tour', t.ct];
-    return `<section class="czk"><span class="cza" aria-hidden="true">${esc(c.speler.naam.trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase())}</span>
+    return `<section class="czk"><span class="cza" aria-hidden="true">${esc(letters(c.speler.naam))}</span>
       <div class="czw"><h2>${esc(c.speler.naam)}</h2><small>${c.speler.bijnaam ? '"' + esc(c.speler.bijnaam) + '" · ' : ''}${esc(c.land)} · ${c.kaart ? 'Tour Card t/m ' + c.kaart.tot : 'geen Tour Card'}</small></div>
       <div class="czc">${k(plek[0], plek[1] ? plek[1].nr + 'e' : '–')}${k('Gemiddelde', s.gem ? DS.f1(s.gem) : '–')}<div><small>Vorm</small>${vorm(gespeeld.slice(-5))}</div></div></section>`;
   }
   // Wat er net gebeurd is: jouw laatste toernooi, de laatste winnaar, of wie de nummer 1 is
   function czNieuws(al) { // al: wie er al groot naast staat, die foto niet nog eens
     const pic = n => beeld(n === al ? '' : n);
-    const c = D.c, l = c.tour && c.tour.laatst, een = WD && !WD.mis && WD.lijsten[0].L[0];
+    const c = D.c, l = c.tour && c.tour.laatst, een = nr1();
     if (l) return `<section class="czt czs" data-ctb="kal">${l.jij && l.jij.ronde === 'Winnaar' ? beeld('') : pic(l.wie)}<div>${czKop(esc(l.naam), 'kal')}${l.jij ? `<b class="czg">${uitTekst(l.jij)}</b><p>Prijzengeld: <b>${pond(l.jij.geld)}</b>${l.jij.ronde === 'Winnaar' ? '' : `<br>Winnaar: <b>${esc(l.wie)}</b>`}</p>${l.jij.los ? '<p><small>Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</small></p>' : ''}` : `<b class="czg">${esc(l.wie)} wint</b><p>Zonder jou gespeeld.</p>`}</div></section>`;
     return `<section class="czt czs" data-ctb="rank">${pic(een && !een.jij ? een.n : '')}<div>${czKop('Nummer 1 van de wereld', 'rank')}<b class="czg">${een ? esc(een.n) : '…'}</b><p>${een && een.g ? pond(een.g) + ' in twee jaar' : 'Bovenaan de Order of Merit'}</p></div></section>`;
   }
@@ -230,16 +231,22 @@
     return L.length ? `<ul class="cze">${L.map(e => `<li><time>${dag(e.van, { day: 'numeric' })}<small>${dag(e.van, { month: 'short' })}</small></time><span><b>${esc(e.naam)}</b><small>${e.nu && (e.soort === 'qs' || D.c.tour && D.c.tour.bezig) ? '<b class="cam">Nu bezig</b>' : e.in ? '<b class="cam">✓ Ingeschreven</b>' : esc(e.plaats || '')}</small></span></li>`).join('')}</ul>` : '<p>Geen toernooien meer dit seizoen.</p>';
   }));
   let fotoNr = Math.floor(Math.random() * 1000); // tussen de toernooien: telkens als je Centraal opent een andere topper
-  function vDash() {
-    const c = D.c, s = totaal(), G = c.wed.filter(w => w.st === 'klaar'), w = c.open, l = c.tour && c.tour.laatst, een = !l && WD && !WD.mis && WD.lijsten[0].L[0];
+  const nr1 = () => WD && !WD.mis && WD.lijsten[0].L[0];
+  function nuWie() {
+    const c = D.c, w = c.open, l = c.tour && c.tour.laatst, een = !l && nr1();
     const N = Object.keys(FOTO).filter(n => n !== (l ? l.wie : een ? een.n : 'Luke Littler')); // wie al in de nieuwstegel staat niet nog eens
-    const wie = w ? w.tn : c.tour && c.tour.balans || c.fase === 'klaar' ? '' : N[fotoNr % N.length];
+    return w ? w.tn : c.tour && c.tour.balans || c.fase === 'klaar' ? '' : N[fotoNr % N.length];
+  }
+  const czNu = (kl = '') => `<section class="czt czp ${kl}">${beeld(nuWie(), true)}${vNu()}</section>`;
+  const czVak = (kl, inh) => inh ? `<section class="czt ${kl}">${inh}</section>` : '';
+  function vDash() {
+    const c = D.c, s = totaal(), G = c.wed.filter(w => w.st === 'klaar');
     const cel = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
     return `<div class="cz">${czMij(s, G)}
-      <section class="czt czp">${beeld(wie, true)}${vNu()}</section>${czNieuws(wie)}${czStand()}${czKal()}
+      ${czNu()}${czNieuws(nuWie())}${czStand()}${czKal()}
       ${czTegel('', 'Mijn darter', 'stats', `<div class="czc">${cel('Gewonnen', s.w + ' van ' + s.n)}${cel('Prijzengeld ' + c.jaar, pond(som(c.prijs.filter(x => x.j === c.jaar))))}${cel("180's", s.t180)}${cel('Hoogste uitgooi', s.hco || '–')}</div>`)}
       ${czTegel('czr', 'Laatste wedstrijden', 'wed', G.length ? `<ul class="czu">${G.slice(-3).reverse().map(x => { const won = x.legs[0] > x.legs[1]; return `<li>${vorm([x])}<span><b>${esc(x.tn)}</b><small>${faseVan(x)} · ${esc(x.ronde)}</small></span><strong aria-label="${won ? 'gewonnen' : 'verloren'}">${x.legs[0]} – ${x.legs[1]}</strong></li>`; }).join('')}</ul>` : '<p>Nog geen wedstrijden gespeeld.</p>')}
-    </div>${vNieuws()}${vFotos()}`;
+    </div>${vNieuws()}`;
   }
 
   // ---------- de dartwereld ----------
@@ -260,15 +267,22 @@
   const vRank = () => '<h2>Ranglijsten</h2>' + metWereld(() => {
     const Q = WD.lijsten.find(x => x.k === lijst) || WD.lijsten[0], me = Q.L.findIndex(x => x.jij);
     const rij = (x, i) => `<tr class="${x.jij ? 'cij' : ''}${i + 1 === GRENS[Q.k] ? ' cagrens' : ''}"><td>${i + 1}</td><td class="tn">${naam(x)} ${land(x.l)}</td><td class="pt">${pond(x.g)}</td></tr>`;
+    const top = Q.L[0], start = !top || !top.g;
     return `<div class="prq carlk">${WD.lijsten.map(x => `<button type="button" data-ca="lijst" data-k="${x.k}" aria-pressed="${x.k === Q.k}" class="${x.k === Q.k ? 'on' : ''}">${KORTN[x.k]}</button>`).join('')}</div>
-     <p class="stat">${UITLEG[Q.k]}</p>${me >= 0 ? `<p>Jij staat <b class="cam">${me + 1}e</b> met ${pond(Q.L[me].g)}.${GRENS[Q.k] === 64 && me > 63 && Q.L[63].g > Q.L[me].g ? ` Tekort voor de top 64: ${pond(Q.L[63].g - Q.L[me].g)}.` : ''}</p>` : Q.k === 'ct' || Q.k === 'dt' ? '<p>Je hebt hier dit seizoen nog geen prijzengeld verdiend.</p>' : '<p>Zonder Tour Card sta je niet op deze lijst.</p>'}
-     <table class="tbl carl"><thead><tr><th>#</th><th class="tn">Speler</th><th>Prijzengeld</th></tr></thead><tbody>${Q.L.length ? Q.L.map(rij).join('') : '<tr><td colspan="3">Nog niets gespeeld dit seizoen.</td></tr>'}</tbody></table>`;
+     <div class="cz"><div class="czkol">
+      ${top ? `<section class="czt czs">${beeld(top.jij ? '' : top.n)}<div><h3 class="czh">Nummer 1 · ${esc(Q.naam)}</h3><b class="czg">${esc(top.n)}</b><p>${start ? 'Er is nog niets gespeeld' : pond(top.g)}</p></div></section>` : ''}
+      ${czVak('', `<h3 class="czh">Jouw plek</h3>${me >= 0 ? `<b class="czg cam czplek">${me + 1}e</b><p>${pond(Q.L[me].g)}${GRENS[Q.k] === 64 && me > 63 && Q.L[63].g > Q.L[me].g ? `<br>Tekort voor de top 64: ${pond(Q.L[63].g - Q.L[me].g)}` : ''}</p>` : Q.k === 'ct' || Q.k === 'dt' ? '<p>Je hebt hier dit seizoen nog geen prijzengeld verdiend.</p>' : '<p>Zonder Tour Card sta je niet op deze lijst.</p>'}<small>${UITLEG[Q.k]}</small>`)}</div>
+     <section class="czt czbr"><table class="czl czgr"><thead><tr><th>#</th><th class="tn">Speler</th><th class="pt">Prijzengeld</th></tr></thead><tbody>${Q.L.length ? Q.L.map(rij).join('') : '<tr><td colspan="3">Nog niets gespeeld dit seizoen.</td></tr>'}</tbody></table></section></div>`;
   });
+  // Rondje voor de naam: een foto als we die hebben, anders de voorletters
+  const letters = n => n.trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const kop2 = x => !x.jij && heeftFoto(x.n) ? `<img class="czo" src="${fotoVan(x.n)}" alt="" width="44" height="44" loading="lazy">` : `<i class="czo" aria-hidden="true">${esc(letters(x.n))}</i>`;
   function dbHtml() {
     const z = zoek.trim().toLowerCase(), L = WD.spelers.filter(x => !z || x.n.toLowerCase().includes(z) || String((D.landen || {})[x.l] || '').toLowerCase().includes(z));
-    return `<p class="stat">${L.length} ${L.length === 1 ? 'speler' : 'spelers'}</p><ul class="cakl">${L.slice(0, meer).map(x => `<li><span>${x.nr}. ${naam(x)}<br><small>${esc((D.landen || {})[x.l] || x.l)}${x.lt ? ' · ' + x.lt + ' jaar' : ''} · kaart t/m ${x.tot}${x.e ? '' : ' · verzonnen'}</small></span><span class="cadr">${pond(x.g)}<br><small>${x.gem ? 'gooit rond ' + DS.f1(x.gem) : 'jij'}${x.t ? ' · ' + x.t + (x.t === 1 ? ' titel' : ' titels') : ''}</small></span></li>`).join('')}</ul>${L.length > meer ? `<div class="row">${knop('meer', 'Toon alles')}</div>` : ''}`;
+    return `<p class="stat">${L.length} ${L.length === 1 ? 'speler' : 'spelers'}</p><ul class="cakl czsp">${L.slice(0, meer).map(x => `<li>${kop2(x)}<span>${x.nr}. ${naam(x)}<br><small>${esc((D.landen || {})[x.l] || x.l)}${x.lt ? ' · ' + x.lt + ' jaar' : ''} · kaart t/m ${x.tot}${x.e ? '' : ' · verzonnen'}</small></span><span class="cadr">${pond(x.g)}<br><small>${x.gem ? 'gooit rond ' + DS.f1(x.gem) : 'jij'}${x.t ? ' · ' + x.t + (x.t === 1 ? ' titel' : ' titels') : ''}</small></span></li>`).join('')}</ul>${L.length > meer ? `<div class="row">${knop('meer', 'Toon alles')}</div>` : ''}`;
   }
-  const vDb = () => '<h2>Spelers</h2>' + metWereld(() => `<p class="stat">Alle spelers met een Tour Card. Hun gemiddelde past bij jouw niveau; hun sterkte is onze eigen inschatting. Prijzengeld en titels zijn van de laatste twee jaar.</p><label class="cazk">Zoek op naam of land<input type="search" id="cazoek" autocomplete="off" value="${esc(zoek)}"></label><div id="cadb">${dbHtml()}</div>${WD.gestopt.length ? `<details class="cad"><summary>Met pensioen (${WD.gestopt.length})</summary><ul class="cakl">${WD.gestopt.map(x => `<li><span>${esc(x.n)} ${land(x.l)}</span><small>${x.j}${x.lt ? ' · ' + x.lt + ' jaar' : ''}</small></li>`).join('')}</ul></details>` : ''}`);
+  const vDb = () => '<h2>Spelers</h2>' + metWereld(() => `<div class="cz czdrie">${WD.spelers.slice(0, 3).map(x => `<section class="czt czs">${beeld(x.jij ? '' : x.n)}<div><h3 class="czh">Nummer ${x.nr}</h3><b class="czg">${esc(x.n)}</b><p>${x.g ? pond(x.g) : esc((D.landen || {})[x.l] || x.l)}</p></div></section>`).join('')}</div>
+    <div class="cz"><section class="czt czvol"><label class="cazk">Zoek op naam of land<input type="search" id="cazoek" autocomplete="off" value="${esc(zoek)}"></label><div id="cadb">${dbHtml()}</div><small>Alle spelers met een Tour Card. Hun gemiddelde past bij jouw niveau; hun sterkte is onze eigen inschatting. Prijzengeld en titels zijn van de laatste twee jaar.</small></section></div>${WD.gestopt.length ? `<details class="cad"><summary>Met pensioen (${WD.gestopt.length})</summary><ul class="cakl">${WD.gestopt.map(x => `<li><span>${esc(x.n)} ${land(x.l)}</span><small>${x.j}${x.lt ? ' · ' + x.lt + ' jaar' : ''}</small></li>`).join('')}</ul></details>` : ''}`);
   // ---------- de kalender: een maand per scherm, tik op een dag of blader ----------
   // Standaard alleen de tours waar jij aan mee mag doen; met de knoppen zie je de rest
   const KF = { jij: 0, pro: ['pc', 'et', 'pcf'], ct: ['ct'], dt: ['dt'] }, MV = { pc: 'Players Championships', et: 'European Tours', ct: 'Challenge Tours', dt: 'Development Tours' };
@@ -292,16 +306,16 @@
     return uitslag ? `<details class="cakt"><summary>${k}</summary><ul class="cakl">${[['Winnaar', 0], ['Finalist', 1], ['Halve finale', 2], ['Kwartfinale', 3]].map(([t, n]) => `<li><small>${t}</small><span class="cadr">${e.top[n].map(naam).join(', ')}</span></li>`).join('')}</ul></details>`
       : `<div class="cakt${e.nu && e.soort === 'qs' ? ' nu' : ''}${kan(e) ? ' kin' : ''}">${k}${kan(e) ? knop('in', e.in ? 'Afmelden' : 'Inschrijven', e.in ? '' : 'pri', ` data-i="${e.i}" data-aan="${e.in ? '' : 1}" aria-label="${e.in ? 'Afmelden voor' : 'Inschrijven voor'} ${esc(e.naam)}"`) : ''}</div>`;
   }
-  const vKal = () => `<h2>Kalender ${D.c.jaar}</h2>${D.c.tour && !D.c.tour.balans ? D.c.open ? `<p><b>${esc(D.c.open.toernooi)}</b> is bezig. <button class="lnk" data-ctb="toernooi">Naar je wedstrijd</button></p>` : `<div class="cakc">${vTourNu()}</div>` : ''}` + metWereld(() => {
+  const vKal = () => `<h2>Kalender ${D.c.jaar}</h2>${D.c.tour && !D.c.tour.balans ? D.c.open ? `<p><b>${esc(D.c.open.toernooi)}</b> is bezig. <button class="lnk" data-ctb="toernooi">Naar je wedstrijd</button></p>` : `<div class="cz">${czNu('czvol czlaag')}</div>` : ''}` + metWereld(() => {
     const m = kalMaand(), L = kalAlles(), M = L.filter(e => kalD ? e.van <= kalD && kalD <= e.tot : e.van.slice(0, 7) === m || e.tot.slice(0, 7) === m), j = +m.slice(5);
     const soorten = ['pc', 'et', 'ct', 'dt'].map(k => [k, WD.kalender.filter(e => e.soort === k && kan(e))]).filter(([, X]) => X.length);
     return (WD.kalender.length ? `<div class="prq carlk">${[['jij', 'Voor jou'], ['pro', 'Pro Tour'], ['ct', 'Challenge'], ['dt', 'Development']].map(([k, n]) => `<button type="button" data-ca="kalf" data-k="${k}" aria-pressed="${k === kalNu()}" class="${k === kalNu() ? 'on' : ''}">${n}</button>`).join('')}</div>` : '<p>Zodra je na Q-School kiest hoe lang je seizoenen zijn, komen hier alle toernooien te staan.</p>') + `
-     <div class="cakm"><button type="button" class="btn" data-ca="km" data-n="-1" aria-label="Vorige maand"${j === 1 ? ' disabled' : ''}>‹</button><h3 id="camnd" aria-live="polite">${hoofd(dag(m + '-01', { month: 'long', year: 'numeric' }))}</h3><button type="button" class="btn" data-ca="km" data-n="1" aria-label="Volgende maand"${j === 12 ? ' disabled' : ''}>›</button></div>
+     <div class="cz"><section class="czt czbr"><div class="cakm"><button type="button" class="btn" data-ca="km" data-n="-1" aria-label="Vorige maand"${j === 1 ? ' disabled' : ''}>‹</button><h3 id="camnd" aria-live="polite">${hoofd(dag(m + '-01', { month: 'long', year: 'numeric' }))}</h3><button type="button" class="btn" data-ca="km" data-n="1" aria-label="Volgende maand"${j === 12 ? ' disabled' : ''}>›</button></div>
      <div class="cakr" id="cagrid">${rooster()}</div>
-     <p class="cakuit"><span><em class="ki">1</em> je doet mee</span><span><em class="km">1</em> inschrijven kan</span><span><em class="kj">1</em> gespeeld</span><span><em class="kk">1</em> zonder jou</span></p>
-     ${soorten.length ? `<div class="cakal"><b>In één keer inschrijven</b>${soorten.map(([k, X]) => { const al = X.every(e => e.in); return knop('in', (al ? 'Afmelden voor alle ' : 'Alle ') + X.length + ' ' + MV[k], '', ` data-soort="${k}" data-aan="${al ? '' : 1}"`); }).join('')}<small class="stat">Je kunt je daarna per toernooi weer afmelden.</small></div>` : ''}
-     <h3 class="cah3">${kalD ? dagLang(kalD) : 'Deze maand'}</h3>${kalD ? '<p><button class="lnk" data-ca="kd" data-d="">Toon de hele maand</button></p>' : ''}${M.length ? M.map(kalItem).join('') : '<p class="empty">Geen toernooien.</p>'}
-     <p class="stat">Tik op een gespeeld toernooi voor de uitslag. De data volgen het schema van 2026; een paar najaarsdata zijn geschat.</p>`;
+     <p class="cakuit"><span><em class="ki">1</em> je doet mee</span><span><em class="km">1</em> inschrijven kan</span><span><em class="kj">1</em> gespeeld</span><span><em class="kk">1</em> zonder jou</span></p></section><div class="czkol">
+     ${soorten.length ? `<section class="czt"><h3 class="czh">In één keer inschrijven</h3><div class="cakal">${soorten.map(([k, X]) => { const al = X.every(e => e.in); return knop('in', (al ? 'Afmelden voor alle ' : 'Alle ') + X.length + ' ' + MV[k], '', ` data-soort="${k}" data-aan="${al ? '' : 1}"`); }).join('')}<small class="stat">Je kunt je daarna per toernooi weer afmelden.</small></div></section>` : ''}
+     <section class="czt"><h3 class="czh">${kalD ? dagLang(kalD) : 'Deze maand'}</h3>${kalD ? '<p><button class="lnk" data-ca="kd" data-d="">Toon de hele maand</button></p>' : ''}${M.length ? M.map(kalItem).join('') : '<p>Geen toernooien.</p>'}
+     <small>Tik op een gespeeld toernooi voor de uitslag. De data volgen het schema van 2026; een paar najaarsdata zijn geschat.</small></section></div></div>`;
   });
   // De dagen zichtbaar laten doorlopen tot de nieuwe datum
   async function loopDagen(van, tot) {
@@ -317,7 +331,7 @@
   }
   function vGeld() {
     const P = D.c.prijs, J = [...new Set(P.map(x => x.j))].reverse(), best = P.reduce((q, x) => Math.max(q, x.geld), 0);
-    return `<h2>Prijzengeld</h2><div class="cats">${tegel('Hele carrière', pond(som(P)))}${tegel('Dit jaar', pond(som(P.filter(x => x.j === D.c.jaar))))}${tegel('Hoogste prijs', pond(best))}${tegel('Toernooien', P.length)}</div>` + (P.length ? J.map(j => { const L = P.filter(x => x.j === j).reverse(); return `<h3 class="cah3">${j} · ${pond(som(L))}</h3><ul class="cakl">${L.map(x => `<li><span>${esc(x.naam)}<br><small>${esc(x.ronde)}${x.los ? ' · telt niet voor de ranglijst' : ''}</small></span><b>${pond(x.geld)}</b></li>`).join('')}</ul>`; }).join('') : '<p class="empty">Nog geen prijzengeld. Dat verdien je op de Pro Tour.</p>');
+    return `<div class="cats">${tegel('Hele carrière', pond(som(P)))}${tegel('Dit jaar', pond(som(P.filter(x => x.j === D.c.jaar))))}${tegel('Hoogste prijs', pond(best))}${tegel('Toernooien', P.length)}</div><div class="cz">` + (P.length ? J.map(j => { const L = P.filter(x => x.j === j).reverse(); return czVak('czhalf', `<h3 class="czh">${j} · ${pond(som(L))}</h3><ul class="cakl">${L.map(x => `<li><span>${esc(x.naam)}<br><small>${esc(x.ronde)}${x.los ? ' · telt niet voor de ranglijst' : ''}</small></span><b>${pond(x.geld)}</b></li>`).join('')}</ul>`); }).join('') : czVak('czvol', '<p>Nog geen prijzengeld. Dat verdien je op de Pro Tour.</p>')) + '</div>';
   }
 
   // ---------- de andere tabbladen ----------
@@ -326,7 +340,7 @@
     return `<h3 class="cah3">${titel}</h3><ul class="cawl">${L.map(w => { const won = w.legs[0] > w.legs[1], g = w.s && w.s[0] ? DS.f1(gem(w.s[0])) + ' tegen ' + DS.f1(gem(w.s[1])) + ' gemiddeld · ' : '';
       return `<li class="${won ? 'w' : 'v'}"><i>${won ? 'W' : 'V'}</i><span><b>${esc(w.tn)}</b><small>${w.jaar} · ${faseVan(w)} · ${esc(w.ronde)}</small><small>${g}${BRON[w.bron] || ''}</small></span><strong>${w.legs[0]} – ${w.legs[1]}</strong>${tab === 'wed' && D.c.laatste === w.id ? knop('hand', 'Verbeteren', '', ` data-id="${esc(w.id)}"`) : ''}${tab === 'wed' && hand === w.id ? handHtml(w, true) : ''}</li>`; }).join('')}</ul>`;
   }
-  function vWed() { return '<h2>Wedstrijden</h2>' + (D.c.open ? vNu() : '') + wedLijst(D.c.wed.filter(w => w.st === 'klaar').reverse(), 'Gespeeld') + '<p class="stat">Alleen de uitslag van je laatste wedstrijd kun je nog verbeteren.</p>'; }
+  function vWed() { return (D.c.open ? `<div class="cz">${czNu('czvol czlaag')}</div>` : '') + wedLijst(D.c.wed.filter(w => w.st === 'klaar').reverse(), 'Gespeeld') + '<p class="stat">Alleen de uitslag van je laatste wedstrijd kun je nog verbeteren.</p>'; }
   // Het schema: elke kolom is een ronde. Je kiest vanaf welke ronde je kijkt; standaard is dat de ronde waarin jij speelt.
   const KORTR = r => r.startsWith('Laatste ') ? r.slice(8) : r.startsWith('Kwalificatie, ronde ') ? 'Kwal. ' + r.slice(20) : ({ 'Kwalificatie, laatste ronde': 'Kwal. 4', Kwartfinale: 'KF', 'Halve finale': 'HF', Finale: 'Finale' })[r] || r;
   function vSchema() {
@@ -351,18 +365,18 @@
   function vToernooi() {
     const t = D.c.tour, e = t && t.volgende; if (!t) return vSchool();
     const M = D.c.wed.filter(w => w.fase === 'tour' && w.jaar === D.c.jaar && w.ev === t.nr && w.st === 'klaar').reverse();
-    return (e ? `<h2>${esc(e.naam)}</h2><p class="stat">${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>${t.bezig ? vNu() + vSchema() : ''}${M.length ? wedLijst(M, 'Jouw weg') : ''}
-     <table class="tbl"><thead><tr><th class="tn">Ronde</th><th>Best of</th><th>Verliezer krijgt</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>') + (t.bezig ? '' : vSchema()) + `<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
+    const prijzen = e ? `<section class="czt"><h3 class="czh">Prijzengeld</h3><table class="czl czgr czprijs"><thead><tr><th class="tn">Ronde</th><th>Best of</th><th class="pt">Verliezer</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr class="cij"><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table></section>` : '';
+    return `${e ? `<h2>${esc(e.naam)}</h2><p class="stat">${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>'}<div class="cz">${czNu(e ? '' : 'czvol')}${prijzen}</div>${vSchema()}${M.length ? wedLijst(M, 'Jouw weg') : ''}<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
   }
   function vSchool() {
     const c = D.c, namen = d => d.wie.map(x => x.jij ? `<b class="cam">${esc(x.n)}</b>` : esc(x.n)).join(', ');
     return `<h2>${esc(c.school.naam)} ${c.jaar}</h2><p class="stat">${esc(c.school.plaats)} ${c.tour ? '' : ' · ' + esc(c.faseNaam)}${c.dagen ? ' dag ' + c.dag + ' van ' + c.dagen : ''}</p>
-     ${c.tour ? '' : (c.open ? vNu() : '') + vSchema()}
+     ${c.tour ? '' : `<div class="cz">${czNu('czvol czlaag')}</div>` + vSchema()}
      <details class="cad"${c.dagLijst.length || c.stand1 && c.stand1.n ? '' : ' open'}><summary>Zo werkt Q-School</summary><ul><li><b>First Stage:</b> 3 dagen. Bij de laatste 16 van een dag ben je door. De overige plekken in het veld van 128 gaan naar de hoogste op de puntenlijst.</li><li><b>Final Stage:</b> 4 dagen. De laatste twee van elke dag krijgen een Tour Card. Na dag 4 gaan er nog ${c.school.viaLijst} kaarten naar de hoogste op de Order of Merit.</li><li>Elke gewonnen wedstrijd is 1 punt, behalve in de voorronde. Bij gelijke punten telt het saldo in legs.</li></ul></details>
-     ${c.kaarten.length ? `<h3 class="cah3">Tour Cards</h3><ul class="cakl">${c.kaarten.map(k => `<li><span>${k.jij ? `<b class="cam">${esc(k.n)}</b>` : esc(k.n)}</span><small>${esc(k.hoe)}</small></li>`).join('')}</ul>` : ''}
-     ${stand(c.stand2, 'Q-School Order of Merit', 'Final Stage')}
-     ${stand(c.stand1, 'Puntenlijst First Stage', 'Voor de overige plekken in de Final Stage')}
-     ${c.dagLijst.filter(d => d.fase === 'First Stage').map(d => `<h3 class="cah3">Door na dag ${d.dag}</h3><p>${namen(d)}</p>`).join('')}`;
+     <div class="cz">${czVak('czhalf', c.kaarten.length ? `<h3 class="cah3">Tour Cards</h3><ul class="cakl">${c.kaarten.map(k => `<li><span>${k.jij ? `<b class="cam">${esc(k.n)}</b>` : esc(k.n)}</span><small>${esc(k.hoe)}</small></li>`).join('')}</ul>` : '')}
+     ${czVak('czhalf', stand(c.stand2, 'Q-School Order of Merit', 'Final Stage'))}
+     ${czVak('czhalf', stand(c.stand1, 'Puntenlijst First Stage', 'Voor de overige plekken in de Final Stage'))}
+     ${c.dagLijst.filter(d => d.fase === 'First Stage').map(d => czVak('czhalf', `<h3 class="cah3">Door na dag ${d.dag}</h3><p>${namen(d)}</p>`)).join('')}</div>`;
   }
   function totaal() {
     const L = D.c.wed.filter(w => w.st === 'klaar'), S = L.map(w => w.s && w.s[0]).filter(Boolean), som = k => S.reduce((q, s) => q + (s[k] || 0), 0), max = k => S.reduce((q, s) => Math.max(q, s[k] || 0), 0);
@@ -371,16 +385,14 @@
       f9: f9 ? som('f9s') / f9 * 3 : 0, t180: som('t180'), t140: som('t140'), t100: som('t100'), hco: max('hco'), hi: max('hi'), best: be.length ? Math.min(...be) : 0, uit: dA ? Math.round(som('dHit') / dA * 100) + '%' : '–', top: Math.max(0, ...S.map(gem)), met: S.length };
   }
   function vStats() {
-    const s = totaal();
-    return `<h2>Statistieken</h2><p class="stat">Je hele carrière. Uitslagen die met de hand zijn ingevoerd tellen mee voor winst en verlies, niet voor de gemiddeldes.</p>
-     <div class="cats">${tegel('Wedstrijden', s.n)}${tegel('Gewonnen', s.w)}${tegel('Legs', s.lv + ' – ' + s.lt)}${tegel('Gemiddelde', DS.f1(s.gem))}${tegel('Eerste 9', DS.f1(s.f9))}${tegel('Beste gemiddelde', DS.f1(s.top))}${tegel("180's", s.t180)}${tegel('140+', s.t140)}${tegel('100+', s.t100)}${tegel('Hoogste uitgooi', s.hco || '–')}${tegel('Uitgooi-%', s.uit)}${tegel('Beste leg', s.best ? s.best + ' pijlen' : '–')}</div>`;
+    const s = totaal(), groep = (n, L) => czVak('czhalf', `<h3 class="czh">${n}</h3><div class="czc">${L.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>`);
+    return `<div class="cz">${groep('Wedstrijden', [['Gespeeld', s.n], ['Gewonnen', s.w], ['Legs', s.lv + ' – ' + s.lt]])}${groep('Gemiddelde', [['Alles', DS.f1(s.gem)], ['Eerste 9', DS.f1(s.f9)], ['Beste wedstrijd', DS.f1(s.top)]])}${groep('Hoge scores', [["180's", s.t180], ['140+', s.t140], ['100+', s.t100]])}${groep('Uitgooien', [['Hoogste', s.hco || '–'], ['Raak', s.uit], ['Beste leg', s.best ? s.best + ' pijlen' : '–']])}</div><p class="stat">Je hele carrière. Uitslagen die met de hand zijn ingevoerd tellen mee voor winst en verlies, niet voor de gemiddeldes.</p>`;
   }
   function vSpeler() {
     const c = D.c, p = c.speler, r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`;
-    return `<h2>${esc(p.naam)}</h2>${p.bijnaam ? `<p class="stat">"${esc(p.bijnaam)}"</p>` : ''}
-     <table class="tbl cast"><tbody>${r('Land', esc(c.land))}${r('Leeftijd', p.leeftijd)}${r('Gooihand', p.hand === 'links' ? 'Links' : 'Rechts')}${r('Status', c.kaart ? 'Tour Card tot en met ' + c.kaart.tot : 'Geen Tour Card')}${r('Niveau', DS.f1(c.niveau.b) + ' (' + ({ meting: 'gemeten', zelf: 'zelf gekozen', realistisch: 'realistisch' }[c.niveau.hoe] || '') + ')')}${r('Wedstrijden', LEN[c.lengte])}${c.seizoen ? r('Seizoen', c.seizoen === 'kort' ? 'Kort' : 'Volledig') : ''}</tbody></table>
-     ${c.hist.length ? `<h3 class="cah3">Eerdere jaren</h3><ul class="cakl">${c.hist.map(h => `<li><span>${h.jaar} · ${esc(h.wat)}</span><small>${esc(h.uit)}</small></li>`).join('')}</ul>` : ''}
-     <h3 class="cah3">Opnieuw beginnen</h3>${stop ? `<div class="conf"><p style="margin:0 0 10px"><b>De carrière in save ${save} wordt gewist.</b> Dit kun je niet terugdraaien.</p><div class="row">${knop('stopja', 'Ja, wissen')}${knop('stopnee', 'Annuleren')}</div></div>` : `<div class="row">${knop('stop', 'Carrière wissen')}</div>`}`;
+    return `<div class="cz"><section class="czt czhalf"><h3 class="czh">Gegevens</h3><table class="czl czgeg"><tbody>${r('Land', esc(c.land))}${r('Leeftijd', p.leeftijd)}${r('Gooihand', p.hand === 'links' ? 'Links' : 'Rechts')}${r('Status', c.kaart ? 'Tour Card tot en met ' + c.kaart.tot : 'Geen Tour Card')}${r('Niveau', DS.f1(c.niveau.b) + ' (' + ({ meting: 'gemeten', zelf: 'zelf gekozen', realistisch: 'realistisch' }[c.niveau.hoe] || '') + ')')}${r('Wedstrijden', LEN[c.lengte])}${c.seizoen ? r('Seizoen', c.seizoen === 'kort' ? 'Kort' : 'Volledig') : ''}</tbody></table></section>
+     <section class="czt czhalf"><h3 class="czh">Eerdere jaren</h3>${c.hist.length ? `<ul class="cakl">${c.hist.map(h => `<li><span>${h.jaar} · ${esc(h.wat)}</span><small>${esc(h.uit)}</small></li>`).join('')}</ul>` : '<p>Dit is je eerste jaar.</p>'}
+     <h3 class="czh czond">Opnieuw beginnen</h3>${stop ? `<div class="conf"><p style="margin:0 0 10px"><b>De carrière in save ${save} wordt gewist.</b> Dit kun je niet terugdraaien.</p><div class="row">${knop('stopja', 'Ja, wissen')}${knop('stopnee', 'Annuleren')}</div></div>` : `<div class="row">${knop('stop', 'Carrière wissen')}</div>`}</section></div>`;
   }
 
   // Keuzescherm: drie saves per account
@@ -397,7 +409,7 @@
     if (!D) return kop() + `<div class="err">${esc(fout)}</div><div class="row">${knop('haal', 'Opnieuw proberen')}</div>`;
     if (!save) return kop() + vSaves();
     if (!D.c) return kop() + vNieuw();
-    return kop() + (fout ? `<div class="err" role="alert">${esc(fout)}</div>` : '') + (DARTER.some(x => x[0] === tab) ? `<div class="prq carlk">${DARTER.map(([k, l]) => `<button type="button" data-ctb="${k}" aria-pressed="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') + ({ dash: vDash, speler: vSpeler, wed: vWed, toernooi: vToernooi, kal: vKal, rank: vRank, geld: vGeld, db: vDb, stats: vStats }[tab] || vDash)();
+    return kop() + (fout ? `<div class="err" role="alert">${esc(fout)}</div>` : '') + (DARTER.some(x => x[0] === tab) ? czMij(totaal(), D.c.wed.filter(w => w.st === 'klaar')) + `<div class="prq carlk czsub">${DARTER.map(([k, l]) => `<button type="button" data-ctb="${k}" aria-pressed="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') + ({ dash: vDash, speler: vSpeler, wed: vWed, toernooi: vToernooi, kal: vKal, rank: vRank, geld: vGeld, db: vDb, stats: vStats }[tab] || vDash)() + vFotos();
   }
   const nav = () => save && ik() && D && D.c && van === ik().id ? TABS.map(([k, l]) => { const aan = tab === k || k === 'speler' && DARTER.some(x => x[0] === tab); return `<button data-ctb="${k}" class="${aan ? 'on' : ''}"${aan ? ' aria-current="page"' : ''}>${l}</button>`; }).join('') : '';
 
