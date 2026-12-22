@@ -18,8 +18,8 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(HOME)render()});
 window.addEventListener('appinstalled',()=>{instEv=null;if(HOME)render()});
 function vInstall(){if(isApp())return'';
-  if(instEv)return`<div class="inst"><img src="/icons/icon-192.png" alt=""><span><b>Zet De Dart Struners als app op je scherm</b><small>Opent zonder adresbalk, met het roze icoon</small></span><button class="btn pri" data-a="install">Installeren</button></div>`;
-  if(isIOS())return`<div class="inst"><img src="/icons/icon-192.png" alt=""><span><b>Als app op je beginscherm?</b><small>${iosTip?'Tik in Safari onderaan op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>.':'Opent zonder adresbalk, met het roze icoon'}</small></span>${iosTip?'':'<button class="btn" data-a="iostip">Hoe?</button>'}</div>`;
+  if(instEv)return`<div class="inst"><img src="/icons/icon-192.png?v=2" alt=""><span><b>Zet De Dart Struners als app op je scherm</b><small>Opent zonder adresbalk, met het roze icoon</small></span><button class="btn pri" data-a="install">Installeren</button></div>`;
+  if(isIOS())return`<div class="inst"><img src="/icons/icon-192.png?v=2" alt=""><span><b>Als app op je beginscherm?</b><small>${iosTip?'Tik in Safari onderaan op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>.':'Opent zonder adresbalk, met het roze icoon'}</small></span>${iosTip?'':'<button class="btn" data-a="iostip">Hoe?</button>'}</div>`;
   return''}
 // ---------- spelersprofielen (naam + pincode, dit apparaat onthoudt je) ----------
 const PRK='dartstruners-profielen';

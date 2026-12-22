@@ -1,11 +1,12 @@
 // De Dart Struners – service worker
 // Pagina: altijd eerst van het netwerk (zodat "Website bijwerken" meteen zichtbaar is),
 // alleen zonder verbinding de laatst bewaarde versie. /api wordt nooit bewaard.
-const CACHE = 'ds-v1';
-const VAST = ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png', '/manifest.webmanifest'];
+const CACHE = 'ds-v2';
+// Nieuwe iconen? Verhoog CACHE hierboven én ?v= overal (hier, manifest, index.html, 08-…js), anders blijft het oude icoon staan.
+const VAST = ['/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2', '/icons/apple-touch-icon.png?v=2', '/icons/favicon-32.png?v=2', '/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(VAST)).catch(() => {}).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(VAST.map(u => new Request(u, { cache: 'reload' })))).catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
