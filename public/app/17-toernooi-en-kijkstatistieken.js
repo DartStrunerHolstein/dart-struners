@@ -149,7 +149,7 @@ function liveSum(){
   if(openId){const L=live(openId),o=L.o;if(!o)return null;
     const t=openId==='X'?(S.carr?'Carrière':XML[XM()]):isC(openId)?'Competitie':'Toernooi';
     if(L.n===3)return{t,a:S.single.names.slice(0,3).join(' · '),b:'',sc:legsTxt(L).replace(/ /g,'')};
-    return{t,a:String(sideName(L,0)||''),b:SOLO(openId)?'':String(sideName(L,1)||''),sc:SOLO(openId)?String(L.rem[0])+' over':L.r.sa+'–'+L.r.sb}}
+    return{t,a:String(sideName(L,0)||''),b:SOLO(openId)?'':String(sideName(L,1)||''),sc:SOLO(openId)?String(L.rem[0])+' over':o.sa+'–'+o.sb}}
   if(S.kind==='spel'&&S.spel&&S.spel.on){const p=SP();return{t:'Checkout-spel',a:spN(0),b:p.n===2?spN(1):'',sc:p.hits[0]+(p.n===2?'–'+p.hits[1]:'')+' pnt'}}
   if(S.kind==='killer'&&S.killer&&S.killer.on)return klLiveSum();
   if(S.kind==='countup'&&S.countup&&S.countup.on)return cuLiveSum();

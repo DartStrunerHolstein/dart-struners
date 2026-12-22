@@ -34,17 +34,28 @@ function getO(id){
     return{a:0,b:1,sa:r.sa,sb:0,need,win:r.sa>=need?0:null}}
   if(id==='X'&&XM()==='3'){const r=S.results.X||{},s=Array.isArray(r.s)&&r.s.length===3?r.s:[0,0,0],need=Math.ceil(S.single.bo/2),w=s.findIndex(v=>v>=need);
     return{a:0,b:1,sa:s[0],sb:s[1],s,n:3,need,win:w>=0?w:null}}
-  if(id==='X'){const r=S.results.X||{sa:0,sb:0},need=Math.ceil(S.single.bo/2);
-    return{a:0,b:1,sa:r.sa,sb:r.sb,need,win:r.sa>=need?0:r.sb>=need?1:null}}
+  if(id==='X'&&SETS(id)){const need=Math.ceil(S.single.bo/2),z=setStand(((S.turns||{}).X||{}).list),[sa,sb]=z.s;
+    return{a:0,b:1,sa,sb,need,z,win:sa>=need?0:sb>=need?1:null}}
+  if(id==='X'){const r=S.results.X||{sa:0,sb:0},need=Math.ceil(S.single.bo/2),h=Math.max(r.sa,r.sb),
+    klaar=h>=need&&(!S.single.tm||Math.abs(r.sa-r.sb)>=2||h>=need+3); // tm: winnen met twee legs verschil, na 3 legs extra beslist één leg
+    return{a:0,b:1,sa:r.sa,sb:r.sb,need,win:!klaar?null:r.sa>r.sb?0:1}}
   return R&&R[id];
 }
+// Sets (alleen in de carrière): S.single.sets = best of zoveel legs per set, S.single.bo telt dan sets. De stand volgt uit wie welke
+// leg uitgooide, dus beurten terugdraaien klopt vanzelf. s = sets, l = legs in deze set, uit = legs vóór deze set
+const SETS=id=>id==='X'&&!!S.single.sets;
+function setStand(list){const n=Math.ceil(S.single.sets/2),z={s:[0,0],l:[0,0],uit:0};
+  for(const x of list||[])if(x.out&&++z.l[x.side]===n){z.s[x.side]++;z.uit+=z.l[0]+z.l[1];z.l=[0,0]}return z}
+const boTekst=bo=>openId==='X'&&S.single.sets?`Best of ${bo} sets (best of ${S.single.sets} legs)`:`Best of ${bo} legs`+(openId==='X'&&S.single.tm?', twee verschil':'');
+const legNr=L=>L.o.z?`set ${L.o.z.s[0]+L.o.z.s[1]+1}, leg ${L.o.z.l[0]+L.o.z.l[1]+1}`:'leg '+(L.leg+1);
+const legVak=(L,i)=>L.o.z?`Sets <b>${L.o.z.s[i]}</b>${L.o.win===null?` Legs <b>${L.o.z.l[i]}</b>`:''}`:`Legs <b>${legsOf(L.r,i)}</b>`;
 const SOLO=id=>id==='X'&&!!S.single.solo;
 // Soort wedstrijd: solo, 1 tegen 1, met z'n drieën (ieder voor zich) of 2 tegen 2 (koppels, één score)
 const XM=()=>S.single.solo?'solo':(S.single.mode==='3'||S.single.mode==='2v2'?S.single.mode:'1v1');
 const XML={solo:'Solo','1v1':'1 tegen 1','3':"Met z'n drieën",'2v2':'2 tegen 2'};
 const NS=id=>id==='X'?({solo:1,'3':3}[XM()]||2):2;
 const legsOf=(r,i)=>r&&Array.isArray(r.s)?(+r.s[i]||0):(i?r.sb:r.sa)||0;
-const legsTxt=L=>L.ps.map((_,i)=>legsOf(L.r,i)).join(' – ');
+const legsTxt=L=>L.o.z?L.o.z.s.join(' – '):L.ps.map((_,i)=>legsOf(L.r,i)).join(' – ');
 const KOP=id=>id==='X'&&XM()==='2v2'&&Array.isArray(S.single.team);
 const thrW=(L,side)=>(L.lt.filter(x=>x.side===side).length+L.leg)%2; // wie van het koppel gooit
 const thrName=(L,side)=>KOP(openId)?(S.single.team[side]||[])[thrW(L,side)]||sideName(L,side):sideName(L,side);
@@ -57,7 +68,7 @@ function live(id){
   const SI=n===3?[0,1,2]:[0,1],leg=n===3?r.s[0]+r.s[1]+r.s[2]:r.sa+r.sb,lt=t.list.filter(x=>x.leg===leg);
   const rem=SI.map(s=>S.game-lt.filter(x=>x.side===s&&!x.bust).reduce((q,x)=>q+x.score,0));
   const solo=SOLO(id),first=Number.isInteger(t.first)&&t.first>0&&t.first<n?t.first:0,bull=!solo&&t.first===undefined&&!t.list.length&&leg===0&&o.win===null;
-  const cur=solo?0:(first+leg+lt.length)%n,ps=n===3?[0,1,2]:[o.a,o.b];
+  const cur=solo?0:(first+(o.z?o.z.s[0]+o.z.s[1]+o.z.l[0]+o.z.l[1]:leg)+lt.length)%n,ps=n===3?[0,1,2]:[o.a,o.b];
   const st=SI.map(s=>{const m=t.list.filter(x=>x.side===s),sc=m.filter(x=>!x.bust).reduce((q,x)=>q+x.score,0);
     return{avg:m.length?(sc/m.length).toFixed(1):'–',last:m.length?(m[m.length-1].bust?'bust':m[m.length-1].score):'–',darts:lt.filter(x=>x.side===s).reduce((q,x)=>q+(x.out&&Array.isArray(x.d)&&x.d.length?x.d.length:3),0)}});
   return{o,r,t,leg,lt,rem,cur,st,bull,ps,n};

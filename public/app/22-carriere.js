@@ -34,13 +34,15 @@ function carrUndo(){if(!CARRW())return false;if(!carrMijn()){carrBlok();return t
   if(!L.t.list.some(x=>x.side===0))return true;
   darts=[];while(L.t.list.length&&L.t.list[L.t.list.length-1].side===1){const x=L.t.list.pop();if(x.out){L.r.sb=Math.max(0,L.r.sb-1);S.results[openId]=L.r}}
   return false}
+// Tempo van de computer (Patrick): ongeveer 3 seconden na jouw beurt en ruim 1 seconde per pijl, elke keer net anders
+const carrWacht=eerste=>eerste?2500+Math.random()*700:850+Math.random()*400;
 function carrTik(){
   if(!CARRW()||!admin||tv||!carrMijn()||sheet)return;const L=live(openId),now=Date.now();if(L.o.win!==null)return;
   // Staat er een groot beeld (180, bust, game shot)? Dan wacht de computer tot het weg is
   if(monLocal&&tvFx){carrT=Math.max(carrT,now+700);return}
   const beurt=L.bull?!!(L.t.bd&&L.t.bd[0]&&!L.t.bd[1]):L.cur===1;
   const k=beurt?(L.bull?'bull':L.leg+':'+L.lt.length+':'+darts.length):'';
-  if(k!==carrSleutel){carrSleutel=k;carrT=now+(L.bull||!darts.length?1500:850)}
+  if(k!==carrSleutel){carrSleutel=k;carrT=now+carrWacht(L.bull||!darts.length)}
   if(!beurt||now<carrT)return;
   if(L.bull){const sp=carrSpreiding(S.carr.gem),p=carrBull(sp);L.t.bd=Object.assign({},L.t.bd,{1:p});S.turns.X=L.t;sender=true;save();render();return}
   const rest=L.rem[1]-darts.reduce((q,x)=>q+x.v,0),w=carrGooi(rest,3-darts.length,S.carr.gem);
@@ -51,7 +53,7 @@ setInterval(carrTik,200);
 // Uitslag naar de carrière sturen zodra de wedstrijd klaar is (de server telt elke wedstrijd maar één keer)
 function carrKlaar(){if(!S.carr||!SID||!admin||tv||openId!=='X'||!carrMijn())return;const L=live('X');if(L.o.win===null){if(carrStuur.sig)carrStuur={sig:'',st:'',fout:''};return}
   const M=matchStats('X'),zij=i=>{const o={};for(const k of ['darts','sum','f9s','f9d','t180','t140','t100','hi','hco','dAtt','dHit','best','wDarts','wLegs'])o[k]=M[i][k];return o};
-  const body=JSON.stringify(S.carr.soort==='meting'?{mid:S.carr.mid,game:S.game,dout:S.dout,legs:[L.r.sa,0],s:[zij(0)]}:{mid:S.carr.mid,game:S.game,dout:S.dout,bo:S.single.bo,legs:[L.r.sa,L.r.sb],s:[zij(0),zij(1)]});
+  const body=JSON.stringify(S.carr.soort==='meting'?{mid:S.carr.mid,game:S.game,dout:S.dout,legs:[L.r.sa,0],s:[zij(0)]}:{mid:S.carr.mid,game:S.game,dout:S.dout,bo:S.single.bo,...(S.single.sets?{sets:S.single.sets}:{}),...(S.single.tm?{tm:1}:{}),legs:[L.o.sa,L.o.sb],s:[zij(0),zij(1)]});
   if(carrStuur.sig===body)return;carrStuur={sig:body,st:'bezig',fout:''};carrPost(body)}
 async function carrPost(body){let ok=false,fout='',weer=true;
   try{const r=await fetch(API+'/carriere',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body}),d=await r.json().catch(()=>({}));ok=r.ok;weer=r.status>=500||r.status===429;if(!ok)fout=d.error||'Verwerken lukte niet'}
@@ -64,7 +66,7 @@ function carrKnop(){const s=carrStuur,m=S.carr.soort==='meting';
 // De sessiepagina als de wedstrijd dicht is
 function vCarrSessie(){const o=getO('X'),k=S.carr,kl=o.win!==null;
   return`<h2>${k.soort==='meting'?'Niveau meten':'Carrièrewedstrijd'}</h2><p class="stat">${esc(k.titel||'')}</p>
-  ${k.soort==='meting'?`<p>${o.sa} van 4 legs gespeeld.</p>`:`<p class="cawie"><b>${esc(S.single.names[0])}</b> ${o.sa} – ${o.sb} <b>${esc(S.single.names[1])}</b></p>`}
+  ${k.soort==='meting'?`<p>${o.sa} van 4 legs gespeeld.</p>`:`<p class="cawie"><b>${esc(S.single.names[0])}</b> ${o.sa} – ${o.sb} <b>${esc(S.single.names[1])}</b>${o.z?' in sets':''}</p>`}
   <div class="row"><button class="btn pri big" data-a="resume">${kl?'Uitslag bekijken':'Verder spelen'}</button></div><p><a href="/carriere">← Naar je carrière</a></p>`}
 // Bij het openen meteen de wedstrijd tonen; en de carrièresessie niet tussen de vriendensessies zetten
 function carrStart(){if(carrGezien||!S.carr||!admin||tv)return;carrGezien=true;dropSess(SID);openId='X';darts=[];mod=1;buf='';msg='';sender=true}

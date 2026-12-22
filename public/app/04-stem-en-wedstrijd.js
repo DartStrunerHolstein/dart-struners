@@ -39,11 +39,14 @@ function packUrls(seqs){if(!packN()||!Array.isArray(seqs))return null;
 const OMR_N=3,OMR_V=1,omr={};
 function omrNr(){const o=openId==='X'?[(S.carr&&S.carr.mid)||S.single.mid,S.single.names]:openId?[openId,S.tid,S.comp.players]:S.kind==='spel'?S.spel.order:S.kind==='killer'?[(S.killer||{}).oid]:[(S.countup||{}).oid];
   let h=2166136261;for(const c of JSON.stringify(o)||''){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);return((h^h>>>13)>>>0)%OMR_N+1}
-async function omrLaad(n){if(omr[n]&&(omr[n].bin||Date.now()-omr[n].t<15000))return;omr[n]={t:Date.now()};
-  try{const[x,b]=await Promise.all(['json','bin'].map(e=>fetch('/stem/omroeper-'+n+'.'+e+'?v='+OMR_V).then(r=>{if(!r.ok)throw new Error(r.status);return e==='json'?r.json():r.blob()})));omr[n]={x,bin:b,u:{}}}catch(e){}}
-function omrUrls(seqs){if(!caller()||!Array.isArray(seqs))return null;const n=omrNr(),o=omr[n];if(!o||!o.bin){omrLaad(n);return null}
+// Eerst de inhoudsopgave (klein), dan het hele bestand (5 MB). Zolang dat onderweg is, komt elk geluid los van de server.
+async function omrLaad(n){const o=omr[n]=omr[n]||{u:{}};if(o.bezig||o.bin||o.t&&Date.now()-o.t<15000)return;o.bezig=true;
+  const haal=async(e,f,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch('/stem/omroeper-'+n+'.'+e+'?v='+OMR_V,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r[f]()}finally{clearTimeout(t)}};
+  try{if(!o.x)o.x=await haal('json','json',20000);o.bin=await haal('bin','blob',300000)}catch(e){}
+  o.bezig=false;o.t=Date.now()}
+function omrUrls(seqs){if(!caller()||!Array.isArray(seqs))return null;const n=omrNr(),o=omr[n];if(!o||!o.bin)omrLaad(n);if(!o||!o.x)return null;
   const q=seqs.find(q=>Array.isArray(q)&&q.length&&q.every(k=>Object.hasOwn(o.x,k)));
-  return q?q.map(k=>o.u[k]=o.u[k]||URL.createObjectURL(o.bin.slice(o.x[k][0],o.x[k][0]+o.x[k][1],'audio/mpeg'))):null}
+  return q?q.map(k=>!o.bin?'/stem/omroeper-'+n+'/'+k+'.mp3?v='+OMR_V:o.u[k]=o.u[k]||URL.createObjectURL(o.bin.slice(o.x[k][0],o.x[k][0]+o.x[k][1],'audio/mpeg'))):null}
 const spelOpen=()=>!!openId||(S.kind==='spel'||SPELP)&&SP().on||S.kind==='killer'&&KL().on||S.kind==='countup'&&CU().on;
 setInterval(()=>{if(caller()&&(tv?tvOn&&tvSound:S.sound&&ready)&&spelOpen())omrLaad(omrNr())},1000);
 // Eén vaste speler: een iPhone laat geluid zonder tik (camera, computer) alleen toe als dezelfde speler al eens na een tik speelde
@@ -52,7 +55,9 @@ const STIL='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACAB
 document.addEventListener('click',()=>{if(spkVrij||acur)return;spkVrij=true;spk.onended=spk.onerror=null;spk.src=STIL;spk.play().catch(()=>{if(!acur)spkVrij=false})},true);
 function stopAudio(){aq=[];aTok++;if(acur){try{acur.pause()}catch(e){}acur=null}}
 function nextAudio(){const u=aq.shift(),t=++aTok;if(!u){acur=null;return}acur=spk;
-  const go=()=>{if(t===aTok)nextAudio()};spk.onended=go;spk.onerror=go;spk.src=u;spk.play().catch(go)}
+  const go=()=>{if(t===aTok)nextAudio()};spk.onended=go;spk.onerror=go;spk.src=u;spk.play().catch(go)
+  // Blijft een geluid hangen (slechte verbinding, telefoontje)? Dan door met het volgende, anders bleef het daarna stil
+  let was=-1;const w=setInterval(()=>{if(t!==aTok){clearInterval(w);return}if(spk.currentTime===was){clearInterval(w);go()}else was=spk.currentTime},4000)}
 function playUrls(l,cut){if(cut)stopAudio();aq.push(...l);if(!acur)nextAudio()}
 const DK=l=>l==='Mis'?[['outside'],['0']]:l==='Bull'?[['bullseye'],['50']]:l==='25'?[['bull'],['25']]:l[0]==='T'?[['t'+l.slice(1)]]:l[0]==='D'?[['d'+l.slice(1)]]:[['s'+l],[l]];
 function say(t,cut,seqs,stil){
@@ -80,6 +85,7 @@ const T={
   noscore:()=>caller()?'No score':'Geen score',
   bust:()=>caller()?'No score':'Bust',
   leg:(w,n,x)=>caller()?`Game shot, and the ${ORD[n]||''} leg, ${w}! ${T.start(n+1,x)}`:`Game shot! Leg voor ${w}. ${x} begint.`,
+  set:(w,n,x)=>caller()?`Game shot, and the ${ORD[n]||''} set, ${w}! ${T.start(1,x)}`:`Game shot! Set voor ${w}. ${x} begint.`,
   start:(n,x)=>caller()?`${ORD[n]?ORD[n]+' leg, ':''}${x} to throw first. Game on!`:`${x} begint. Daar gaan we!`,
   match:w=>caller()?`Game shot, and the match! ${w}`:`Game shot, en de wedstrijd! ${w} wint`,
   req:(n,r)=>caller()?`${n}, you require ${r}`:`${n}, nog ${r}`
@@ -122,10 +128,15 @@ function submit(v,ds){
   const tr={leg:L.leg,side:L.cur,score:v,bust,out,d:ds?ds.map(dClean):null};if(KOP(openId))tr.w=thrW(L,L.cur);
   L.t.list.push(tr);darts=[];mod=1;edit=null;
   const who=sideName(L,L.cur);
-  if(out){if(Array.isArray(L.r.s)){L.r.s[L.cur]++;L.r.sa=L.r.s[0];L.r.sb=L.r.s[1]}else L.r[L.cur?'sb':'sa']++;S.results[openId]=L.r;msg=`Leg voor ${who}!`}
+  if(out){if(Array.isArray(L.r.s)){L.r.s[L.cur]++;L.r.sa=L.r.s[0];L.r.sb=L.r.s[1]}else L.r[L.cur?'sb':'sa']++;S.results[openId]=L.r;msg=`Leg voor ${who}!`
+    // Lange majors: van oude legs hoeven we niet te bewaren waar elke pijl zat, dat scheelt veel verkeer op de telefoon
+    if(S.carr)for(const x of L.t.list)if(x.leg<L.leg&&Array.isArray(x.d))for(const q of x.d){delete q.x;delete q.y}}
   else msg=bust?(ds&&v===rem?`Bust! Uitgooien moet op een dubbel. ${who} blijft op ${rem}`:`Bust! ${who} blijft op ${rem}`):'';
   buf='';save();render();
-  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot'],['gameshot']])}else{ev({k:'leg',who});const n=L.leg+1;play('leg',T.leg(who,n,thrName(L2,L2.cur)),[['gs_'+n,'leg_'+(n+1)],['gs_'+n],['gameshot']])}}
+  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot'],['gameshot']])}else if(L2.o.z){ // sets: legs tellen per set opnieuw
+      const z=L2.o.z,n=z.l[0]+z.l[1],set=!n,nx=thrName(L2,L2.cur);ev({k:'leg',who});if(set){msg=`Set voor ${who}!`;renderOv()}
+      play('leg',set?T.set(who,z.s[0]+z.s[1],nx):T.leg(who,n,nx),set?[['gameshot','leg_1'],['gameshot']]:[['gs_'+n,'leg_'+(n+1)],['gameshot']])}
+    else{ev({k:'leg',who});const n=L.leg+1;play('leg',T.leg(who,n,thrName(L2,L2.cur)),[['gs_'+n,'leg_'+(n+1)],['gs_'+n],['gameshot']])}}
   else{let clip=false;const sk=[[String(v)]];
     if(bust){ev({k:'bust',who});clip=play('bust',T.bust(),[['busted'],['0']])}
     else if(v===180){ev({k:'180',who});clip=play('180',T.score(v),sk)}else if(v===0)clip=play('noscore',T.noscore(),sk);else if(v>=100){ev({k:'ton',who,v});clip=play('ton',T.score(v),sk)}else say(T.score(v),false,sk);
@@ -174,28 +185,28 @@ function renderOv(){
   ov.hidden=false;document.body.style.overflow='hidden';
   const L=live(openId),o=L.o,done=o.win!==null,need=o.need,bo=openId==='X'?S.single.bo:isC(openId)?5:openId==='F'?S.boF:S.bo,ps=L.ps;
   const dsum=darts.reduce((q,x)=>q+x.v,0);if(!done)L.rem[L.cur]-=dsum;const dleft=3-darts.length;
-  const panel=i=>{const sets=legsOf(L.r,i),on=!done&&!L.bull&&L.cur===i,ck=on?ckFor(L.rem[i],dleft,thrName(L,i)):'';
+  const panel=i=>{const on=!done&&!L.bull&&L.cur===i,ck=on?ckFor(L.rem[i],dleft,thrName(L,i)):'';
     return`<div class="pp${on?' on':''}${done&&o.win===ps[i]?' won':''}"><div class="pn">${pn(ps[i])}</div>${KOP(openId)?`<div class="pkop">${S.single.team[i].map((n,j)=>`<span class="${!done&&!L.bull&&thrW(L,i)===j?'nu':''}">${esc(n)}</span>`).join('')}</div>`:''}
-    <div class="lg">Legs <b>${sets}</b></div>
+    <div class="lg">${legVak(L,i)}</div>
     <div class="rem">${L.rem[i]}</div><div class="ck">${ck?'Uit: '+ck:'&nbsp;'}</div>
     <div class="av"><span><small>PIJLEN</small>${L.st[i].darts+(on?darts.length:0)}</span><span><small>LAATSTE</small>${L.st[i].last}</span></div></div>`};
   const hist=L.lt.slice(-6).reverse().map(x=>`<li><span>${turnName(x)?esc(turnName(x)):pn(ps[x.side])}${x.d?` <em>${x.d.map(q=>esc(q.lab||q)).join(' · ')}</em>`:''}</span><b>${x.bust?'Bust':x.score}</b></li>`).join('');
   const remC=L.rem[L.cur];
   const chips=[...(remC<=170&&checkout(remC)?[['Uit '+remC,remC]]:[]),...[26,41,45,60,81,85,100,140,180].map(v=>[v,v])];
   ov.innerHTML=`<div class="ovb">
-   <div class="ovh"><span>${SOLO(openId)?'Solo · '+o.need+(o.need>1?' legs':' leg'):openId==='X'?(S.carr?esc(S.carr.titel||'Carrière'):XML[XM()]):isC(openId)?'Competitie · ronde '+cMatches()[+openId.slice(1)].rd:openId==='F'?'Finale':openId}${SOLO(openId)?'':' · Best of '+bo+' legs'} · ${S.game} · ${S.dout?'dubbel uit':'enkel uit'}</span><span class="ovr"><button class="snd${S.sound?' on':''}" data-a="sound" aria-label="Geluid ${S.sound?'uit':'aan'}zetten" aria-pressed="${S.sound?'true':'false'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.sound?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button><button class="snd" data-a="monlocal" title="Groot scherm met dartbord">Monitor</button>${camBtn()}<button class="snd" data-a="sheet" aria-label="Geluiden instellen">Stem</button><button class="x" data-a="close" aria-label="Sluiten">×</button></span></div>${camInfo()}${ikHtml()}
+   <div class="ovh"><span>${SOLO(openId)?'Solo · '+o.need+(o.need>1?' legs':' leg'):openId==='X'?(S.carr?esc(S.carr.titel||'Carrière'):XML[XM()]):isC(openId)?'Competitie · ronde '+cMatches()[+openId.slice(1)].rd:openId==='F'?'Finale':openId}${SOLO(openId)?'':' · '+boTekst(bo)} · ${S.game} · ${S.dout?'dubbel uit':'enkel uit'}</span><span class="ovr"><button class="snd${S.sound?' on':''}" data-a="sound" aria-label="Geluid ${S.sound?'uit':'aan'}zetten" aria-pressed="${S.sound?'true':'false'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.sound?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button><button class="snd" data-a="monlocal" title="Groot scherm met dartbord">Monitor</button>${camBtn()}<button class="snd" data-a="sheet" aria-label="Geluiden instellen">Stem</button><button class="x" data-a="close" aria-label="Sluiten">×</button></span></div>${camInfo()}${ikHtml()}
    ${sheet?sheetHtml():''}${sheet?'':`<div class="pl${SOLO(openId)?' solo':''}${L.n===3?' n3':''}">${SOLO(openId)?panel(0):ps.map((_,i)=>panel(i)).join('')}</div>
-   ${done?`<div class="wonb">${SOLO(openId)?`<small>Solo klaar</small><div class="cn">${o.need} ${o.need>1?'legs':'leg'}</div><p>${L.t.list.reduce((q,x)=>q+(x.d&&x.d.length?x.d.length:3),0)} pijlen · gemiddelde ${L.st[0].avg}</p>`:`<small>Wedstrijd gewonnen</small><div class="cn">${pn(o.win)}</div><p>${legsTxt(L)} in legs</p>${matchSum(openId)}`}<div class="row">${S.carr?carrKnop():openId==='X'?'<button class="btn pri" data-a="rematch">'+(SOLO(openId)?'Nog een keer':'Nog een wedstrijd')+'</button><button class="btn" data-a="close">Sluiten</button>':'<button class="btn pri" data-a="close">Terug naar '+(isC(openId)?'competitie':'bracket')+'</button>'}<button class="btn" data-a="undo">Laatste beurt terug</button></div></div>`:L.bull?`
+   ${done?`<div class="wonb">${SOLO(openId)?`<small>Solo klaar</small><div class="cn">${o.need} ${o.need>1?'legs':'leg'}</div><p>${L.t.list.reduce((q,x)=>q+(x.d&&x.d.length?x.d.length:3),0)} pijlen · gemiddelde ${L.st[0].avg}</p>`:`<small>Wedstrijd gewonnen</small><div class="cn">${pn(o.win)}</div><p>${legsTxt(L)} in ${L.o.z?'sets':'legs'}</p>${matchSum(openId)}`}<div class="row">${S.carr?carrKnop():openId==='X'?'<button class="btn pri" data-a="rematch">'+(SOLO(openId)?'Nog een keer':'Nog een wedstrijd')+'</button><button class="btn" data-a="close">Sluiten</button>':'<button class="btn pri" data-a="close">Terug naar '+(isC(openId)?'competitie':'bracket')+'</button>'}<button class="btn" data-a="undo">Laatste beurt terug</button></div></div>`:L.bull?`
    <div class="bullb"><h3>Bullen</h3><p>${L.n===3?'Alle drie gooien':KOP(openId)?'Uit elk koppel gooit één speler':'Beide spelers gooien'} één pijl op de bull. Wie het dichtst bij zit, begint de eerste leg. Daarna wisselt het per leg.</p>
    ${bullCamHtml(L,false)}${camOn||(L.t&&L.t.bd)?'<p class="bdor">Of kies zelf wie begint:</p>':''}
    <div class="bullk">${ps.map((p,i)=>`<button class="btn ${camOn?'':'pri'}" data-bull="${i}">${pn(p)}</button>`).join('')}</div>
    <button class="btn" data-bull="0" data-skip="1">Overslaan, ${pn(ps[0])} begint</button></div>`:`
    <div class="mode"><button data-mode="pijl" class="${S.inmode==='pijl'?'on':''}">Per pijl</button><button data-mode="beurt" class="${S.inmode==='beurt'?'on':''}">Per beurt</button></div>
    ${S.inmode==='pijl'?`
-   <div class="disp"><small>${esc(thrName(L,L.cur)||"")} gooit · leg ${L.leg+1}</small><div class="slots">${[0,1,2].map(i=>darts[i]?`<button data-slot="${i}" class="f${edit===i?' ed':''}" aria-label="Pijl ${i+1} wijzigen">${esc(darts[i].lab)}<small>${edit===i?'kies nieuw':'wijzig'}</small></button>`:`<span>pijl ${i+1}</span>`).join('')}</div><div class="dr"><div class="msg">${edit!==null?`Kies de juiste waarde voor pijl ${edit+1}`:(msg?`<span class="warn">${esc(msg)}</span>`:'Deze beurt '+dsum)}</div>${darts.length&&edit===null?'<button class="done" data-a="commit">Beurt klaar</button>':''}</div></div>
+   <div class="disp"><small>${esc(thrName(L,L.cur)||"")} gooit · ${legNr(L)}</small><div class="slots">${[0,1,2].map(i=>darts[i]?`<button data-slot="${i}" class="f${edit===i?' ed':''}" aria-label="Pijl ${i+1} wijzigen">${esc(darts[i].lab)}<small>${edit===i?'kies nieuw':'wijzig'}</small></button>`:`<span>pijl ${i+1}</span>`).join('')}</div><div class="dr"><div class="msg">${edit!==null?`Kies de juiste waarde voor pijl ${edit+1}`:(msg?`<span class="warn">${esc(msg)}</span>`:'Deze beurt '+dsum)}</div>${darts.length&&edit===null?'<button class="done" data-a="commit">Beurt klaar</button>':''}</div></div>
    <div class="mods">${[[1,'Single'],[2,'Dubbel'],[3,'Triple']].map(([m,l])=>`<button data-mod="${m}" class="${mod===m&&m>1?'on':''}">${l}</button>`).join('')}</div>
    <div class="nums">${Array.from({length:20},(_,i)=>`<button data-n="${i+1}">${mod===3?'T':mod===2?'D':''}${i+1}</button>`).join('')}<button data-n="25" class="w2">${mod===2?'Bull 50':'25'}</button><button data-n="0" class="w2">Mis</button><button data-a="undo" class="w1" aria-label="Pijl terug">⌫</button></div>`:`
-   <div class="disp"><small>${esc(thrName(L,L.cur)||"")} gooit · leg ${L.leg+1}${L.lt.length?'':' · begint'}</small><div class="big">${buf||'0'}</div><div class="msg">${esc(msg)}</div></div>
+   <div class="disp"><small>${esc(thrName(L,L.cur)||"")} gooit · ${legNr(L)}${L.lt.length?'':' · begint'}</small><div class="big">${buf||'0'}</div><div class="msg">${esc(msg)}</div></div>
    <div class="chips">${chips.map(([l,v])=>`<button data-q="${v}"${typeof l==='string'?' class="uit"':''}>${l}</button>`).join('')}</div>
    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Wis">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">OK</button></div>`}
    ${S.inmode==='beurt'?`<div class="row" style="justify-content:space-between"><button class="btn" data-a="undo"${L.t.list.length?'':' disabled'}>Ongedaan maken</button><button class="btn" data-q="0">Niks gegooid</button></div>`:''}`}

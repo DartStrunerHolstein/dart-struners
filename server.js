@@ -565,6 +565,21 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     }
 
+    // Eén los geluid daaruit, voor zolang het hele bestand nog niet binnen is. Een iPhone vraagt geluid in stukjes op (Range).
+    const geluid = req.method === 'GET' && /^\/stem\/(omroeper-[1-9])\/([a-z0-9_]{1,20})\.mp3$/.exec(p);
+    if (geluid) {
+      let buf; try {
+        const lijst = JSON.parse(await fs.promises.readFile(path.join(PUBLIC, 'stem', geluid[1] + '.json'), 'utf8'));
+        if (!Object.hasOwn(lijst, geluid[2])) return send(res, 404, { error: 'Niet gevonden' });
+        const [begin, lengte] = lijst[geluid[2]], fh = await fs.promises.open(path.join(PUBLIC, 'stem', geluid[1] + '.bin'));
+        try { buf = Buffer.alloc(lengte); await fh.read(buf, 0, lengte, begin); } finally { await fh.close(); }
+      } catch { return send(res, 404, { error: 'Niet gevonden' }); }
+      const kop = Object.assign({ 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable' }, HEADERS);
+      const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), a = r ? +r[1] : 0, b = r && r[2] ? Math.min(+r[2], buf.length - 1) : buf.length - 1;
+      if (r && a <= b) { res.writeHead(206, Object.assign(kop, { 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': b - a + 1 })); return res.end(buf.subarray(a, b + 1)); }
+      res.writeHead(200, Object.assign(kop, { 'Content-Length': buf.length })); return res.end(buf);
+    }
+
     // Doorgeefprogramma voor de laptop bij het bord: downloaden en bijwerken (zie bord-bestanden.js)
     if (req.method === 'GET' && (p === '/api/bord/versie' || p === '/api/bord/bord.js' || p === '/api/bord/DartStruners-Bord.zip')) {
       try { bordCache = bordCache || bordBestanden(path.join(__dirname, 'bord')); }

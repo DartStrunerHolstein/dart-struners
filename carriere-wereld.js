@@ -7,6 +7,8 @@
 // Stap 2: de Pro Tour. 128 Tour Card-houders spelen Players Championships en de Players Championship Finals. Aan het eind van het
 //   jaar houdt de top 64 van de Order of Merit zijn kaart, net als wie een kaart heeft die nog een jaar geldt. De rest moet terug naar Q-School.
 // Stap 3a: European Tour (48 spelers, met kwalificatie), Challenge Tour (zonder Tour Card) en Development Tour (16 tot en met 24 jaar).
+// Stap 3b: zes majors. World Masters (sets), UK Open (elke ronde opnieuw loten), World Matchplay (twee legs verschil), World Grand Prix (sets),
+//   European Championship en de Grand Slam (groepen van drie).
 // Keuzes en redenen: BESLISSINGEN.md (Carrière).
 'use strict';
 const zlib = require('zlib');
@@ -98,6 +100,15 @@ function speelSim(ra, rb, bo, rnd) {
   while (a < need && b < need) if (rnd() < p) a++; else b++;
   return [a, b];
 }
+// Een wedstrijd met sets (uitslag in sets) of met twee legs verschil; w = { bo, sets, tm }
+function speelMaj(ra, rb, w, rnd) {
+  if (!w.sets && !w.tm) return speelSim(ra, rb, w.bo, rnd);
+  const s = [0, 0], p = 1 / (1 + Math.exp(-0.06 * (ra - rb)));
+  while (!uitslagKlaar(s, w)) { if (w.sets) { const l = speelSim(ra, rb, w.sets, rnd); s[l[0] > l[1] ? 0 : 1]++; } else s[rnd() < p ? 0 : 1]++; }
+  return s;
+}
+// Is het beslist? Bij twee legs verschil (tm) hooguit 3 legs langer: 10-8, 11-9, 12-10, 13-11 of 13-12
+function uitslagKlaar(s, w) { const n = nodig(w.bo), h = Math.max(...s); return h >= n && (!w.tm || h - Math.min(...s) >= 2 || h >= n + 3); }
 function tel(c, id, ptn, saldo) { const q = c.punten[id] = c.punten[id] || [0, 0]; q[0] += ptn; q[1] += saldo; }
 const volgorde = c => Object.keys(c.punten).sort((a, b) => c.punten[b][0] - c.punten[a][0] || c.punten[b][1] - c.punten[a][1] || (a < b ? -1 : 1));
 const sp = (c, id) => (c.tour && c.tour[id]) || c.spelers[id] || (c.ander && c.ander[id]) || {};
@@ -148,7 +159,7 @@ function schemaUit(c) {
   const S = c.schema; if (!S) return null;
   const N = id => id ? [naamVan(c, id), id === JIJ ? c.speler.land : sp(c, id).l, id === JIJ ? 1 : 0] : null;
   return { k: S.k, naam: S.naam, sub: S.sub, delen: S.delen.map(d => {
-    const l = d.ron[d.ron.length - 1], later = []; for (let n = l.p.length; n > d.eind; n /= 2) later.push(S.sub ? rondeNaam(S.sub.startsWith('Final') ? 'final' : 'first', n) : d.eind === 10 ? 'Kwalificatie' : tourRonde(n));
+    const l = d.ron[d.ron.length - 1], later = []; for (let n = l.p.length; n > d.eind; n /= 2) later.push(d.eind === 8 && !S.sub ? 'Voorronde' : S.sub ? rondeNaam(S.sub.startsWith('Final') ? 'final' : 'first', n) : d.eind === 10 ? 'Kwalificatie' : tourRonde(n));
     return { naam: d.naam, eind: d.eind, later, ron: d.ron.map(R => ({ r: R.r, p: R.p.map(([a, b, x, y]) => [N(a), N(b)].concat(x === undefined ? [] : [x, y])) })) };
   }) };
 }
@@ -243,6 +254,9 @@ const rond50 = v => Math.round(v / 50) * 50;
 // Kort seizoen: minder toernooien, met het prijzengeld omgerekend zodat het jaar evenveel waard is
 const KORTER = { pc: TOUR.PC.length / TOUR.KORT.length, et: TOUR.ET.length / TOUR.ET.filter(x => x[3]).length, ct: 24 / 8, dt: 24 / 8 };
 const geldVan = (c, soort, i) => c.seizoen === 'kort' && KORTER[soort] ? rond50(TOUR.SOORT[soort].geld[i] * KORTER[soort]) : TOUR.SOORT[soort].geld[i];
+// De majors met kwalificatie via de ranglijsten. Een seizoen dat al liep vóór stap 3b (kv 3) wordt zonder uitgespeeld. De World Masters
+// plaatst op de Order of Merit van vorig jaar: in het allereerste seizoen van een carrière is die er nog niet, dus dan is hij er niet (c.wm).
+const MAJORS = Object.keys(TOUR.SOORT).filter(k => TOUR.SOORT[k].maj), isMajor = s => MAJORS.includes(s);
 const MAAND = ' januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
 // Datums als 'jjjj-mm-dd'. Het schema van 2026 schuift elk jaar hooguit een paar dagen op, zodat elk toernooi op dezelfde weekdag blijft.
 const DAGMS = 864e5, iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -256,11 +270,13 @@ const qsDag = (c, fase, dag) => dagIn(c.jaar, 105, (fase === 'final' ? 3 : 0) + 
 // Een seizoen dat al liep toen de andere tours erbij kwamen (geen kv), wordt uitgespeeld met alleen de Players Championships.
 const oudSeizoen = c => !c.kv && (c.fase === 'tour' || c.fase === 'einde');
 function kalender(c) {
-  const kort = c.seizoen === 'kort', L = [], bij = (d, soort, naam, plaats, maand, e = 0) => L.push({ d, soort, naam, maand: maand || MAAND[Math.floor(d / 100)], plaats, van: dagIn(c.jaar || 2026, d, e), tot: dagIn(c.jaar || 2026, d, e + (soort === 'et' || soort === 'pcf' ? 2 : 0)) }); // e: zoveelste dag van een weekend
+  const kort = c.seizoen === 'kort', L = [], bij = (d, soort, naam, plaats, maand, e = 0) => L.push({ d, soort, naam, maand: maand || MAAND[Math.floor(d / 100)], plaats, van: dagIn(c.jaar || 2026, d, e), tot: dagIn(c.jaar || 2026, d, e + (soort === 'et' || soort === 'pcf' ? 2 : TOUR.SOORT[soort].dagen || 0)) }); // e: zoveelste dag van een weekend
   (kort ? TOUR.KORT : TOUR.PC.map((_, i) => i)).forEach((q, i) => bij(TOUR.PCD[q], 'pc', TOUR.SOORT.pc.naam + ' ' + (i + 1), TOUR.PC[q][1], TOUR.PC[q][0]));
   if (!oudSeizoen(c)) {
     for (const [naam, d, plaats, k] of TOUR.ET) if (!kort || k) bij(d, 'et', naam, plaats);
     for (const [soort, W] of [['ct', TOUR.CT], ['dt', TOUR.DT]]) { let nr = 0; for (const [d, plaats, n, k] of W) for (let i = 0; i < (kort ? k : n); i++) bij(d, soort, TOUR.SOORT[soort].naam + ' ' + ++nr, plaats, null, Math.floor(i / 2)); }
+    const loopt = c.fase === 'tour' || c.fase === 'einde';
+    if (!loopt || c.kv >= 4) for (const s of MAJORS) if (s !== 'wm' || (loopt ? c.wm : (c.evs || []).length)) bij(TOUR.SOORT[s].d, s, TOUR.SOORT[s].naam, TOUR.SOORT[s].plaats);
     L.sort((a, b) => a.d - b.d);
   }
   bij(1127, 'pcf', TOUR.SOORT.pcf.naam, 'Minehead');
@@ -373,7 +389,7 @@ function startSeizoen(c, lengte, rnd = Math.random) {
   const over = 128 - Object.keys(c.tour).length - (c.kaart ? 1 : 0), rest = Object.assign({}, c.spelers, c.ander);
   sterk(rest).slice(0, Math.max(0, over)).forEach((id, i) => kaart(c.spelers[id] ? c.spelers : c.ander, id, c.jaar + (!c.promo && i < 6 ? 1 : 0)));
   leeftijden(c, rnd); c.fase = 'tour'; c.ev = 0; c.nu = null; c.laatst = null;
-  c.kv = 3; c.los = { ct: {}, dt: {} }; c.klein = [];
+  c.kv = 4; c.wm = c.evs.length ? 1 : 0; c.los = { ct: {}, dt: {} }; c.klein = [];
   if (c.vd) { c.vd = dagIn(c.jaar, BEGIN); c.in = []; } else doorspoelen(c, rnd);
 }
 
@@ -384,8 +400,18 @@ const jeugd = lt => lt >= 16 && lt <= 24;
 function kan(c, E) {
   if (E.soort === 'ct') return !c.kaart;
   if (E.soort === 'dt') return jeugd(c.speler.leeftijd) && !(c.kaart && ranglijst(c, 'oom').slice(0, 64).some(x => x.id === JIJ));
+  if (isMajor(E.soort)) return !!c.kaart && !!majorVia(c, E.soort);
   return !!c.kaart && (E.soort !== 'pcf' || geplaatst(c));
 }
+// Hoe doe jij mee aan een major? null = niet geplaatst
+function majorVia(c, s) {
+  if (s === 'uk') return 'uk' + Math.min(4, 1 + Math.floor((127 - plekOp(c, 'oom')) / 32)); // hoe hoger je staat, hoe later je instroomt
+  if (s === 'gs') return gsVeld(c, true).top.includes(JIJ) ? 'geplaatst' : 'kwal';
+  if (s === 'ek') return plekOp(c, 'et') < 32 ? 'direct' : null;
+  if (s === 'wm') { const p = plekOp(c, 'oom'); return p < 16 ? 'geplaatst' : p < 24 ? 'direct' : p < 88 ? 'voor' : null; }
+  const V = etVeld(c, true); return V.top.includes(JIJ) ? 'geplaatst' : V.direct.includes(JIJ) ? 'direct' : null;
+}
+const plekOp = (c, k) => { const i = ranglijst(c, k).findIndex(x => x.id === JIJ); return i < 0 ? 999 : i; };
 // Toernooien waar jij niet aan mee kunt doen, worden vanzelf gespeeld (behalve de Finals als je prof bent: dat wil je weten)
 function doorspoelen(c, rnd) {
   const K = kalender(c);
@@ -418,7 +444,7 @@ function tijd(c, rnd = Math.random) {
 function inschrijven(c, welke, aan) {
   if (c.fase !== 'tour') throw new Error('Er is nu geen seizoen bezig');
   const K = kalender(c), start = c.ev + (c.nu ? 1 : 0), S = new Set(c.in);
-  const L = K.map((_, i) => i).filter(i => i >= start && K[i].soort !== 'pcf' && (welke.soort ? K[i].soort === welke.soort : i === welke.i));
+  const L = K.map((_, i) => i).filter(i => i >= start && K[i].soort !== 'pcf' && !isMajor(K[i].soort) && (welke.soort ? K[i].soort === welke.soort : i === welke.i));
   if (!L.length) throw new Error('Voor dit toernooi kun je je niet (meer) inschrijven');
   if (aan && !kan(c, K[L[0]])) throw new Error('Aan dit toernooi mag je niet meedoen');
   for (const i of L) if (aan) S.add(i); else S.delete(i);
@@ -432,6 +458,7 @@ function etVeld(c, mee) {
 const etVia = c => { const V = etVeld(c, true); return V.top.includes(JIJ) ? 'geplaatst' : V.direct.includes(JIJ) ? 'direct' : 'kwal'; };
 const loot = (L, n, rnd) => { const P = schud(L, rnd), uit = []; for (let i = 0; i < n / 2; i++) uit.push(P[i] || null, P[n / 2 + i] || null); return uit; }; // null = vrije doorgang
 function veldVan(c, E, mee, rnd) {
+  if (isMajor(E.soort)) return majorVeld(c, E.soort, mee, rnd);
   if (E.soort === 'pcf') { const L = ranglijst(c, 'pc').slice(0, 64).map(x => x.id); return plekken(64).map(i => L[i]); }
   if (E.soort === 'ct' || E.soort === 'dt') {
     const prof = new Set(ranglijst(c, 'oom').slice(0, 64).map(x => x.id)), S = {};
@@ -441,9 +468,7 @@ function veldVan(c, E, mee, rnd) {
   }
   if (E.soort === 'et') {
     // Kwalificatie: 96 spelers voor 10 plekken; de 64 hoogste hebben een vrije eerste ronde
-    const V = etVeld(c, mee), hoog = V.rest.slice(0, 64), laag = schud(V.rest.slice(64, 96), rnd), P = hoog.map(id => [id, null]);
-    while (P.length < 80) P.push([laag.pop() || null, laag.pop() || null]);
-    return schud(P, rnd).flat();
+    return kwalVeld(etVeld(c, mee).rest, rnd);
   }
   let L = ranglijst(c, 'pro').map(x => x.id); if (!mee) L = L.filter(id => id !== JIJ);
   const inval = Object.keys(c.spelers).sort((a, b) => c.spelers[b].r - c.spelers[a].r); // iemand zonder kaart vult een lege plek
@@ -452,6 +477,68 @@ function veldVan(c, E, mee, rnd) {
   const vrij = schud(L.slice(32), rnd), p = plekken(32), uit = [];
   for (const i of p) uit.push(L[i], vrij.pop(), vrij.pop(), vrij.pop());
   return uit;
+}
+function kwalVeld(rest, rnd) {
+  const laag = schud(rest.slice(64, 96), rnd), P = rest.slice(0, 64).map(id => [id, null]);
+  while (P.length < 80) P.push([laag.pop() || null, laag.pop() || null]);
+  return schud(P, rnd).flat();
+}
+// ---------- de majors ----------
+// Rondes vóór het vaste schema: [naam, plek in het prijzengeld]. T.voor = de hoeveelste je nu speelt.
+const VOOR = { wm: [['Voorronde 1', 8], ['Voorronde 2', 7], ['Voorronde 3', 6]], uk: [['Ronde 1', null], ['Ronde 2', 8], ['Ronde 3', 7], ['Ronde 4', 6]] };
+const profs = (c, k, mee) => ranglijst(c, k).map(x => x.id).filter(id => mee || id !== JIJ);
+// Grand Slam: 38 spelers op uitslagen van het afgelopen jaar (finales van majors, winst op de European Tour en de Players Championships),
+// aangevuld via de Order of Merit; 10 via kwalificatie
+function gsVeld(c, mee) {
+  const O = profs(c, 'oom', mee), l = c.evs[c.evs.length - 1], jaar = c.evs.filter(e => !vervallen(c, e, l, 1)), top = [];
+  for (const L of [jaar.filter(e => e.s === 'pcf' || isMajor(e.s)).flatMap(e => e.p[0].concat(e.p[1])), jaar.filter(e => e.s === 'et').flatMap(e => e.p[0]), jaar.filter(e => e.s === 'pc').flatMap(e => e.p[0]), O])
+    for (const id of O) if (top.length < 38 && L.includes(id) && !top.includes(id)) top.push(id);
+  return { top: O.filter(id => top.includes(id)), rest: O.filter(id => !top.includes(id)) };
+}
+function majorVeld(c, s, mee, rnd) {
+  const T = c.nu;
+  if (s === 'gs') { const V = gsVeld(c, mee); T.kwal = 1; T.top = V.top; T.rest = V.rest; return kwalVeld(V.rest, rnd); }
+  if (s === 'ek') { const L = profs(c, 'et', mee); return plekken(32).map(i => L[i]); }
+  const O = profs(c, 'oom', mee);
+  if (s === 'wm') { T.voor = 0; T.top = O.slice(0, 16); T.direct = O.slice(16, 24); return schud(O.slice(24, 88), rnd); }
+  if (s === 'uk') { // 32 spelers zonder Tour Card in ronde 1; de profs stromen per 32 in, de besten pas in ronde 4
+    const S = {}; for (const { m, id, x } of alleSpelers(c)) if (m !== c.tour) S[id] = x.r + 5 * normaal(rnd);
+    const L = O.concat(Object.keys(S).sort((a, b) => S[b] - S[a])).slice(0, 160);
+    T.voor = 0; T.wacht = [L.slice(64, 96), L.slice(32, 64), L.slice(0, 32)]; return schud(L.slice(96), rnd);
+  }
+  const V = etVeld(c, mee), U = schud(V.direct, rnd); return plekken(16).flatMap(i => [V.top[i], U.pop()]);
+}
+// Grand Slam: 16 groepen van drie, elk met een geplaatste speler. T.gst = de stand: id -> [punten, saldo, legs voor]
+const GROEPR = [[0, 1], [1, 2], [0, 2]];
+function gsGroepen(c, T, rnd) {
+  const L = T.top.concat(T.over.filter(Boolean)); for (const id of T.rest) if (L.length < 48 && !L.includes(id)) L.push(id);
+  const O = ranglijst(c, 'oom').map(x => x.id), S = L.sort((a, b) => O.indexOf(a) - O.indexOf(b)), B = schud(S.slice(16, 32), rnd), C = schud(S.slice(32), rnd);
+  T.kwal = 0; delete T.rest; T.groep = plekken(16).map(i => [S[i], B[i], C[i]]); T.gr = 0; T.gst = {}; for (const id of S) T.gst[id] = [0, 0, 0];
+  T.over = T.groep.flatMap(g => GROEPR[0].map(i => g[i])); vormVan(c, T, rnd);
+}
+const groepStand = (T, g) => g.slice().sort((a, b) => T.gst[b][0] - T.gst[a][0] || T.gst[b][1] - T.gst[a][1] || T.gst[b][2] - T.gst[a][2] || g.indexOf(a) - g.indexOf(b));
+function naGroepRonde(c, T, P) {
+  for (const [a, b, x, y] of P) { T.gst[x > y ? a : b][0] += 2; for (const [id, v, t] of [[a, x, y], [b, y, x]]) { T.gst[id][1] += v - t; T.gst[id][2] += v; } }
+  if (++T.gr < 3) { T.over = T.groep.flatMap(g => GROEPR[T.gr].map(i => g[i])); return; }
+  const S = T.groep.map(g => groepStand(T, g)); T.uit = [S.map(g => g[1]), S.map(g => g[2])]; T.over = S.map(g => g[0]);
+  const k = T.uit.findIndex(L => L.includes(JIJ)); if (k >= 0) T.jij = { ronde: 'Groepsfase', geld: geldVan(c, T.s, 5 + k) };
+  delete T.groep;
+}
+// Alles over de ronde die nu gespeeld wordt: naam, deel van het schema (en hoeveel er daarna over zijn), lengte en plek in het prijzengeld
+function rondeInfo(T, n) {
+  const V = VOOR[T.s];
+  if (T.groep) return { ronde: 'Groepsfase, wedstrijd ' + (T.gr + 1), deel: 'Groepsfase ' + (T.gr + 1), eind: 16, len: 'g', k: null };
+  if (V && T.voor < V.length) return { ronde: V[T.voor][0], deel: T.s === 'uk' ? V[T.voor][0] : 'Voorronde', eind: T.s === 'uk' ? 32 : 8, len: T.s === 'uk' && T.voor === 3 ? 64 : 'v', k: V[T.voor][1] };
+  const ronde = T.s === 'uk' ? ukRonde(n) : rondeVan(T, n);
+  return { ronde, deel: T.kwal ? 'Kwalificatie' : T.s === 'uk' ? ronde : 'Hoofdtoernooi', eind: T.kwal ? 10 : T.s === 'uk' ? n / 2 : 1, len: n, k: n <= 64 && !T.kwal ? Math.log2(n) : null };
+}
+const ukRonde = n => n === 32 ? 'Ronde 5' : n === 16 ? 'Ronde 6' : tourRonde(n);
+// Na een ronde: wie stromen er in, en wordt er opnieuw geloot?
+function naRonde(c, T, door, rnd) {
+  if (T.s === 'uk') door = schud(door.concat(T.wacht.shift() || []), rnd);
+  if (T.voor !== undefined) T.voor++;
+  if (T.s === 'wm' && T.voor === 3) { const U = schud(T.direct.concat(door), rnd); door = plekken(16).flatMap(i => [T.top[i], U.pop()]); }
+  return door;
 }
 // Na de kwalificatie: 16 geplaatste spelers met een vrije eerste ronde, 16 via de ProTour, 10 via kwalificatie en 6 uit de regio
 function etHoofd(c, T, rnd) {
@@ -478,21 +565,23 @@ function volgendToernooi(c, mee, rnd = Math.random, auto = false) {
   toernooiLoop(c, rnd);
 }
 const boVan = (soort, lengte, n) => { const b = TOUR.SOORT[soort].bo[lengte]; return b[n] || b.x; };
+// Lengte van een wedstrijd: best of, en bij sommige majors in sets of met twee legs verschil
+const formaat = (soort, lengte, n, kwal) => { const S = TOUR.SOORT[soort], w = { bo: boVan(soort, lengte, n) }; if (S.sets && !kwal) w.sets = S.sets; if (S.tm) w.tm = 1; return w; };
 const tourRonde = n => n === 2 ? 'Finale' : n === 4 ? 'Halve finale' : n === 8 ? 'Kwartfinale' : 'Laatste ' + n;
 const rondeVan = (T, n) => T.kwal ? { 160: 'Kwalificatie, ronde 1', 80: 'Kwalificatie, ronde 2', 40: 'Kwalificatie, ronde 3', 20: 'Kwalificatie, laatste ronde' }[n] : T.s === 'et' && n === 64 ? 'Laatste 48' : tourRonde(n);
 function toernooiLoop(c, rnd) {
   const T = c.nu, E = kalender(c)[c.ev], sch = schemaVan(c, T.auto ? T : c, c.jaar + '/' + c.ev, E.naam);
   while (T.over.length > 1) {
-    if (T.kwal && T.over.length === 10) { etHoofd(c, T, rnd); continue; }
-    const n = T.over.length, ronde = rondeVan(T, n), door = [], weg = [];
+    if (T.kwal && T.over.length === 10) { (T.s === 'gs' ? gsGroepen : etHoofd)(c, T, rnd); continue; }
+    const n = T.over.length, I = rondeInfo(T, n), ronde = I.ronde, door = [], weg = [];
     const paren = []; for (let i = 0; i < n; i += 2) paren.push([T.over[i], T.over[i + 1]]);
-    const R = rondeIn(sch, T.kwal ? 'Kwalificatie' : 'Hoofdtoernooi', T.kwal ? 10 : 1, ronde, n, paren, (a, b) => speelSim(T.vorm[a], T.vorm[b], boVan(T.s, T.auto ? 'echt' : c.lengte, n), rnd));
+    const R = rondeIn(sch, I.deel, I.eind, ronde, n, paren, (a, b) => speelMaj(T.vorm[a], T.vorm[b], formaat(T.s, T.auto ? 'echt' : c.lengte, I.len, T.kwal), rnd));
     const k = T.over.indexOf(JIJ); let w = null;
     if (k >= 0 && T.over[k ^ 1]) {
       w = c.wed.find(x => x.jaar === c.jaar && x.fase === 'tour' && x.ev === c.ev && x.ronde === ronde);
       if (!w) {
         const tid = T.over[k ^ 1], tg = sp(c, tid);
-        c.wed.push({ id: nieuwId(rnd), jaar: c.jaar, toernooi: E.naam, fase: 'tour', ev: c.ev, ronde, tid, tn: tg.n, tl: tg.l, gem: Math.round(tussen(gemVan(c, tg.r) * (1 + 0.03 * normaal(rnd)), 12, 115) * 10) / 10, bo: boVan(T.s, c.lengte, n), st: 'open' });
+        c.wed.push({ id: nieuwId(rnd), jaar: c.jaar, toernooi: E.naam, fase: 'tour', ev: c.ev, ronde, tid, tn: tg.n, tl: tg.l, gem: Math.round(tussen(gemVan(c, tg.r) * (1 + 0.03 * normaal(rnd)), 12, 115) * 10) / 10, ...formaat(T.s, c.lengte, I.len, T.kwal), st: 'open' });
         return;
       }
       if (w.st === 'open') return;
@@ -504,11 +593,12 @@ function toernooiLoop(c, rnd) {
       const s = R.p[i / 2].slice(2);
       if (s[0] > s[1]) { door.push(a); weg.push(b); } else { door.push(b); weg.push(a); }
     }
+    if (T.groep) { naGroepRonde(c, T, R.p); continue; }
     // Wie geplaatst is op de European Tour en zijn eerste wedstrijd verliest, krijgt wel geld maar geen plek op de ranglijsten
     const zonder = T.s === 'et' && !T.kwal && n === 32 ? weg.filter(id => T.top.includes(id)) : [];
-    if (n <= 64 && !T.kwal) T.uit.unshift(weg.filter(id => !zonder.includes(id)));
-    if (weg.includes(JIJ)) T.jij = Object.assign({ ronde, geld: n <= 64 && !T.kwal ? geldVan(c, T.s, Math.log2(n)) : 0 }, zonder.includes(JIJ) ? { los: 1 } : {});
-    T.over = door;
+    if (I.k !== null) T.uit.unshift(weg.filter(id => !zonder.includes(id)));
+    if (weg.includes(JIJ)) T.jij = Object.assign({ ronde, geld: I.k !== null ? geldVan(c, T.s, I.k) : 0 }, zonder.includes(JIJ) ? { los: 1 } : {});
+    T.over = naRonde(c, T, door, rnd); if (isMajor(T.s)) vormVan(c, T, rnd);
   }
   T.uit.unshift(T.over);
   if (T.over[0] === JIJ) T.jij = { ronde: 'Winnaar', geld: geldVan(c, T.s, 0) };
@@ -584,9 +674,15 @@ function schemaBij(c, rnd = Math.random) { if (c.schema || !openWed(c)) return f
 // ---------- uitslagen ----------
 const STATS = { darts: 1e5, sum: 1e6, t180: 200, t140: 500, t100: 1000, hi: 180, hco: 170, dAtt: 1e4, dHit: 100, best: 1000, wDarts: 1e5, wLegs: 100, f9s: 1e5, f9d: 1e4 };
 function stSchoon(s) { if (!s || typeof s !== 'object') return null; const o = {}; for (const [k, max] of Object.entries(STATS)) o[k] = tussen(Math.round(+s[k]) || 0, 0, max); return o; }
-function legsOk(legs, bo) {
+function legsOk(legs, bo, w = {}) {
   const n = nodig(bo);
-  if (!Array.isArray(legs) || legs.length !== 2 || !legs.every(x => Number.isInteger(x) && x >= 0) || Math.max(...legs) !== n || Math.min(...legs) >= n) throw new Error('Dat kan niet bij best of ' + bo + ': de winnaar heeft ' + n + ' legs, de verliezer minder');
+  if (w.tm) {
+    const h = Array.isArray(legs) ? Math.max(...legs) : 0, l = Array.isArray(legs) ? Math.min(...legs) : 0;
+    if (!Array.isArray(legs) || legs.length !== 2 || !legs.every(x => Number.isInteger(x) && x >= 0) || !(h === n ? h - l >= 2 : h > n && h < n + 3 ? h - l === 2 : h === n + 3 && (h - l === 1 || h - l === 2)))
+      throw new Error('Dat kan niet: je wint met ' + n + ' legs en twee verschil. Lukt dat niet, dan beslist bij ' + (n + 2) + ' – ' + (n + 2) + ' één leg.');
+    return;
+  }
+  if (!Array.isArray(legs) || legs.length !== 2 || !legs.every(x => Number.isInteger(x) && x >= 0) || Math.max(...legs) !== n || Math.min(...legs) >= n) throw new Error('Dat kan niet bij best of ' + bo + ': de winnaar heeft ' + n + (w.sets ? ' sets' : ' legs') + ', de verliezer minder');
 }
 const speelDoor = (c, rnd) => c.fase === 'tour' ? toernooiLoop(c, rnd) : loop(c, rnd);
 // Verwerkt een uitslag. Dezelfde uitslag twee keer = één keer tellen. Een andere uitslag voor dezelfde wedstrijd = verbeteren.
@@ -601,7 +697,7 @@ function niveauZetten(c, gem) {
 function uitslag(c, id, u, rnd = Math.random) {
   let w = c.wed.find(x => x.id === id);
   if (!w) throw new Error('Deze wedstrijd hoort niet (meer) bij je carrière');
-  legsOk(u.legs, w.bo);
+  legsOk(u.legs, w.bo, w);
   const vul = x => Object.assign(x, { st: 'klaar', legs: u.legs.slice(), bron: ['app', 'hand', 'koppel'].includes(u.bron) ? u.bron : 'hand', at: Date.now(), s: [stSchoon(u.s && u.s[0]), stSchoon(u.s && u.s[1])] }, u.wk ? { wk: u.wk } : {});
   if (w.st === 'klaar') {
     const gelijk = w.legs[0] === u.legs[0] && w.legs[1] === u.legs[1];
@@ -622,8 +718,20 @@ function uitslag(c, id, u, rnd = Math.random) {
 }
 
 // ---------- wat de app te zien krijgt ----------
+function majorRonden(c, s) {
+  const bo = n => boVan(s, c.lengte, n), rij = (r, len, k) => ({ r, bo: bo(len), geld: k === null ? 0 : geldVan(c, s, k) });
+  const voor = (VOOR[s] || []).map(([r, k], i) => rij(r, s === 'uk' && i === 3 ? 64 : 'v', k)), groep = s === 'gs' ? [rij('Groepsfase, 3e', 'g', 6), rij('Groepsfase, 2e', 'g', 5)] : [];
+  return voor.concat(groep, (s === 'gs' ? [16, 8, 4, 2] : [32, 16, 8, 4, 2]).map(n => rij(s === 'uk' ? ukRonde(n) : tourRonde(n), n, Math.log2(n))));
+}
+// De groep waarin jij speelt (Grand Slam)
+function mijnGroep(c) {
+  const T = c.nu, g = T && T.groep && T.groep.find(q => q.includes(JIJ)); if (!g) return null;
+  return groepStand(T, g).map(id => ({ n: naamVan(c, id), l: id === JIJ ? c.speler.land : sp(c, id).l, p: T.gst[id][0], s: T.gst[id][1], jij: id === JIJ ? 1 : 0 }));
+}
 function tourInfo(c, E) {
-  const nu = E.soort, R = (nu === 'pcf' || nu === 'et' ? [] : [128]).concat(64, 32, 16, 8, 4, 2);
+  const nu = E.soort, S = TOUR.SOORT[nu];
+  if (S.maj) return Object.assign({ maj: 1, geld: geldVan(c, nu, 0), ronden: majorRonden(c, nu), mag: kan(c, E), via: c.kaart ? majorVia(c, nu) : null }, S.sets ? { sets: S.sets } : {}, S.tm ? { tm: 1 } : {}, E);
+  const R = (nu === 'pcf' || nu === 'et' ? [] : [128]).concat(64, 32, 16, 8, 4, 2);
   return Object.assign({ geld: geldVan(c, nu, 0), bo: boVan(nu, c.lengte, R[0]), ronden: R.map(n => ({ r: rondeVan({ s: nu }, n), bo: boVan(nu, c.lengte, n), geld: n > 64 ? 0 : geldVan(c, nu, Math.log2(n)) })), mag: kan(c, E) }, nu === 'et' && c.kaart ? { via: etVia(c) } : {}, E);
 }
 // Het hoeveelste toernooi is dit voor jou? Alleen de tours waar jij aan mee kunt doen tellen
@@ -642,7 +750,7 @@ function view(c) {
     jaar: c.jaar, speler: c.speler, land: LANDEN[c.speler.land], niveau: c.niveau, lengte: c.lengte, kaart: c.kaart, hist: c.hist,
     school: { naam: SCHOOL[c.school].naam, plaats: SCHOOL[c.school].plaats, viaLijst: SCHOOL[c.school].viaLijst },
     seizoen: c.seizoen, prijs: c.prijs, nieuws: c.nieuws && c.nieuws.jaar === c.jaar ? c.nieuws : null, jijVrij: !!c.jijVrij,
-    tour: pro ? Object.assign({ nr: c.ev, volgende: E && Object.assign(tourInfo(c, E), { i: ei, in: (c.in || []).includes(ei) }), datum: c.vd || null, vandaag: !!E && !!c.vd && E.van <= c.vd, in: c.in || [], bezig: !!c.nu, laatst: c.laatst, balans: c.fase === 'einde' ? c.balans : null, jong: jeugd(c.speler.leeftijd) }, telMee(c, K, ei < 0 ? K.length : ei),
+    tour: pro ? Object.assign({ nr: c.ev, volgende: E && Object.assign(tourInfo(c, E), { i: ei, in: (c.in || []).includes(ei) }), datum: c.vd || null, vandaag: !!E && !!c.vd && E.van <= c.vd, in: c.in || [], bezig: !!c.nu, groep: mijnGroep(c), laatst: c.laatst, balans: c.fase === 'einde' ? c.balans : null, jong: jeugd(c.speler.leeftijd) }, telMee(c, K, ei < 0 ? K.length : ei),
       ...Object.keys(LIJST).map(k => ({ [k]: plek(k === 'oom' ? O : ranglijst(c, k)) }))) : null,
     fase: c.fase, faseNaam: F ? F.naam : pro ? (c.kaart ? 'Pro Tour' : 'Challenge Tour') : 'Afgelopen', dag: c.dag, dagen: F ? F.dagen : 0,
     open: openWed(c), hierna: hierna(c), over: vandaag.length > 0 || c.over.includes(JIJ),
@@ -658,13 +766,13 @@ function view(c) {
 function wereld(c) {
   const N = id => ({ n: naamVan(c, id), l: id === JIJ ? c.speler.land : sp(c, id).l, jij: id === JIJ ? 1 : 0 }), begonnen = !!c.seizoen, mag = {};
   for (const E of [{ soort: 'pc' }, { soort: 'et' }, { soort: 'ct' }, { soort: 'dt' }]) mag[E.soort] = kan(c, E);
-  mag.pcf = !!c.kaart;
+  mag.pcf = !!c.kaart; const mee = {}; for (const s of MAJORS) { mag[s] = !!c.kaart; mee[s] = kan(c, { soort: s }); }
   const F = ['first', 'final'].flatMap(f => Array.from({ length: FASE[f].dagen }, (_, i) => ({ soort: 'qs', naam: FASE[f].naam + ' dag ' + (i + 1), plaats: SCHOOL[c.school].plaats, van: qsDag(c, f, i + 1), tot: qsDag(c, f, i + 1), klaar: c.dagen.some(d => d.fase === f && d.dag === i + 1), nu: c.fase === f && c.dag === i + 1 ? 1 : 0 })));
   const titels = {}; for (const e of c.evs) titels[e.p[0][0]] = (titels[e.p[0][0]] || 0) + 1;
   const oom = ranglijst(c, 'oom');
   return {
     lijsten: Object.keys(LIJST).map(k => ({ k, naam: LIJST[k].naam, L: ranglijst(c, k).map(x => Object.assign(N(x.id), { g: x.geld })) })),
-    qs: F, vandaag: FASE[c.fase] ? qsDag(c, c.fase, c.dag || 1) : c.vd && c.fase !== 'klaar' ? c.vd : qsDag(c, 'final', FASE.final.dagen), mag,
+    qs: F, vandaag: FASE[c.fase] ? qsDag(c, c.fase, c.dag || 1) : c.vd && c.fase !== 'klaar' ? c.vd : qsDag(c, 'final', FASE.final.dagen), mag, mee,
     gestopt: c.gestopt || [], schema: schemaUit(c),
     spelers: oom.map((x, i) => Object.assign(N(x.id), { nr: i + 1, g: x.geld, t: titels[x.id] || 0, tot: (kaartVan(c, x.id) || {}).tot, gem: x.id === JIJ ? null : Math.round(gemVan(c, c.tour[x.id].r) * 10) / 10, e: x.id === JIJ || c.tour[x.id].e ? 1 : 0, lt: x.id === JIJ ? c.speler.leeftijd : c.tour[x.id].gs || !c.tour[x.id].gb ? null : c.jaar - c.tour[x.id].gb })),
     kalender: begonnen ? kalender(c).map((E, i) => {
@@ -674,4 +782,4 @@ function wereld(c) {
   };
 }
 
-module.exports = { metenMag, niveauZetten, kalenderAan, tijd, inschrijven, dagIn, schemaBij, kan, etVeld, startSeizoen, volgendToernooi, ranglijst, kalender, wereld, migreer, naamVan, geldVan, nieuw, verder, uitslag, volgendJaar, view, openWed, gemVan, nodig, legsOk, schoolVan, LANDEN, JIJ };
+module.exports = { majorVia, uitslagKlaar, metenMag, niveauZetten, kalenderAan, tijd, inschrijven, dagIn, schemaBij, kan, etVeld, startSeizoen, volgendToernooi, ranglijst, kalender, wereld, migreer, naamVan, geldVan, nieuw, verder, uitslag, volgendJaar, view, openWed, gemVan, nodig, legsOk, schoolVan, LANDEN, JIJ };

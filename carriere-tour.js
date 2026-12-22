@@ -43,7 +43,16 @@ const SOORT = {
   // De lengte van de eerste rondes op de Challenge en Development Tour is niet gevonden; vanaf de kwartfinale is het best of 9
   ct: { naam: 'Challenge Tour', geld: [3000, 2000, 1000, 750, 350, 250, 100], bo: { echt: { x: 9 }, kort: { x: 5 } } },
   dt: { naam: 'Development Tour', geld: [3000, 2000, 1000, 750, 350, 250, 100], bo: { echt: { x: 9 }, kort: { x: 5 } } },
-  pcf: { naam: 'Players Championship Finals', geld: [130000, 70000, 40000, 27500, 15000, 7000, 4000], bo: { echt: { 2: 21, 4: 21, 8: 19, 16: 19, x: 11 }, kort: { 2: 13, 4: 13, 8: 11, 16: 11, x: 7 } } }
+  pcf: { naam: 'Players Championship Finals', geld: [130000, 70000, 40000, 27500, 15000, 7000, 4000], bo: { echt: { 2: 21, 4: 21, 8: 19, 16: 19, x: 11 }, kort: { 2: 13, 4: 13, 8: 11, 16: 11, x: 7 } } },
+  // De zes majors van stap 3b (prijzengeld en formaat van 2026; bron: Wikipedia). maj = met kwalificatie via de ranglijsten, d = begindatum,
+  // dagen = hoe lang na de eerste dag het eindigt. sets: 3 of 5 = best of zoveel legs per set (best of telt dan sets).
+  // tm = winnen met twee legs verschil; pas bij 3 legs extra beslist één leg. De verkorte lengtes zijn eigen keuze.
+  wm: { naam: 'World Masters', maj: 1, plaats: 'Milton Keynes', d: 129, dagen: 3, sets: 3, geld: [100000, 50000, 30000, 17500, 10000, 5000, 2500, 1000, 750], bo: { echt: { 2: 11, 4: 9, 8: 7, 16: 7, x: 5 }, kort: { 2: 7, x: 5, 32: 3, v: 3 } } },
+  uk: { naam: 'UK Open', maj: 1, plaats: 'Minehead', d: 306, dagen: 2, geld: [120000, 60000, 35000, 20000, 12500, 7500, 3000, 2000, 1250], bo: { echt: { 2: 21, 4: 21, v: 11, x: 19 }, kort: { 2: 13, 4: 13, v: 7, x: 11 } } },
+  wmp: { naam: 'World Matchplay', maj: 1, plaats: 'Blackpool', d: 718, dagen: 8, tm: 1, geld: [225000, 125000, 65000, 35000, 22500, 12500], bo: { echt: { 2: 35, 4: 33, 8: 31, 16: 21, x: 19 }, kort: { 2: 17, 4: 15, 8: 13, x: 11 } } },
+  wgp: { naam: 'World Grand Prix', maj: 1, plaats: 'Leicester', d: 928, dagen: 6, sets: 5, geld: [150000, 80000, 50000, 35000, 20000, 7500], bo: { echt: { 2: 11, 4: 9, 8: 5, 16: 5, x: 3 }, kort: { 2: 5, x: 3 } } },
+  ek: { naam: 'European Championship', maj: 1, plaats: 'Dortmund', d: 1022, dagen: 3, geld: [150000, 80000, 50000, 35000, 20000, 7500], bo: { echt: { 2: 21, 4: 21, 32: 11, x: 19 }, kort: { 2: 13, 4: 13, 32: 7, x: 11 } } },
+  gs: { naam: 'Grand Slam', maj: 1, plaats: 'Wolverhampton', d: 1114, dagen: 8, geld: [200000, 100000, 60000, 35000, 20000, 12500, 5000], bo: { echt: { 2: 31, 4: 31, 8: 31, 16: 19, g: 9, x: 11 }, kort: { 2: 15, 4: 13, 8: 13, 16: 11, g: 5, x: 7 } } }
 };
 
 // Geboortejaren (bron: Wikidata, december 2026). Wie hier ontbreekt, krijgt in het spel een geschatte leeftijd die niet getoond wordt.

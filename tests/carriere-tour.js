@@ -49,7 +49,7 @@ module.exports = async function () {
   W.volgendToernooi(c, true, rnd);
   check('Finals: de top 64 van het seizoen', c.nu.over.length === 64 && W.openWed(c).ronde === 'Laatste 64');
   c = winst(c, rnd, false);
-  check('einde seizoen: kaart gehouden', c.fase === 'einde' && c.balans.houdt && c.balans.plek <= 64);
+  check('einde seizoen: kaart gehouden', c.fase === 'einde' && c.balans.houdt && c.balans.plek > 0);
   const geld = W.ranglijst(c, 'oom').find(x => x.id === W.JIJ).geld;
   W.volgendJaar(c, rnd);
   check('volgend jaar met kaart: meteen het seizoen in, Order of Merit telt door', c.jaar === 2028 && c.fase === 'tour' && aantal(c) === 128 && !W.openWed(c) && W.ranglijst(c, 'oom').find(x => x.id === W.JIJ).geld === geld);

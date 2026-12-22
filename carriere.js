@@ -66,7 +66,7 @@ module.exports = function maakCarriere(deps) {
 
   // Gewone 1 tegen 1-wedstrijden van dit profiel die qua formaat bij de open carrièrewedstrijd passen
   function koppelbaar(id, c) {
-    const w = W.openWed(c); if (!w) return [];
+    const w = W.openWed(c); if (!w || w.sets || w.tm) return []; // sets en twee legs verschil bestaan niet in een gewone wedstrijd
     const al = new Set(savesVan(id).flatMap(r => r.c ? r.c.wed.map(x => x.wk) : []).filter(Boolean)), out = [];
     for (const [k, x] of Object.entries(wedstrijden())) {
       if (al.has(k) || (x.soort || '1v1') !== '1v1' || x.game !== 501 || !Array.isArray(x.legs) || !x.players || x.players.length !== 2 || Date.now() - x.at > 14 * 864e5) continue;
@@ -96,7 +96,7 @@ module.exports = function maakCarriere(deps) {
     }
     if (!rec.c) throw new Error('Deze sessie hoort niet bij een carrière');
     const w = rec.c.wed.find(x => x.id === b.mid);
-    if (w && b.bo !== w.bo) throw new Error('Het formaat klopt niet: dit is best of ' + w.bo);
+    if (w && (b.bo !== w.bo || (b.sets || 0) !== (w.sets || 0) || (b.tm || 0) !== (w.tm || 0))) throw new Error('Het formaat klopt niet: dit is best of ' + w.bo);
     return verwerk(rec, b.mid, { legs: b.legs, s: b.s, bron: 'app' });
   }
 
@@ -138,7 +138,7 @@ module.exports = function maakCarriere(deps) {
     if (wat === 'speel') {
       const w = W.openWed(rec.c); if (!w) throw new Error('Er staat nu geen wedstrijd klaar');
       send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'tour' ? '' : (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ') + w.ronde },
-        { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, solo: 0, mode: '1v1' })); return;
+        { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, ...(w.sets ? { sets: w.sets } : {}), ...(w.tm ? { tm: 1 } : {}), solo: 0, mode: '1v1' })); return;
     }
     if (wat === 'verder') { W.verder(rec.c); bewaar(); }
     else if (wat === 'opnieuw') {
