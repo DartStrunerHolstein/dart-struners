@@ -4,6 +4,9 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ## December 2026
 
+### Startpagina
+- **Spelen staat centraal** als grote spelknop (wens van Patrick, met een spelmenu als voorbeeld); Live kijken, Statistieken en Monitor klein eronder. In de eigen roze stijl gehouden.
+
 ### Count-up (spelvorm)
 - Gekozen door Patrick: om de beurt 3 pijlen, **8 beurten**, hoogste totaal wint; bij gelijk bovenaan **bullen** (alleen de spelers die gelijk staan). Alleen in vriendensessies. Geen ranglijst of statistieken (kan later).
 - 1 tot 8 spelers, net als bij Killer (maximaal 8).

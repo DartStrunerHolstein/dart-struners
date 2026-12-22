@@ -41,7 +41,7 @@ Er hoeven geen extra programma's geïnstalleerd te worden, alleen Node.js.
 Onderaan de app staan de links met een **Kopieer**-knop, zodat je ze makkelijk kunt delen.
 
 ### Startpagina
-De hoofdlink (`dartstruners.alwaysdata.net`) opent de startpagina met drie knoppen: **Live kijken**, **Spelen** en **Monitor**. Onder Spelen vind je het checkout-spel, een nieuwe sessie met vrienden en het openen van de sessie van een vriend. Beheren doe je via **Beheer (met code)** onderaan, of direct via `…/beheer`.
+De hoofdlink (`dartstruners.alwaysdata.net`) opent de startpagina met een grote knop **Spelen**, daaronder **Live kijken**, **Statistieken** en **Monitor**, en rechts wie er **Online** is. Onder Spelen vind je het checkout-spel, een nieuwe sessie met vrienden en het openen van de sessie van een vriend. Beheren doe je via **Beheer (met code)** onderaan, of direct via `…/beheer`.
 
 ### Beheer en live wedstrijden
 In **Beheer** staat alleen nog de **competitie**, plus het checkout-leaderboard, de chat, de links en **Website bijwerken**. Toernooi, 1 tegen 1, solo en het checkout-spel speel je via **Spelen**.
