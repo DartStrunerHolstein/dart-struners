@@ -52,7 +52,9 @@ function fxHtml(){
   const d=tvFx,w=esc(d.who);
   const big=d.k==='180'?'180':d.k==='ton'?esc(String(d.v)):d.k==='bust'?'BUST':d.k==='bull'?'BULL':d.k==='kil'?'KILLER':d.k==='kuit'?'ERUIT':d.k==='cuw'?'WINNAAR':'GAME SHOT';
   const sub=d.k==='co'?w:d.k==='bull'?w+' begint':d.k==='leg'?'Leg voor '+w:d.k==='match'?w+' wint de wedstrijd!':d.k==='kil'?w+' is killer':d.k==='kuit'?w+' ligt eruit':d.k==='cuw'?w+' wint Count-up':w;
-  return`<div class="tvfx k-${d.k}"><div>${big}</div><small>${sub}</small></div>`;
+  // Wordt het scherm intussen opnieuw getekend (pijl, camera), dan loopt het invliegen door in plaats van opnieuw te beginnen (flikkeren)
+  if(!d.t0)d.t0=Date.now();
+  return`<div class="tvfx k-${d.k}" style="animation-delay:${d.t0-Date.now()}ms"><div>${big}</div><small>${sub}</small></div>`;
 }
 function kRow(id,small,h,u,o,isNow){
   const done=o&&o.win!==null,hw=done&&o.win===o.a;

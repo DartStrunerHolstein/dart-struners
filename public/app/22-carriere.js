@@ -36,6 +36,8 @@ function carrUndo(){if(!CARRW())return false;if(!carrMijn()){carrBlok();return t
   return false}
 function carrTik(){
   if(!CARRW()||!admin||tv||!carrMijn()||sheet)return;const L=live(openId),now=Date.now();if(L.o.win!==null)return;
+  // Staat er een groot beeld (180, bust, game shot)? Dan wacht de computer tot het weg is
+  if(monLocal&&tvFx){carrT=Math.max(carrT,now+700);return}
   const beurt=L.bull?!!(L.t.bd&&L.t.bd[0]&&!L.t.bd[1]):L.cur===1;
   const k=beurt?(L.bull?'bull':L.leg+':'+L.lt.length+':'+darts.length):'';
   if(k!==carrSleutel){carrSleutel=k;carrT=now+(L.bull||!darts.length?1500:850)}
