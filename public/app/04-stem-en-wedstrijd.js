@@ -95,6 +95,7 @@ document.addEventListener('change',e=>{const i=e.target;
 const sideName2=(id,L,s)=>{const k=openId;openId=id;try{return sideName(L,s)}finally{openId=k}};
 const sideName=(L,s)=>openId==='X'?S.single.names[s]:(isC(openId)?S.comp.players:S.seeds)[s?L.o.b:L.o.a];
 function submit(v,ds){
+  if(carrBlok())return;
   const L=live(openId);if(L.o.win!==null)return;
   if(!(v>=0&&v<=180)){msg='Maximaal 180 per beurt';buf='';renderOv();return}
   const rem=L.rem[L.cur],bust=v>rem||(S.dout&&rem-v===1)||(ds&&v===rem&&S.dout&&!ds[ds.length-1].dbl),out=!bust&&v===rem;
@@ -111,6 +112,7 @@ function submit(v,ds){
     const L2=live(openId),nx=L2.cur,r2=L2.rem[nx];if(!clip&&r2<=170&&checkout(r2))say(T.req(thrName(L2,nx),r2),false,[['yr_'+r2],['you_require',String(r2)]])}
 }
 function dart(n){
+  if(carrBlok())return;
   sender=true;
   const L=live(openId);if(L.o.win!==null)return;
   if(n===25&&mod===3){msg='Triple bull bestaat niet';renderOv();return}
@@ -126,6 +128,7 @@ function evalTurn(L,force){
   renderOv();
 }
 function undo(){
+  if(carrUndo()){renderOv();return}
   if(darts.length){darts.pop();edit=null;msg='';renderOv();return}
   const L=live(openId),x=L.t.list.pop();if(!x)return;
   if(x.out){L.r[x.side?'sb':'sa']=Math.max(0,L.r[x.side?'sb':'sa']-1);S.results[openId]=L.r}
@@ -139,6 +142,7 @@ function monOpen(){monLocal=true;tvOn=true;tvGot=true;try{if(innerWidth>900&&!do
 function monClose(){monLocal=false;tvFx=null;document.body.classList.remove('tvm');const el=document.getElementById('tv');if(el){el.hidden=true;el.innerHTML=''}renderOv()}
 function renderOv(){
   if(tv){renderTV();return}
+  carrKlaar();
   if(monLocal){push();if(openId||(S.kind==='spel'||SPELP)&&SP().on||SP().done||S.kind==='killer'&&(KL().on||KL().done)||S.kind==='countup'&&(CU().on||CU().done))renderTV();else monClose();return}
   push();
   const ov=document.getElementById('ov');
@@ -159,9 +163,9 @@ function renderOv(){
   const remC=L.rem[L.cur];
   const chips=[...(remC<=170&&checkout(remC)?[['Uit '+remC,remC]]:[]),...[26,41,45,60,81,85,100,140,180].map(v=>[v,v])];
   ov.innerHTML=`<div class="ovb">
-   <div class="ovh"><span>${SOLO(openId)?'Solo · '+o.need+(o.need>1?' legs':' leg'):openId==='X'?XML[XM()]:isC(openId)?'Competitie · ronde '+cMatches()[+openId.slice(1)].rd:openId==='F'?'Finale':openId}${SOLO(openId)?'':' · Best of '+bo+' legs'} · ${S.game} · ${S.dout?'dubbel uit':'enkel uit'}</span><span class="ovr"><button class="snd${S.sound?' on':''}" data-a="sound" aria-label="Geluid ${S.sound?'uit':'aan'}zetten" aria-pressed="${S.sound?'true':'false'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.sound?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button><button class="snd" data-a="monlocal" title="Groot scherm met dartbord">Monitor</button>${camBtn()}<button class="snd" data-a="sheet" aria-label="Geluiden instellen">Stem</button><button class="x" data-a="close" aria-label="Sluiten">×</button></span></div>${camInfo()}${ikHtml()}
+   <div class="ovh"><span>${SOLO(openId)?'Solo · '+o.need+(o.need>1?' legs':' leg'):openId==='X'?(S.carr?esc(S.carr.titel||'Carrière'):XML[XM()]):isC(openId)?'Competitie · ronde '+cMatches()[+openId.slice(1)].rd:openId==='F'?'Finale':openId}${SOLO(openId)?'':' · Best of '+bo+' legs'} · ${S.game} · ${S.dout?'dubbel uit':'enkel uit'}</span><span class="ovr"><button class="snd${S.sound?' on':''}" data-a="sound" aria-label="Geluid ${S.sound?'uit':'aan'}zetten" aria-pressed="${S.sound?'true':'false'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.sound?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button><button class="snd" data-a="monlocal" title="Groot scherm met dartbord">Monitor</button>${camBtn()}<button class="snd" data-a="sheet" aria-label="Geluiden instellen">Stem</button><button class="x" data-a="close" aria-label="Sluiten">×</button></span></div>${camInfo()}${ikHtml()}
    ${sheet?sheetHtml():''}${sheet?'':`<div class="pl${SOLO(openId)?' solo':''}${L.n===3?' n3':''}">${SOLO(openId)?panel(0):ps.map((_,i)=>panel(i)).join('')}</div>
-   ${done?`<div class="wonb">${SOLO(openId)?`<small>Solo klaar</small><div class="cn">${o.need} ${o.need>1?'legs':'leg'}</div><p>${L.t.list.reduce((q,x)=>q+(x.d&&x.d.length?x.d.length:3),0)} pijlen · gemiddelde ${L.st[0].avg}</p>`:`<small>Wedstrijd gewonnen</small><div class="cn">${pn(o.win)}</div><p>${legsTxt(L)} in legs</p>${matchSum(openId)}`}<div class="row">${openId==='X'?'<button class="btn pri" data-a="rematch">'+(SOLO(openId)?'Nog een keer':'Nog een wedstrijd')+'</button><button class="btn" data-a="close">Sluiten</button>':'<button class="btn pri" data-a="close">Terug naar '+(isC(openId)?'competitie':'bracket')+'</button>'}<button class="btn" data-a="undo">Laatste beurt terug</button></div></div>`:L.bull?`
+   ${done?`<div class="wonb">${SOLO(openId)?`<small>Solo klaar</small><div class="cn">${o.need} ${o.need>1?'legs':'leg'}</div><p>${L.t.list.reduce((q,x)=>q+(x.d&&x.d.length?x.d.length:3),0)} pijlen · gemiddelde ${L.st[0].avg}</p>`:`<small>Wedstrijd gewonnen</small><div class="cn">${pn(o.win)}</div><p>${legsTxt(L)} in legs</p>${matchSum(openId)}`}<div class="row">${S.carr?carrKnop():openId==='X'?'<button class="btn pri" data-a="rematch">'+(SOLO(openId)?'Nog een keer':'Nog een wedstrijd')+'</button><button class="btn" data-a="close">Sluiten</button>':'<button class="btn pri" data-a="close">Terug naar '+(isC(openId)?'competitie':'bracket')+'</button>'}<button class="btn" data-a="undo">Laatste beurt terug</button></div></div>`:L.bull?`
    <div class="bullb"><h3>Bullen</h3><p>${L.n===3?'Alle drie gooien':KOP(openId)?'Uit elk koppel gooit één speler':'Beide spelers gooien'} één pijl op de bull. Wie het dichtst bij zit, begint de eerste leg. Daarna wisselt het per leg.</p>
    ${bullCamHtml(L,false)}${camOn||(L.t&&L.t.bd)?'<p class="bdor">Of kies zelf wie begint:</p>':''}
    <div class="bullk">${ps.map((p,i)=>`<button class="btn ${camOn?'':'pri'}" data-bull="${i}">${pn(p)}</button>`).join('')}</div>

@@ -16,7 +16,7 @@ function vTourStats(){const A=tourStats(),pl=tourPlaces(),by=(f,v,asc)=>A.filter
 const newMid=()=>Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'x').padEnd(8,'x');
 // Afgelopen 1 tegen 1-wedstrijd (geen solo) bewaren voor de statistieken
 let mSent='',mT=0;
-function matchArchive(){if(!SID||!admin||tv||S.kind!=='single'||S.single.solo)return;const o=getO('X');if(!o||o.win===null)return;
+function matchArchive(){if(!SID||!admin||tv||S.kind!=='single'||S.single.solo||S.carr)return;const o=getO('X');if(!o||o.win===null)return;
   if(!S.single.mid){S.single.mid=newMid();save()}
   const m=XM(),t=S.turns.X,ok=t&&t.a===0&&t.b===1,KEYS=['n','darts','sum','f9s','f9d','t180','t140','t100','hi','hco','dAtt','dHit','best','wDarts','wLegs','lW','lL'];
   const legs=m==='3'?o.s:[o.sa,o.sb],tot=legs.reduce((a,b)=>a+b,0);
@@ -147,7 +147,7 @@ function setWatch(x){
   kijkTab='live';renderTV();try{document.getElementById('tv').scrollTop=0}catch(e){}}
 function liveSum(){
   if(openId){const L=live(openId),o=L.o;if(!o)return null;
-    const t=openId==='X'?XML[XM()]:isC(openId)?'Competitie':'Toernooi';
+    const t=openId==='X'?(S.carr?'Carrière':XML[XM()]):isC(openId)?'Competitie':'Toernooi';
     if(L.n===3)return{t,a:S.single.names.slice(0,3).join(' · '),b:'',sc:legsTxt(L).replace(/ /g,'')};
     return{t,a:String(sideName(L,0)||''),b:SOLO(openId)?'':String(sideName(L,1)||''),sc:SOLO(openId)?String(L.rem[0])+' over':L.r.sa+'–'+L.r.sb}}
   if(S.kind==='spel'&&S.spel&&S.spel.on){const p=SP();return{t:'Checkout-spel',a:spN(0),b:p.n===2?spN(1):'',sc:p.hits[0]+(p.n===2?'–'+p.hits[1]:'')+' pnt'}}

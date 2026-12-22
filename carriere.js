@@ -1,0 +1,131 @@
+// De Dart Struners – Carrière: opslag en verzoeken (/api/carriere...). De spelregels staan in carriere-wereld.js.
+// Eén carrière per spelersprofiel, bewaard in DATA_DIR/carriere.json, los van competitie en sessies.
+// Een carrièrewedstrijd wordt door de server klaargezet in een eigen sessie, met een kenmerk (mid) erbij. Alleen een uitslag
+// met precies dat kenmerk en het juiste formaat telt; een oefenwedstrijd kan dus nooit per ongeluk meetellen.
+'use strict';
+const fs = require('fs');
+const crypto = require('crypto');
+const W = require('./carriere-wereld');
+
+module.exports = function maakCarriere(deps) {
+  const { bestand, splOk, splNaam, sessieZetten, wedstrijden, send, readBody } = deps;
+  let data = { list: {} }; // profiel-id -> { c: carrière, meting: {mid, gem, at}, sid, code }
+  try {
+    if (fs.existsSync(bestand)) { const d = JSON.parse(fs.readFileSync(bestand, 'utf8')); if (d && d.list && typeof d.list === 'object') data = d; }
+  } catch (e) {
+    console.error('Kon de carrières niet lezen:', e.message);
+    try { fs.copyFileSync(bestand, bestand + '.kapot'); } catch (_) {} // niet stilletjes overschrijven
+  }
+  let timer = null;
+  function bewaar() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const tmp = bestand + '.tmp';
+      fs.writeFile(tmp, JSON.stringify(data), err => {
+        if (err) return console.error('Carrières opslaan mislukt:', err.message);
+        fs.rename(tmp, bestand, e => e && console.error('Carrières opslaan mislukt:', e.message));
+      });
+    }, 300);
+  }
+
+  function wie(req) {
+    const id = String(req.headers['x-speler-id'] || ''), t = String(req.headers['x-speler-token'] || '');
+    return id && splOk(id, t) ? id : null;
+  }
+  const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN });
+
+  // De beginstand van een wedstrijd in de sessie. Loopt deze wedstrijd daar al, dan blijft hij staan en gaan we verder.
+  function klaarzetten(rec, carr, single) {
+    const s = sessieZetten({ sid: rec.sid, code: rec.code }, oud => {
+      if (oud && oud.carr && oud.carr.mid === carr.mid) { oud.carr.dev = carr.dev; return oud; }
+      const S = { players: [], started: false, seeds: [], results: {}, turns: {}, kind: 'single', game: 501, dout: 1, comp: { players: [], started: false }, single, carr };
+      for (const k of ['sound', 'voice', 'inmode', 'zichtbaar']) if (oud && oud[k] !== undefined) S[k] = oud[k];
+      return S;
+    });
+    if (!s) throw new Error('Er zijn nu te veel sessies. Probeer het later opnieuw.');
+    rec.sid = s.sid; rec.code = s.code; bewaar();
+    return { sid: s.sid, code: s.code };
+  }
+
+  // Gewone 1 tegen 1-wedstrijden van dit profiel die qua formaat bij de open carrièrewedstrijd passen
+  function koppelbaar(id, c) {
+    const w = W.openWed(c); if (!w) return [];
+    const al = new Set(c.wed.map(x => x.wk).filter(Boolean)), out = [];
+    for (const [k, x] of Object.entries(wedstrijden())) {
+      if (al.has(k) || (x.soort || '1v1') !== '1v1' || x.game !== 501 || !Array.isArray(x.legs) || !x.players || x.players.length !== 2 || Date.now() - x.at > 14 * 864e5) continue;
+      const ik = x.players.findIndex(p => p.pid === id); if (ik < 0) continue;
+      const legs = [x.legs[ik], x.legs[1 - ik]];
+      try { W.legsOk(legs, w.bo); } catch (e) { continue; }
+      out.push({ k, at: x.at, tegen: x.players[1 - ik].n, legs, s: [x.players[ik].s, x.players[1 - ik].s] });
+    }
+    return out.sort((a, b) => b.at - a.at).slice(0, 10);
+  }
+  function verwerk(rec, id, u) { const r = W.uitslag(rec.c, id, u); rec.c = r.c; bewaar(); return { ok: true, dubbel: !!r.dubbel, verbeterd: !!r.verbeterd }; }
+
+  // Uitslag uit de sessie van de carrière (de sessiecode is al gecontroleerd)
+  function uitSessie(sid, b) {
+    const rec = Object.values(data.list).find(r => r.sid === sid);
+    if (!rec || !b || typeof b.mid !== 'string') throw new Error('Deze sessie hoort niet bij een carrière');
+    if (b.game !== 501 || !b.dout) throw new Error('Een carrièrewedstrijd is 501 dubbel uit');
+    if (rec.meting && rec.meting.mid === b.mid) {
+      const s = b.s && b.s[0] || {}, darts = +s.darts, sum = +s.sum;
+      if (!Array.isArray(b.legs) || b.legs[0] !== 4 || sum !== 4 * 501 || !(darts >= 36 && darts < 5000)) throw new Error('Speel eerst 4 legs 501 uit');
+      rec.meting.gem = Math.round(Math.max(15, Math.min(110, sum / darts * 3)) * 10) / 10; bewaar();
+      return { ok: true, gem: rec.meting.gem };
+    }
+    if (!rec.c) throw new Error('Deze sessie hoort niet bij een carrière');
+    const w = rec.c.wed.find(x => x.id === b.mid);
+    if (w && b.bo !== w.bo) throw new Error('Het formaat klopt niet: dit is best of ' + w.bo);
+    return verwerk(rec, b.mid, { legs: b.legs, s: b.s, bron: 'app' });
+  }
+
+  async function route(req, res, p) {
+    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
+    const id = wie(req); if (!id) { send(res, 401, { error: 'Log eerst in met je spelersprofiel' }); return; }
+    const rec = data.list[id];
+    if (req.method === 'GET' && !m[1]) { send(res, 200, Object.assign(kijk(rec), { koppelbaar: rec && rec.c ? koppelbaar(id, rec.c) : [] })); return; }
+    if (req.method !== 'POST' || !m[1]) return false;
+    const b = await readBody(req), wat = m[1], dev = /^[a-z0-9]{10}$/.test(b.dev || '') ? b.dev : '';
+    if (wat === 'meting') {
+      if (rec && rec.c) throw new Error('Je niveau staat vast voor deze carrière');
+      const r = rec || (data.list[id] = {});
+      if (!r.meting || r.meting.gem) r.meting = { mid: 'm' + crypto.randomBytes(5).toString('hex'), at: Date.now() };
+      send(res, 200, klaarzetten(r, { soort: 'meting', mid: r.meting.mid, dev, titel: 'Niveau meten · 4 keer 501 uitgooien' }, { names: [splNaam(id), ''], bo: 4, solo: 1 })); return;
+    }
+    if (wat === 'nieuw') {
+      if (rec && rec.c) throw new Error('Je hebt al een carrière');
+      const niveau = b.hoe === 'meting' ? (rec && rec.meting && rec.meting.gem) : b.hoe === 'realistisch' ? 80 : b.niveau;
+      if (b.hoe === 'meting' && !niveau) throw new Error('Meet eerst je niveau: gooi 4 keer 501 uit');
+      const c = W.nieuw(Object.assign({}, b, { niveau, jaar: undefined }));
+      data.list[id] = Object.assign(rec || {}, { c, at: Date.now() }); bewaar();
+      send(res, 200, kijk(data.list[id])); return;
+    }
+    if (!rec || !rec.c) throw new Error('Begin eerst een carrière');
+    if (wat === 'speel') {
+      const w = W.openWed(rec.c); if (!w) throw new Error('Er staat nu geen wedstrijd klaar');
+      send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ' + w.ronde },
+        { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, solo: 0, mode: '1v1' })); return;
+    }
+    if (wat === 'verder') { W.verder(rec.c); bewaar(); }
+    else if (wat === 'opnieuw') { W.volgendJaar(rec.c); bewaar(); }
+    else if (wat === 'uitslag') {
+      // Met de hand: alleen de legs; de wedstrijdstatistieken blijven leeg.
+      verwerk(rec, String(b.id || ''), { legs: b.legs, bron: 'hand' });
+    } else if (wat === 'koppel') {
+      const w = W.openWed(rec.c), x = koppelbaar(id, rec.c).find(q => q.k === b.k);
+      if (!w || !x) throw new Error('Deze wedstrijd past niet bij je carrièrewedstrijd');
+      verwerk(rec, w.id, { legs: x.legs, s: x.s, bron: 'koppel', wk: x.k });
+    } else if (wat === 'stop') {
+      if (b.zeker !== true) throw new Error('Bevestig eerst dat je wilt stoppen');
+      delete rec.c; delete rec.meting; bewaar();
+    }
+    send(res, 200, Object.assign(kijk(rec), { koppelbaar: rec.c ? koppelbaar(id, rec.c) : [] }));
+  }
+
+  return {
+    route, uitSessie,
+    profielWeg: id => { if (data.list[id]) { delete data.list[id]; bewaar(); } },
+    // Bij samenvoegen verhuist de carrière mee; heeft het andere profiel er al een, dan blijft die staan
+    profielSamen: (van, naar) => { const r = data.list[van]; if (!r) return; if (!(data.list[naar] && data.list[naar].c)) data.list[naar] = r; delete data.list[van]; bewaar(); }
+  };
+};

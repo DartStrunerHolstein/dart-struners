@@ -42,7 +42,7 @@ function vSingle(){
   <div class="mode m4" style="max-width:560px;margin-bottom:6px">${[['solo','Solo'],['1v1','1 tegen 1'],['3',"Met z'n drieën"],['2v2','2 tegen 2']].map(([k,l])=>`<button data-smode="${k}" class="${m===k?'on':''}">${l}</button>`).join('')}</div>
   <p class="stat" style="margin:0 0 10px">${desc}</p>
   <form id="fs" style="max-width:560px;display:grid;gap:8px">${fields}${prChips(ids.join(','))}
-  <div class="set"><label>${so?'Aantal legs':'Wedstrijd'}<select id="sbo">${(so?[1,3,5,10]:[1,3,5,7]).map(v=>`<option value="${v}"${v==S.single.bo?' selected':''}>${so?v+(v>1?' legs':' leg'):'Best of '+v}</option>`).join('')}</select></label>${gameSel()}</div>
+  <div class="set"><label>${so?'Aantal legs':'Wedstrijd'}<select id="sbo">${(so?[1,3,5,10]:[1,3,5,7,9,11]).map(v=>`<option value="${v}"${v==S.single.bo?' selected':''}>${so?v+(v>1?' legs':' leg'):'Best of '+v}</option>`).join('')}</select></label>${gameSel()}</div>
   <div class="err" id="fserr"></div><div class="row"><button class="btn pri big">${so?'Start solo':'Start wedstrijd'}</button>${busy?`<button type="button" class="btn" data-a="resume">${o.win!==null?'Uitslag bekijken':'Verder spelen'} · ${res}</button>`:''}</div></form>`;
 }
 const gameSel=()=>`<label>Spel<select id="game">${[101,201,301,501,701].map(v=>`<option value="${v}"${v==S.game?' selected':''}>${v}</option>`).join('')}</select></label>

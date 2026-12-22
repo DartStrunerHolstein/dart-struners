@@ -57,6 +57,7 @@ function vSpelers(){
   // Beheer van de hoofdsite = alleen de competitie (+ checkout-leaderboard); al het andere via Spelen
   if(!SID){if(S.kind!=='comp'){S.kind='comp';save()}
     return`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/kijk">Live kijken</a></p>`+vComp()+`<div style="margin-top:8px">${spTopBlok(3)}${spTopBlok(6)}</div>`+vSplBeheer()+`<p class="stat" style="margin-top:20px">Zelf een potje 1 tegen 1, solo, toernooi of het checkout-spel? Dat gaat via <a href="/spelen">Spelen</a>.</p>`+linksHtml()}
+  if(S.carr)return vCarrSessie();
   if(SID&&S.kind==='comp')S.kind='single';
   const join=remOpen&&!openId&&getO(remOpen)?`<div class="conf" style="max-width:760px;margin:0 0 14px"><p style="margin:0 0 10px">Er loopt een wedstrijd op een ander apparaat: <b>${(()=>{try{const L=live(remOpen);return esc(String(sideName2(remOpen,L,0)))+' – '+esc(String(sideName2(remOpen,L,1)))}catch(e){return'wedstrijd'}})()}</b></p><div class="row"><button class="btn pri" data-a="join">Meedoen</button></div></div>`:'';
   const nav=`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a><a href="/kijk">Live kijken</a></p>`;

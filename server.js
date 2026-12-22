@@ -517,6 +517,26 @@ const online = require('./online')({
   send, readBody
 });
 
+// ---------- carrière: eigen darter tegen de dartwereld ----------
+const carriere = require('./carriere')({
+  bestand: path.join(DATA_DIR, 'carriere.json'),
+  splOk, splNaam: id => (spl.list[id] && spl.list[id].n) || '', send, readBody,
+  // Archief met gewone 1 tegen 1-wedstrijden (om er een met de hand te koppelen)
+  wedstrijden: () => wed.list,
+  // Zet een wedstrijd klaar in de eigen sessie van deze carrière; maakt die sessie als hij er niet (meer) is
+  sessieZetten: (oud, maak) => {
+    let id = oud && oud.sid, code = oud && oud.code;
+    if (!id || !sess[id] || !sessOk(sess[id], code)) {
+      sessClean(); if (Object.keys(sess).length >= SESS_MAX) return null;
+      ({ id, code } = maakSessie());
+    }
+    const x = sess[id];
+    x.S = maak(x.S); x.v++; x.live = null; x.by = null; x.u = Date.now();
+    persistSess(); sessBroadcast(id);
+    return { sid: id, code };
+  }
+});
+
 // ---------- routes ----------
 let bordCache = null;
 const server = http.createServer(async (req, res) => {
@@ -525,7 +545,7 @@ const server = http.createServer(async (req, res) => {
   const ip = ipOf(req);
 
   try {
-    if (req.method === 'GET' && (p === '/' || p === '/beheer' || p === '/spelen' || p === '/monitor' || p === '/kijk' || p === '/spel' || /^\/s\/[a-z0-9]{6}(\/monitor|\/kijk)?$/.test(p))) {
+    if (req.method === 'GET' && (p === '/' || p === '/beheer' || p === '/spelen' || p === '/monitor' || p === '/kijk' || p === '/spel' || p === '/carriere' || /^\/s\/[a-z0-9]{6}(\/monitor|\/kijk)?$/.test(p))) {
       return send(res, 200, page(), 'text/html; charset=utf-8');
     }
 
@@ -563,7 +583,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { id, code });
     }
 
-    const sm = /^\/api\/s\/([a-z0-9]{6})\/(state|wait|login|bord|toernooi|wedstrijd)$/.exec(p);
+    const sm = /^\/api\/s\/([a-z0-9]{6})\/(state|wait|login|bord|toernooi|wedstrijd|carriere)$/.exec(p);
     if (sm) {
       const id = sm[1], x = sess[id], what = sm[2];
       if (!x) return send(res, 404, { error: 'Deze sessie bestaat niet (meer)' });
@@ -598,6 +618,12 @@ const server = http.createServer(async (req, res) => {
         if (keys.length > 5000) keys.sort((a, z) => wed.list[a].at - wed.list[z].at).slice(0, keys.length - 5000).forEach(k => delete wed.list[k]);
         wed.v++; persistWed();
         return send(res, 200, { ok: true });
+      }
+      // Uitslag van een carrièrewedstrijd (zie carriere.js)
+      if (req.method === 'POST' && what === 'carriere') {
+        if (blocked(ip)) return send(res, 429, { error: 'Te vaak geprobeerd. Wacht 5 minuten.' });
+        if (!sessOk(x, req.headers['x-pin'])) { failed(ip); return send(res, 401, { error: 'Onjuiste sessiecode' }); }
+        return send(res, 200, carriere.uitSessie(id, await readBody(req)));
       }
       if (req.method === 'POST' && what === 'toernooi') {
         if (blocked(ip)) return send(res, 429, { error: 'Te vaak geprobeerd. Wacht 5 minuten.' });
@@ -926,6 +952,7 @@ const server = http.createServer(async (req, res) => {
           if (a && (!c || a.s > c.s)) T['p:' + b.naar] = Object.assign({}, a, { n: y.n });
           delete T['p:' + b.id];
         }
+        carriere.profielSamen(b.id, b.naar);
         delete spl.list[b.id]; topChanged();
         const sa = sst.list[b.id];
         if (sa) { const sb = sst.list[b.naar] || { g: 0, full: 0, sumFull: 0, best: 0, nums: {}, fin: {}, last: [] };
@@ -940,6 +967,7 @@ const server = http.createServer(async (req, res) => {
           const a = T['p:' + b.id];
           if (a) { T[splKey(x.n)] = { n: x.n, s: a.s, d: a.d }; delete T['p:' + b.id]; topChanged(); }
         }
+        carriere.profielWeg(b.id);
         delete spl.list[b.id]; if (sst.list[b.id]) { delete sst.list[b.id]; sst.v++; persistSst(); }
       } else return send(res, 400, { error: 'Onbekende actie' });
       splChanged();
@@ -1042,6 +1070,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Online: wie is er online, uitnodigen, lobby (zie online.js)
+    if (p.startsWith('/api/carriere')) { if (await carriere.route(req, res, p) !== false) return; }
     if (p.startsWith('/api/online/')) { if (await online.route(req, res, p, url) !== false) return; }
 
     if (req.method === 'POST' && p === '/api/state') {

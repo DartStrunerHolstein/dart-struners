@@ -51,7 +51,7 @@ let admin=false,ready=false,pin='',ver=0,netOk=null,loginErr='',role='admin';
 const ADM=()=>role==='admin';
 const myId=Math.random().toString(36).slice(2,10);
 const PATH=(location.pathname.slice(BP.length).replace(/\/+$/,'')||'/').toLowerCase();
-const KIJK=PATH==='/kijk',SPELP=!SID&&PATH==='/spel',HOME=!SID&&PATH==='/',SPELEN=!SID&&PATH==='/spelen';
+const KIJK=PATH==='/kijk',SPELP=!SID&&PATH==='/spel',HOME=!SID&&PATH==='/',SPELEN=!SID&&PATH==='/spelen',CARR=!SID&&PATH==='/carriere';
 try{const u=new URLSearchParams(location.search),q=u.get('speler'),dz=u.get('dis');if(KIJK&&!SID&&(q||dz||u.get('tab')==='statistieken')){kijkTab='spelers';setTimeout(()=>{if(dz&&/^(comp|1v1|co|tr)$/.test(dz))kDis=dz;else if(q)kDis='co';if(q)kSp=q.slice(0,24)},0)}}catch(e){}
 if(PATH==='/monitor'||KIJK)tv=true;
 if(KIJK){tvOn=true;tvSound=false;document.body.classList.add('kijk')}

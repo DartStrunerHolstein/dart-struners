@@ -1,8 +1,8 @@
 function render(){
   if(tv){refresh();renderTV();return}
   if(!ready){return}
-  if(HOME||SPELEN){document.body.classList.remove('started');document.getElementById('nav').innerHTML='';
-    document.getElementById('app').innerHTML=HOME?vHome():vSpelenPage();prBind();
+  if(HOME||SPELEN||CARR){document.body.classList.remove('started');document.getElementById('nav').innerHTML=CARR&&window.CR?CR.nav():'';
+    document.getElementById('app').innerHTML=HOME?vHome():CARR?(window.CR?CR.html():'<p class="empty">Laden…</p>'):vSpelenPage();prBind();
     const fj=document.getElementById('fjoin');if(fj)fj.addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('jid').value.trim().toLowerCase(),m=/(?:\/s\/)?([a-z0-9]{6})\/?(?:monitor|kijk)?\/?$/.exec(v);
       if(!m){joinErr='Dat is geen geldige sessielink. Vraag de link of de 6 tekens van de sessie aan je vriend.';render();return}location.href='/s/'+m[1]});
     return}
@@ -15,6 +15,7 @@ function render(){
     const fl=document.getElementById("flogin");if(fl)fl.addEventListener('submit',e=>{e.preventDefault();login(document.getElementById('pin').value)});
     renderOv();return}
   refresh();
+  carrStart();
   if(!SID&&S.kind!=='comp'){S.kind='comp';save()}
   const tStarted=S.started&&S.kind==='toernooi';document.body.classList.toggle('started',!!(tStarted||(S.kind==='comp'&&S.comp.started)));if(S.kind!=='toernooi')tab='spelers';
   if(!S.started&&tab!=='spelers')tab='spelers';
@@ -86,8 +87,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.sn!==undefined){spDart(+t.dataset.sn);return}
   if(t.dataset.smod){const m=+t.dataset.smod;spMod=spMod===m?1:m;renderOv();return}
   if(t.dataset.smode){const v=t.dataset.smode;if(XM()!==v){S.single.mode=v==='solo'?'1v1':v;S.single.solo=v==='solo'?1:0;delete S.results.X;delete S.turns.X;
-    if(v==='solo'&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(v!=='solo'&&![1,3,5,7].includes(+S.single.bo))S.single.bo=3}save();render();return}
-  if(t.dataset.solo!==undefined){const v=+t.dataset.solo;if(!!S.single.solo!==!!v){S.single.solo=v;delete S.results.X;delete S.turns.X;if(v&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(!v&&![1,3,5,7].includes(+S.single.bo))S.single.bo=3}save();render();return}
+    if(v==='solo'&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(v!=='solo'&&![1,3,5,7,9,11].includes(+S.single.bo))S.single.bo=3}save();render();return}
+  if(t.dataset.solo!==undefined){const v=+t.dataset.solo;if(!!S.single.solo!==!!v){S.single.solo=v;delete S.results.X;delete S.turns.X;if(v&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(!v&&![1,3,5,7,9,11].includes(+S.single.bo))S.single.bo=3}save();render();return}
   if(t.dataset.spn){const p=SP();p.n=+t.dataset.spn;save();render();return}
   if(t.dataset.spx){const p=SP();p.px=+t.dataset.spx===6?6:3;spConf=false;spSave();render();return}
   if(t.dataset.chdel){chatAdmin({del:+t.dataset.chdel});return}
@@ -188,7 +189,7 @@ document.addEventListener('click',e=>{
   if(a==='camreset'){camResetAt=0;camReset();msg='Autodarts wordt gereset';renderOv();return}
   if(a==='monnext'&&t.dataset.id){openId=t.dataset.id;darts=[];mod=1;buf='';msg='';edit=null;render();return}
   if(a==='monklaar'){const sp=!openId;sheet=false;openId=null;darts=[];edit=null;if(sp&&S.kind==='killer'){const k=KL();k.done=false;msg='';save()}else if(sp&&S.kind==='countup'){CU().done=false;msg='';save()}else if(sp){const p=SP();p.done=false}monClose();render();return}
-  if(a==='rematch'){delete S.results.X;delete S.turns.X;S.single.mid=newMid();darts=[];mod=1;msg='';save();render();return}
+  if(a==='rematch'&&!S.carr){delete S.results.X;delete S.turns.X;S.single.mid=newMid();darts=[];mod=1;msg='';save();render();return}
   if(a==='undo'){undo();return}
   if(a==='start'){S.tid=Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'x').padEnd(8,'x');S.seeds=S.players.slice();if(S.lot){const p=S.seeds;for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}S.results=keepC(S.results);S.turns=keepC(S.turns);S.started=true;save();tab='winnaars';render()}
   if(a==='askreset'){confirmReset=true;render()}

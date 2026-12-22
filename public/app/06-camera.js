@@ -119,8 +119,8 @@ function camApply(e){
 }
 // Samen op afstand: elk apparaat telt met zijn eigen bord alleen in de beurt van 'zijn' speler
 const IKK=()=>'dartstruners-ik-'+(SID||'main')+'-'+openId;
-function ikSide(){try{const v=localStorage.getItem(IKK());return v==='0'?0:v==='1'?1:v==='2'?2:null}catch(e){return null}}
-function ikHtml(){if(!camOn||!openId||SOLO(openId))return'';const L=live(openId),ik=ikSide();
+function ikSide(){if(CARRW())return 0;try{const v=localStorage.getItem(IKK());return v==='0'?0:v==='1'?1:v==='2'?2:null}catch(e){return null}}
+function ikHtml(){if(!camOn||!openId||SOLO(openId)||CARRW())return'';const L=live(openId),ik=ikSide();
   return`<div class="ikben"><span>Mijn camera telt voor:</span>${L.ps.map((p,i)=>`<button data-ik="${i}" class="${ik===i?'on':''}">${pn(p)}</button>`).join('')}<button data-ik="" class="${ik===null?'on':''}">${L.n===3?'Iedereen':'Allebei'}</button></div>`}
 function camBtn(){const ok=camLive();
   return`<button class="snd cam${camOn?' on':''}" data-a="cam" aria-pressed="${camOn}" title="${camOn?'Camera telt mee op dit apparaat':'Camera tellen aanzetten'}"><i class="dot ${camOn?(ok?(cam.st&&cam.st.running===false?'warn':'ok'):'bad'):''}"></i>Camera</button>`}

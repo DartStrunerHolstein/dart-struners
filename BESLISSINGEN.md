@@ -4,6 +4,18 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ## December 2026
 
+### Carrière
+- **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings; 3. European/Challenge/Development Tour en majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
+- **De computer gooit voor de tegenstander** (Patrick). Hij mikt echt op het bord met een spreiding die bij zijn gemiddelde hoort (tabel `CARRSP`, nagemeten in `tests/carriere.js`).
+- **Niveau** (Patrick): meten met 4 keer 501, zelf kiezen, of realistisch. Staat vast voor de hele carrière. Sterkere spelers gooien beter, maar in kleine stappen (`gemVan`, k = 0,6; realistisch k = 1).
+- **Lengte** kiezen bij de start (Patrick): echt of verkort. Computerwedstrijden zijn altijd echte lengte.
+- **De tijd gaat vooruit als jij verder gaat** (Patrick), niet met de echte kalender.
+- **Koppeling:** Autodarts geeft alleen pijlen door; de app telt. Een carrièrewedstrijd wordt door de server klaargezet in een eigen sessie met een kenmerk (`S.carr.mid`). Alleen dat kenmerk met het juiste formaat telt, en maar één keer. Oefenwedstrijden tellen dus nooit vanzelf mee. Met de hand invoeren, een gespeelde 1 tegen 1 koppelen en de laatste uitslag verbeteren kan wel. Oudere uitslagen niet: daarna is er al doorgespeeld.
+- Carrièrewedstrijden komen **niet** in de gewone statistieken (daar staan alleen echte spelers).
+- **Q-School** naar 2026: First Stage 3 dagen (best of 9, laatste 16 door, rest via punten), Final Stage 4 dagen (best of 11, 128 spelers, laatste twee een kaart), daarna 5 (UK) of 8 (Europa) kaarten via de lijst. Vereenvoudigd: altijd 384 deelnemers en 32 direct geplaatst; land bepaalt de school.
+- Echte namen mogen, **geen foto's of PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.
+- Best of 9 en 11 zijn nu ook in een gewone wedstrijd te kiezen, zodat die te koppelen is.
+
 ### Startpagina
 - **Spelen staat centraal** als grote spelknop (wens van Patrick, met een spelmenu als voorbeeld); Live kijken, Statistieken en Monitor klein eronder. In de eigen roze stijl gehouden.
 - **Eén stijl voor de hele app** (Patrick, december 2026): belangrijke knoppen roze met een dikke donkere onderrand (`.btn.pri`), de knop die een spel start extra groot (`.btn.big`), al het andere wit en rustig. Per scherm zo min mogelijk roze knoppen, anders valt niets meer op. Kleuren staan als `--knop`, `--rand` en `--dik` bovenaan `stijl.css`.

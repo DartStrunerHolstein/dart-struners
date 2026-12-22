@@ -2,13 +2,13 @@
 const SESSK='dartstruners-sessies';
 function mySess(){try{const l=JSON.parse(localStorage.getItem(SESSK));return Array.isArray(l)?l.filter(x=>x&&/^[a-z0-9]{6}$/.test(x.id)).slice(0,10):[]}catch(e){return[]}}
 function addSess(id){try{const l=mySess().filter(x=>x.id!==id);l.unshift({id,t:Date.now()});localStorage.setItem(SESSK,JSON.stringify(l.slice(0,10)))}catch(e){}}
-const ICO={st:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',kijk:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>',spel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',vr:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.2c3 0 6 1.8 6 5.8"/>',sl:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
+const ICO={car:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 3 1.5 5 4.5 5M17 6h4c0 3-1.5 5-4.5 5M12 14v4M8 21h8M9.5 18h5"/>',st:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',kijk:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>',spel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',vr:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.2c3 0 6 1.8 6 5.8"/>',sl:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const hcard=(href,k,t,d,attr)=>`<a class="hc" href="${href}"${attr||''}><span class="hi">${ico(k)}</span><span class="ht"><b>${t}</b><small>${d}</small></span><span class="ha" aria-hidden="true">›</span></a>`;
 function vHome(){
   // Rechts (op de telefoon: onder de knoppen) wie er online is; zonder profiel eerst inloggen
   return`<div class="hsplit"><div><a class="hplay" href="/spelen"><b>Spelen</b><small>Potje met vrienden, checkout-spel, Killer of Count-up</small></a>
-  <nav class="hklein" aria-label="Meer">${[['/kijk','kijk','Live kijken'],['/kijk?tab=statistieken','st','Statistieken'],['/monitor','mon','Monitor']].map(([h,k,t])=>`<a href="${h}">${ico(k)}<b>${t}</b></a>`).join('')}</nav>
+  <nav class="hklein" aria-label="Meer">${[['/carriere','car','Carrière'],['/kijk','kijk','Live kijken'],['/kijk?tab=statistieken','st','Statistieken'],['/monitor','mon','Monitor']].map(([h,k,t])=>`<a href="${h}">${ico(k)}<b>${t}</b></a>`).join('')}</nav>
   ${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p></div>
   <aside class="hon" aria-label="Online spelers">${prList().length?'':vProfiel()}${window.OL?OL.spelenHtml():''}</aside></div>`}
 // ---------- installeerbare app ----------
