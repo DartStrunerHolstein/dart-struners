@@ -592,3 +592,4 @@ body.home #nav{display:none}
 .cadr{text-align:right}.cazk{display:grid;gap:4px;max-width:420px;font-size:14px;font-weight:700;color:var(--mut)}.cagrens td{border-bottom:3px solid var(--pink)!important}
 @media(max-width:600px){#nav:has([data-ctb]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#nav [data-ctb]{padding:0 4px;font-size:13px}}
 .carl td.tn{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.carlk{margin:4px 0 12px}.carlk button{min-height:44px}.cazk{margin:0 0 12px}.can>.btn.pri{justify-content:center;text-align:center}.carlk button.on{background:var(--pinkt);color:#fff}
+.can .btn.big{height:auto;padding-top:12px;padding-bottom:16px;line-height:1.1;white-space:normal}@media(max-width:600px){.can .cagr{font-size:34px}}

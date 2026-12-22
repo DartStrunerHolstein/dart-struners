@@ -5,7 +5,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 ## December 2026
 
 ### Carrière
-- **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings (**klaar**); 3. European/Challenge/Development Tour en majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
+- **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings (**klaar**); 3a. European, Challenge en Development Tour (**klaar**); 3b. majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
 - **Je speelt alleen, 3 saves per account** (Patrick): een carrière hoort bij het spelersprofiel en is op elk apparaat te openen. Elke save heeft een eigen sessie. Carrièrewedstrijden staan niet bij Live kijken.
 - **De computer gooit voor de tegenstander** (Patrick). Hij mikt echt op het bord met een spreiding die bij zijn gemiddelde hoort (tabel `CARRSP`, nagemeten in `tests/carriere.js`).
 - **Niveau** (Patrick): meten met 4 keer 501, zelf kiezen, of realistisch. Staat vast voor de hele carrière. Sterkere spelers gooien beter, maar in kleine stappen (`gemVan`, k = 0,6; realistisch k = 1).
@@ -16,7 +16,11 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Q-School** naar 2026: First Stage 3 dagen (best of 9, laatste 16 door, rest via punten), Final Stage 4 dagen (best of 11, 128 spelers, laatste twee een kaart), daarna 5 (UK) of 8 (Europa) kaarten via de lijst. Vereenvoudigd: altijd 384 deelnemers en 32 direct geplaatst; land bepaalt de school.
 - **Pro Tour (stap 2):** 128 Tour Card-houders (de echte van 2026, `carriere-tour.js`), Players Championships (best of 11, halve finale 13, finale 15) en de Finals voor de top 64. Prijzengeld naar 2026.
 - **Seizoen kiezen per save** (Patrick): volledig (34) of kort (12, prijzengeld per toernooi omgerekend). Overslaan mag, behalve de Finals als je geplaatst bent.
-- **Geen Tour Card = meteen door naar volgend jaar** (Patrick); het seizoen wordt dan zonder jou gespeeld. De Challenge Tour komt in stap 3.
+- **Geen Tour Card = zelf kiezen** (Patrick, stap 3a): de Challenge Tour spelen, of het jaar overslaan.
+- **Stap 3 in twee delen** (Patrick): 3a de andere tours, 3b de majors (lengte volgt de keuze Echt of Verkort).
+- **European Tour:** 48 spelers: top 16 Order of Merit (vrije eerste ronde), 16 via de ProTour, 10 via kwalificatie en 6 'uit de regio' (vereenvoudigd: sterke spelers zonder kaart). Geplaatst en meteen verloren = wel geld, geen ranglijst.
+- **Challenge Tour** zonder kaart, **Development Tour** alleen van 16 tot en met 24 jaar (Patrick) en buiten de top 64. Van elk krijgen de beste twee zonder kaart een Tour Card voor twee jaar; de top 16 begint in de Final Stage. Toernooien waar je niet aan mee mag doen, worden vanzelf gespeeld.
+- Een seizoen dat al liep vóór stap 3a wordt met de oude kalender uitgespeeld (`kv`).
 - **Majors tellen pas mee als je ze zelf kunt spelen** (Patrick, stap 3/4). Bedragen op de Order of Merit zijn daardoor lager dan in het echt.
 - **Ranglijsten:** Order of Merit 2 jaar, ProTour 1 jaar, seizoenslijst per jaar. Geld telt vanaf het jaar waarin je je kaart kreeg. Een kaart geldt twee jaar; daarna houdt alleen de top 64 hem. Kaart kwijt = volgend jaar meteen in de Final Stage.
 - **Spelers stoppen en er komt nieuw talent bij** (Patrick): na elk seizoen, met een kans die vanaf 38 jaar oploopt (`stopKans`; geen kaart = eerder, top 32 = later). Voor elke gestopte prof komt een verzonnen talent van 17 tot 21 jaar op Q-School, dat tot zijn 27e naar zijn eigen top groeit. Vanaf 42 leveren spelers langzaam in. Geboortejaren uit Wikidata; onbekende worden geschat en niet getoond. Je eigen darter hoeft nooit te stoppen.

@@ -42,7 +42,7 @@ module.exports = function maakCarriere(deps) {
   // Overzicht voor het keuzescherm
   const overzicht = id => Array.from({ length: SAVES }, (_, i) => {
     const r = (data.list[id] || {})[i + 1], c = r && r.c;
-    return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: c.fase === 'tour' || c.fase === 'einde' ? 'Pro Tour' : c.school === 'uk' ? 'UK Q-School' : 'European Q-School', n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
+    return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: c.fase === 'tour' || c.fase === 'einde' ? (c.kaart ? 'Pro Tour' : 'Challenge Tour') : c.school === 'uk' ? 'UK Q-School' : 'European Q-School', n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
   });
   const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN });
 
@@ -126,7 +126,7 @@ module.exports = function maakCarriere(deps) {
       if (!rec.c.seizoen && !['vol', 'kort'].includes(b.seizoen)) throw new Error('Kies een volledig of kort seizoen');
       if (!rec.c.seizoen) rec.c.seizoen = b.seizoen;
       W.volgendJaar(rec.c); bewaar();
-    } else if (wat === 'seizoen') { if (!rec.c.kaart) throw new Error('Je hebt nog geen Tour Card'); W.startSeizoen(rec.c, b.seizoen); bewaar(); }
+    } else if (wat === 'seizoen') { W.startSeizoen(rec.c, b.seizoen); bewaar(); }
     else if (wat === 'toernooi') {
       if (b.ev !== rec.c.ev) throw new Error('Dit toernooi is al geweest. Ververs de pagina.'); // dubbel tikken slaat nooit twee toernooien over
       W.volgendToernooi(rec.c, b.mee === true); bewaar();

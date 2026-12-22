@@ -25,10 +25,24 @@ const PC = [['februari', H], ['februari', H], ['februari', W], ['februari', W], 
   ['september', ''], ['september', ''], ['oktober', ''], ['oktober', ''], ['oktober', ''], ['oktober', ''], ['november', ''], ['november', '']];
 const KORT = [0, 2, 5, 7, 9, 12, 15, 19, 22, 27, 30, 33]; // welke 12 er in een kort seizoen overblijven
 
+// Datums (maand + dag) om alle tours door elkaar op volgorde te zetten; een paar najaarsdata zijn geschat
+const PCD = [209, 210, 216, 217, 224, 225, 330, 331, 413, 414, 427, 428, 504, 505, 512, 513, 518, 519, 602, 603, 616, 617, 706, 707, 728, 729, 915, 916, 1006, 1007, 1028, 1029, 1104, 1105];
+// European Tour 2026: naam, datum, plaats. k = zit ook in een kort seizoen
+const ET = [['Poland Darts Open', 220, 'Krakau', 1], ['European Darts Trophy', 313, 'Göttingen'], ['Belgian Darts Open', 320, 'Wieze'], ['German Darts Grand Prix', 404, 'München', 1], ['European Darts Grand Prix', 417, 'Sindelfingen'],
+  ['Austrian Darts Open', 508, 'Graz'], ['International Darts Open', 522, 'Riesa'], ['Baltic Sea Darts Open', 529, 'Kiel'], ['Slovak Darts Open', 619, 'Bratislava'], ['European Darts Open', 710, 'Leverkusen', 1],
+  ['Hungarian Darts Trophy', 828, 'Boedapest'], ['Czech Darts Open', 904, 'Praag'], ['Flanders Darts Trophy', 911, 'Antwerpen', 1], ['Swiss Darts Trophy', 1009, 'Bazel'], ['Dutch Darts Championship', 1016, 'Maastricht', 1]];
+// Challenge en Development Tour: weekenden van vijf (de laatste vier) toernooien: [datum, plaats, hoeveel, hoeveel in een kort seizoen]
+const CT = [[116, M, 5, 2], [327, L, 5, 2], [501, H, 5, 1], [814, M, 5, 2], [926, W, 4, 1]];
+const DT = [[220, L, 5, 2], [424, M, 5, 2], [605, M, 5, 1], [731, H, 5, 2], [1003, W, 4, 1]];
+
 // Prijzengeld 2026 in ponden: winnaar, finalist, halve finale, kwartfinale, laatste 16, laatste 32, laatste 64 (laatste 128 krijgt niets)
 // Legs (best of) per ronde, gerekend vanaf het aantal spelers dat nog over is
 const SOORT = {
   pc: { naam: 'Players Championship', geld: [15000, 10000, 6500, 4000, 3000, 2000, 1250], bo: { echt: { 2: 15, 4: 13, x: 11 }, kort: { 2: 9, 4: 7, x: 7 } } },
+  et: { naam: 'European Tour', geld: [35000, 15000, 10000, 8000, 5000, 3500, 2000], bo: { echt: { 2: 15, 4: 13, x: 11 }, kort: { 2: 9, 4: 7, x: 7 } } },
+  // De lengte van de eerste rondes op de Challenge en Development Tour is niet gevonden; vanaf de kwartfinale is het best of 9
+  ct: { naam: 'Challenge Tour', geld: [3000, 2000, 1000, 750, 350, 250, 100], bo: { echt: { x: 9 }, kort: { x: 5 } } },
+  dt: { naam: 'Development Tour', geld: [3000, 2000, 1000, 750, 350, 250, 100], bo: { echt: { x: 9 }, kort: { x: 5 } } },
   pcf: { naam: 'Players Championship Finals', geld: [130000, 70000, 40000, 27500, 15000, 7000, 4000], bo: { echt: { 2: 21, 4: 21, 8: 19, 16: 19, x: 11 }, kort: { 2: 13, 4: 13, 8: 11, 16: 11, x: 7 } } }
 };
 
@@ -72,4 +86,4 @@ for (const r of `1966: Mervyn King
 2005: Charlie Manby
 2007: Luke Littler, Yorick Hofkens`.split('\n')) { const [j, n] = r.split(': '); for (const x of n.split(', ')) GEBOREN[x] = +j; }
 
-module.exports = { GEBOREN, PROFS, PC, KORT, SOORT };
+module.exports = { GEBOREN, PROFS, PC, PCD, ET, CT, DT, KORT, SOORT };
