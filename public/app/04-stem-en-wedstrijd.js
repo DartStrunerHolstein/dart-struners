@@ -8,7 +8,8 @@ function pickVoice(){try{const vs=speechSynthesis.getVoices();
   vNL=best(vs,/^nl[-_]NL/i)||best(vs,/^nl/i);
   vEN=best(vs,/^en[-_]GB/i,true)||best(vs,/^en/i,true)}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-const caller=()=>S.voice==='caller';
+// Engels is standaard. Oude sessies bewaarden 'nl' ook als er nooit iets gekozen was; wie nu Nederlands kiest, krijgt 'nederlands'.
+const caller=()=>S.voice!=='nederlands';
 /* stemmenpakket: map met mp3's (darts-caller-namen: 0-180, gameshot, busted, yr_40, t20 ...), alleen op dit apparaat bewaard */
 let pack={},packName='',packMsg='',aq=[],acur=null;
 function packDb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('dartstruners-stem',1);r.onupgradeneeded=()=>r.result.createObjectStore('pack');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -33,16 +34,33 @@ async function packDel(){packClear();packMsg='Stemmenpakket verwijderd';try{cons
     if(c.key==='__naam')packName=c.value;else if(Array.isArray(c.value))pack[c.key]=c.value.map(b=>URL.createObjectURL(b));c.continue()}}catch(e){}})();
 function packUrls(seqs){if(!packN()||!Array.isArray(seqs))return null;
   for(const q of seqs){if(Array.isArray(q)&&q.length&&q.every(k=>pack[k]))return q.map(k=>{const l=pack[k];return l[Math.floor(Math.random()*l.length)]})}return null}
-function stopAudio(){aq=[];if(acur){try{acur.pause()}catch(e){}acur=null}}
-function nextAudio(){const u=aq.shift();if(!u){acur=null;return}const a=new Audio(u);acur=a;
-  const go=()=>{if(acur===a)nextAudio()};a.onended=go;a.onerror=go;a.play().catch(go)}
+/* ingebouwde omroepers: drie AI-stemmen, elke wedstrijd willekeurig één. De keuze volgt uit het kenmerk van de wedstrijd,
+   zodat telefoon en monitor dezelfde stem laten horen. Per stem één bestand, pas opgehaald als er een spel open is. */
+const OMR_N=3,OMR_V=1,omr={};
+function omrNr(){const o=openId==='X'?[(S.carr&&S.carr.mid)||S.single.mid,S.single.names]:openId?[openId,S.tid,S.comp.players]:S.kind==='spel'?S.spel.order:S.kind==='killer'?[(S.killer||{}).oid]:[(S.countup||{}).oid];
+  let h=2166136261;for(const c of JSON.stringify(o)||''){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);return((h^h>>>13)>>>0)%OMR_N+1}
+async function omrLaad(n){if(omr[n]&&(omr[n].bin||Date.now()-omr[n].t<15000))return;omr[n]={t:Date.now()};
+  try{const[x,b]=await Promise.all(['json','bin'].map(e=>fetch('/stem/omroeper-'+n+'.'+e+'?v='+OMR_V).then(r=>{if(!r.ok)throw new Error(r.status);return e==='json'?r.json():r.blob()})));omr[n]={x,bin:b,u:{}}}catch(e){}}
+function omrUrls(seqs){if(!caller()||!Array.isArray(seqs))return null;const n=omrNr(),o=omr[n];if(!o||!o.bin){omrLaad(n);return null}
+  const q=seqs.find(q=>Array.isArray(q)&&q.length&&q.every(k=>Object.hasOwn(o.x,k)));
+  return q?q.map(k=>o.u[k]=o.u[k]||URL.createObjectURL(o.bin.slice(o.x[k][0],o.x[k][0]+o.x[k][1],'audio/mpeg'))):null}
+const spelOpen=()=>!!openId||(S.kind==='spel'||SPELP)&&SP().on||S.kind==='killer'&&KL().on||S.kind==='countup'&&CU().on;
+setInterval(()=>{if(caller()&&(tv?tvOn&&tvSound:S.sound&&ready)&&spelOpen())omrLaad(omrNr())},1000);
+// Eén vaste speler: een iPhone laat geluid zonder tik (camera, computer) alleen toe als dezelfde speler al eens na een tik speelde
+const spk=new Audio();let aTok=0,spkVrij=false;
+const STIL='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+document.addEventListener('click',()=>{if(spkVrij||acur)return;spkVrij=true;spk.onended=spk.onerror=null;spk.src=STIL;spk.play().catch(()=>{if(!acur)spkVrij=false})},true);
+function stopAudio(){aq=[];aTok++;if(acur){try{acur.pause()}catch(e){}acur=null}}
+function nextAudio(){const u=aq.shift(),t=++aTok;if(!u){acur=null;return}acur=spk;
+  const go=()=>{if(t===aTok)nextAudio()};spk.onended=go;spk.onerror=go;spk.src=u;spk.play().catch(go)}
 function playUrls(l,cut){if(cut)stopAudio();aq.push(...l);if(!acur)nextAudio()}
 const DK=l=>l==='Mis'?[['outside'],['0']]:l==='Bull'?[['bullseye'],['50']]:l==='25'?[['bull'],['25']]:l[0]==='T'?[['t'+l.slice(1)]]:l[0]==='D'?[['d'+l.slice(1)]]:[['s'+l],[l]];
 function say(t,cut,seqs,stil){
   if(!tv&&t&&!stil)ev(seqs?{k:'say',t:String(t),cut:!!cut,s:seqs}:{k:'say',t:String(t),cut:!!cut});
   if(tv?!tvSound:!S.sound)return;
-  const pu=packUrls(seqs);
-  if(pu){try{speechSynthesis.cancel()}catch(e){}playUrls(pu,cut);return}
+  const pu=packUrls(seqs)||omrUrls(seqs);
+  if(pu){try{speechSynthesis.cancel()}catch(e){}if(/^\d+$/.test(seqs[0][0]))aq=[]; // nieuwe score: wat nog wachtte is al oud nieuws
+    playUrls(pu,cut);return}
   if(cut)stopAudio();
   try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
     if(caller()){u.lang='en-GB';if(vEN)u.voice=vEN;u.rate=.9;u.pitch=.8}else{u.lang='nl-NL';if(vNL)u.voice=vNL;u.rate=1.05}
@@ -54,13 +72,15 @@ function play(evk,text,seqs){
   if(S.sound&&u){if(text)ev(seqs?{k:'say',t:String(text),cut:true,s:seqs}:{k:'say',t:String(text),cut:true});try{speechSynthesis.cancel()}catch(e){}stopAudio();try{const a=new Audio(u);a.play().catch(()=>say(text))}catch(e){say(text)}return true}
   say(text,false,seqs);return false;
 }
+const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth'];
 const T={
   dart:l=>caller()?(l==='Mis'?'miss':l==='Bull'?'bullseye':l==='25'?'twenty five':l[0]==='T'?'treble '+l.slice(1):l[0]==='D'?'double '+l.slice(1):l)
     :(l==='Mis'?'mis':l==='Bull'?'bull':l==='25'?'vijfentwintig':l[0]==='T'?'triple '+l.slice(1):l[0]==='D'?'dubbel '+l.slice(1):l),
   score:v=>caller()?(v===180?'One hundred and eighty!':String(v)):(v===180?'Honderdtachtig!':String(v)),
   noscore:()=>caller()?'No score':'Geen score',
-  bust:()=>caller()?'No score. Bust':'Bust',
-  leg:w=>caller()?`Game shot, and the leg! ${w}`:`Game shot! Leg voor ${w}`,
+  bust:()=>caller()?'No score':'Bust',
+  leg:(w,n,x)=>caller()?`Game shot, and the ${ORD[n]||''} leg, ${w}! ${T.start(n+1,x)}`:`Game shot! Leg voor ${w}. ${x} begint.`,
+  start:(n,x)=>caller()?`${ORD[n]?ORD[n]+' leg, ':''}${x} to throw first. Game on!`:`${x} begint. Daar gaan we!`,
   match:w=>caller()?`Game shot, and the match! ${w}`:`Game shot, en de wedstrijd! ${w} wint`,
   req:(n,r)=>caller()?`${n}, you require ${r}`:`${n}, nog ${r}`
 };
@@ -76,8 +96,8 @@ function packHtml(){const n=packN();
   <div class="row"><label class="pick">Map kiezen<input type="file" data-pack webkitdirectory multiple hidden></label><label class="pick alt">Losse bestanden<input type="file" data-pack accept="audio/*,.mp3,.wav" multiple hidden></label>${n?`<button class="btn" data-a="packtest">▶ Test</button><button class="btn" data-a="packdel">Verwijder</button>`:''}</div>${packMsg?`<p class="hint">${esc(packMsg)}</p>`:''}</div>`}
 function sheetHtml(){
   return`<div class="sheet"><h3>Stem</h3>
-  <div class="mode"><button data-voice="nl" class="${caller()?'':'on'}">Nederlands</button><button data-voice="caller" class="${caller()?'on':''}">Caller (Engels)</button></div>
-  <p class="hint">${caller()?'Engelse omroeper-stijl: "One hundred and eighty!", "Game shot, and the leg!", "Patrick, you require 40".':'Nederlandse stem: noemt elke pijl, het totaal en wat de volgende speler nog moet.'}</p>
+  <div class="mode"><button data-voice="nederlands" class="${caller()?'':'on'}">Nederlands</button><button data-voice="caller" class="${caller()?'on':''}">Omroeper (Engels)</button></div>
+  <p class="hint">${caller()?'Roept om zoals op tv: het totaal van je beurt, "No score", "You require 40" en "Game shot". Elke wedstrijd hoor je willekeurig een van drie omroepers.':'De stem van je toestel noemt het totaal van je beurt en wat de volgende speler nog moet.'}</p>
   <h3>Eigen geluiden</h3>
   <p class="hint">Kies voor een moment een geluidsbestand van je telefoon, bijvoorbeeld je eigen opname. Dat speelt dan af in plaats van de stem. Geluiden blijven bewaard in deze browser.</p>
   <ul class="clips">${EVENTS.map(([k,l])=>`<li><div><b>${l}</b><small>${clipUrl[k]?'Eigen geluid':'Stem'}</small></div>
@@ -105,10 +125,10 @@ function submit(v,ds){
   if(out){if(Array.isArray(L.r.s)){L.r.s[L.cur]++;L.r.sa=L.r.s[0];L.r.sb=L.r.s[1]}else L.r[L.cur?'sb':'sa']++;S.results[openId]=L.r;msg=`Leg voor ${who}!`}
   else msg=bust?(ds&&v===rem?`Bust! Uitgooien moet op een dubbel. ${who} blijft op ${rem}`:`Bust! ${who} blijft op ${rem}`):'';
   buf='';save();render();
-  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot'],['gameshot']])}else{ev({k:'leg',who});play('leg',T.leg(who),[['gameshot']])}}
-  else if(bust){ev({k:'bust',who});play('bust',T.bust(),[['busted']])}
+  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot'],['gameshot']])}else{ev({k:'leg',who});const n=L.leg+1;play('leg',T.leg(who,n,thrName(L2,L2.cur)),[['gs_'+n,'leg_'+(n+1)],['gs_'+n],['gameshot']])}}
   else{let clip=false;const sk=[[String(v)]];
-    if(v===180){ev({k:'180',who});clip=play('180',T.score(v),sk)}else if(v===0)clip=play('noscore',T.noscore(),sk);else if(v>=100){ev({k:'ton',who,v});clip=play('ton',T.score(v),sk)}else say(T.score(v),false,sk);
+    if(bust){ev({k:'bust',who});clip=play('bust',T.bust(),[['busted'],['0']])}
+    else if(v===180){ev({k:'180',who});clip=play('180',T.score(v),sk)}else if(v===0)clip=play('noscore',T.noscore(),sk);else if(v>=100){ev({k:'ton',who,v});clip=play('ton',T.score(v),sk)}else say(T.score(v),false,sk);
     const L2=live(openId),nx=L2.cur,r2=L2.rem[nx];if(!clip&&r2<=170&&checkout(r2))say(T.req(thrName(L2,nx),r2),false,[['yr_'+r2],['you_require',String(r2)]])}
 }
 function dart(n){

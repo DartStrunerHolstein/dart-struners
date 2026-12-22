@@ -36,7 +36,7 @@ function cuBull(b){const nog=b.ps.find(i=>!b.d[i]);if(nog!==undefined)return{don
 // ---------- spelen ----------
 const cuSave=()=>save();
 function cuKlaar(k){const w=cuN(k.win);cuHidden=false;
-  if(k.names.length>1){ev({k:'cuw',who:w});say(caller()?w+' wins!':w+' wint!',false,[['gameshot']])}
+  if(k.names.length>1){ev({k:'cuw',who:w});say(caller()?w+' wins!':w+' wint!',false,[['winnaar'],['gameshot']])}
   msg='';cuSave();render();window.scrollTo(0,0)}
 function cuDart(n,m){const k=CU();if(!k.on)return;if(m===undefined)m=cuMod;cuMod=1;
   const xy=cuXY;cuXY=null;
@@ -63,7 +63,7 @@ function cuUndo(){const k=CU();cuBi={};
   if(!k.p.length)return;k.p.pop();cuEinde(k);msg='Pijl teruggezet';cuHidden=false;cuSave();render()}
 function cuStart(){const k=CU();k.names=k.names.map(n=>String(n||'').trim()).filter(Boolean).slice(0,CU_SPELERS);
   if(!k.names.length){msg='Voeg minstens 1 speler toe';render();return}
-  gate(k.names,names=>{Object.assign(k,{names,on:true,done:false,p:[],bull:null,win:null});cuMod=1;cuHidden=false;cuStopConf=false;cuBi={};msg='';cuSave();render()})}
+  gate(k.names,names=>{Object.assign(k,{oid:Math.random().toString(36).slice(2,10),names,on:true,done:false,p:[],bull:null,win:null});cuMod=1;cuHidden=false;cuStopConf=false;cuBi={};msg='';cuSave();render()})}
 function cuBullWin(i){const k=CU();if(!k.on||!k.bull||!k.bull.ps.includes(i))return;k.win=i;k.on=false;k.done=true;cuKlaar(k)}
 // Opnieuw bullen: staan er een paar precies even dichtbij, dan alleen die
 function cuBullWeer(){const k=CU();if(!k.on||!k.bull)return;const R=cuBull(k.bull);k.bull={ps:R.done&&R.win===null?R.top:k.bull.ps,d:{}};cuBi={};msg='';cuSave();renderOv()}
