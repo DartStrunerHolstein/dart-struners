@@ -21,6 +21,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 - **Draai `npm test` vóór elke commit.** Alles moet GOED zijn. Is er iets FOUT, dan de code repareren, nooit de controle. Laat Patrick bij een push de uitkomst zien.
 - **Testbestanden (alles in `tests/`) nooit aanpassen, overslaan of uitschakelen zonder expliciet akkoord van Patrick.** Ook geen uitkomsten vastzetten in de code of uitzonderingen voor de test inbouwen. Lukt een test niet, stop dan en leg uit waarom. Nieuwe controles toevoegen voor nieuw werk mag wel.
+- **Lopende spellen bij elke update controleren** (wens van Patrick). `tests/lopend.js` zet op de versie van `main` allerlei spellen halverwege en kijkt of ze na de update precies zo doorgaan; haal eerst `main` op (`git fetch origin main`). Komt er een spelsoort bij, voeg die daar toe. Vertel Patrick bij elke update wat het met lopende spellen doet.
 - **Elke fout wordt een controle.** Komt er een fout boven die terug kan komen, stel dan een vaste controle voor in `tests/` (eerst vragen).
 - De controles starten hun eigen tijdelijke server met een lege datamap; ze raken nooit echte gegevens. `tests/bord.js` gebruikt poort 3180 voor een nagemaakte Autodarts.
 
