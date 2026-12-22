@@ -41,7 +41,7 @@ let camLiveR=null;setInterval(()=>{if(!camOn){camLiveR=null;return}const l=camLi
 setInterval(wakeSync,5000);
 // Alleen een apparaat dat de wedstrijd echt open heeft (en zichtbaar is) mag de pijlen tellen. Een telefoon met de app
 // op de startpagina of op de achtergrond meldt zich niet aan, anders telt de laptop niets en raken pijlen kwijt.
-const camElig=()=>!!(camOn&&(admin||SPELP)&&!tv&&document.visibilityState==='visible'&&(openId||((S.kind==='spel'||SPELP)&&SP().on)||(!SPELP&&S.kind==='killer'&&KL().on)));
+const camElig=()=>!!(camOn&&(admin||SPELP)&&!tv&&document.visibilityState==='visible'&&(openId||((S.kind==='spel'||SPELP)&&SP().on)||(!SPELP&&S.kind==='killer'&&KL().on)||(!SPELP&&S.kind==='countup'&&CU().on)));
 let camAp=0; // tot welke pijl (id) dit apparaat geteld heeft
 let camAC=null,camReqElig=null,camReqMon=null;
 function camKick(){if(camAC&&(camReqElig!==camElig()||camReqMon!==monLocal)){try{camAC.abort()}catch(e){}}}
@@ -100,6 +100,8 @@ function camApply(e){
   if(e.k==='dart')camRound=Math.min(3,(e.i|0)+1);else if(e.k==='takeout')camRound=0;
   // killer
   if(!openId&&!SPELP&&S.kind==='killer'&&KL().on){klXY=typeof e.x==='number'&&typeof e.y==='number'?{x:e.x,y:e.y}:null;klCam(e,n,m);klXY=null;return}
+  // count-up
+  if(!openId&&!SPELP&&S.kind==='countup'&&CU().on){cuXY=typeof e.x==='number'&&typeof e.y==='number'?{x:e.x,y:e.y}:null;cuCam(e,n,m);cuXY=null;return}
   // checkout-spel
   if(!openId&&(S.kind==='spel'||SPELP)&&SP().on){const p=SP();
     if(e.k==='dart'){spMod=n===0?1:m;spDart(n)}

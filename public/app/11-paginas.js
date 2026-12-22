@@ -56,19 +56,20 @@ function linksHtml(){
 function vSpelers(){
   // Beheer van de hoofdsite = alleen de competitie (+ checkout-leaderboard); al het andere via Spelen
   if(!SID){if(S.kind!=='comp'){S.kind='comp';save()}
-    return`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/kijk">Live kijken</a></p>`+vComp()+`<div style="margin-top:8px">${spTopBlok()}</div>`+vSplBeheer()+`<p class="stat" style="margin-top:20px">Zelf een potje 1 tegen 1, solo, toernooi of het checkout-spel? Dat gaat via <a href="/spelen">Spelen</a>.</p>`+linksHtml()}
+    return`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/kijk">Live kijken</a></p>`+vComp()+`<div style="margin-top:8px">${spTopBlok(3)}${spTopBlok(6)}</div>`+vSplBeheer()+`<p class="stat" style="margin-top:20px">Zelf een potje 1 tegen 1, solo, toernooi of het checkout-spel? Dat gaat via <a href="/spelen">Spelen</a>.</p>`+linksHtml()}
   if(SID&&S.kind==='comp')S.kind='single';
   const join=remOpen&&!openId&&getO(remOpen)?`<div class="conf" style="max-width:760px;margin:0 0 14px"><p style="margin:0 0 10px">Er loopt een wedstrijd op een ander apparaat: <b>${(()=>{try{const L=live(remOpen);return esc(String(sideName2(remOpen,L,0)))+' – '+esc(String(sideName2(remOpen,L,1)))}catch(e){return'wedstrijd'}})()}</b></p><div class="row"><button class="btn pri" data-a="join">Meedoen</button></div></div>`:'';
   const nav=`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/spelen">Spelen</a><a href="/kijk">Live kijken</a></p>`;
   // Lobby (Online): wie is er, en wie niet de host is wacht tot de host een spel start en doet dan vanzelf mee
   const lob=window.OL?OL.lobbyHtml():'';
-  if(window.OL&&OL.nietHost()&&!(S.kind==='spel'&&SP().on)&&!(S.kind==='killer'&&KL().on)){
+  if(window.OL&&OL.nietHost()&&!(S.kind==='spel'&&SP().on)&&!(S.kind==='killer'&&KL().on)&&!(S.kind==='countup'&&CU().on)){
     if(join&&OL.autoMee(remOpen))setTimeout(()=>{const b=document.querySelector('[data-a="join"]');if(b)b.click()},0);
     return nav+join+lob+OL.wachtHtml()+linksHtml()}
   const inv=nav+join+lob+`<div class="row invbar"><button class="btn pri" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Samen spelen of meetellen? Stuur je vriend een link.'}</span></div>`;
-  const kt=`<div class="mode kind">${[['toernooi','Toernooi'],...(SID?[]:[['comp','Competitie']]),['single','Wedstrijd'],['spel','Checkout-spel'],...(SID?[['killer','Killer']]:[])].map(([k,l])=>`<button data-kind="${k}" class="${S.kind===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const kt=`<div class="mode kind">${[['toernooi','Toernooi'],...(SID?[]:[['comp','Competitie']]),['single','Wedstrijd'],['spel','Checkout-spel'],...(SID?[['killer','Killer'],['countup','Count-up']]:[])].map(([k,l])=>`<button data-kind="${k}" class="${S.kind===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(S.kind==='spel')return inv+kt+vSpel()+linksHtml();
   if(S.kind==='killer')return inv+kt+vKiller()+linksHtml();
+  if(S.kind==='countup')return inv+kt+vCountup()+linksHtml();
   if(S.kind==='single')return inv+kt+vSingle()+linksHtml();
   if(S.kind==='comp')return kt+vComp()+linksHtml();
   return inv+kt+vToernooi()+linksHtml();

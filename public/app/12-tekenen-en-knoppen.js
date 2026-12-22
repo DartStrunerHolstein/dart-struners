@@ -60,11 +60,12 @@ document.addEventListener('click',e=>{if(monLocal&&tvFx&&e.target.closest&&e.tar
   try{const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse()),h=boardHit(q.x,q.y);
     if(openId){mod=h.m;camXY={x:q.x/100,y:-q.y/100};dart(h.n)}
     else if(S.kind==='killer'&&KL().on){klXY={x:q.x/100,y:-q.y/100};klDart(h.n,h.n===0?0:h.m)}
+    else if(S.kind==='countup'&&CU().on){cuXY={x:q.x/100,y:-q.y/100};cuDart(h.n,h.n===0?0:h.m)}
     else if(SP().on){spMod=h.m;spXY={x:q.x/100,y:-q.y/100};spDart(h.n)}}catch(_){}});
 let spXY=null;
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.topdel!==undefined){topAdmin({del:t.dataset.topdel});return}
+  if(t.dataset.topdel!==undefined){topAdmin({del:t.dataset.topdel,spel:t.dataset.px});return}
   if(t.dataset.prfill!==undefined){const ids=(t.dataset.prt||'').split(',').map(k=>document.getElementById(k)).filter(Boolean),v=t.dataset.prfill;
     if(ids.some(el=>nk(el.value)===nk(v)))return;const el=ids.find(x=>!x.value.trim())||ids[0];if(el){el.value=v;el.dispatchEvent(new Event('input'))}return}
   if(t.dataset.trask){trDel=t.dataset.trask;render();return}
@@ -88,6 +89,7 @@ document.addEventListener('click',e=>{
     if(v==='solo'&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(v!=='solo'&&![1,3,5,7].includes(+S.single.bo))S.single.bo=3}save();render();return}
   if(t.dataset.solo!==undefined){const v=+t.dataset.solo;if(!!S.single.solo!==!!v){S.single.solo=v;delete S.results.X;delete S.turns.X;if(v&&![1,3,5,10].includes(+S.single.bo))S.single.bo=3;if(!v&&![1,3,5,7].includes(+S.single.bo))S.single.bo=3}save();render();return}
   if(t.dataset.spn){const p=SP();p.n=+t.dataset.spn;save();render();return}
+  if(t.dataset.spx){const p=SP();p.px=+t.dataset.spx===6?6:3;spConf=false;spSave();render();return}
   if(t.dataset.chdel){chatAdmin({del:+t.dataset.chdel});return}
   if(t.dataset.watch!==undefined&&KMAIN()){const w=t.dataset.watch;setWatch(w==='none'?null:w==='main'?'':w);return}
   if(t.dataset.live!==undefined&&tv){tvSwitch(t.dataset.live);return}
@@ -156,9 +158,9 @@ document.addEventListener('click',e=>{
   if(a==='spclose'){spHidden=true;render();return}
   if(a==='spundo'){const p=SP();if(p.darts.length){p.darts.pop();msg='';save()}renderOv();return}
   if(a==='spstop'){spFinish();return}
-  if(a==='sptopask'){spConf=true;render();return}
+  if(a==='sptopask'){spConf=+t.dataset.px;render();return}
   if(a==='sptopno'){spConf=false;render();return}
-  if(a==='sptopclear'){spConf=false;topAdmin({clear:true});return}
+  if(a==='sptopclear'){const px=spConf;spConf=false;if(px)topAdmin({clear:true,spel:String(px)});return}
   if(a==='cam'){if(!kopCode){kopAsk=!kopAsk;kopErr='';renderOv();if(kopAsk)setTimeout(()=>{const i=document.getElementById('kopin');if(i)i.focus()},50);return}
     camOn=!camOn;kopAsk=false;try{localStorage.setItem(CAMK,camOn?'1':'0')}catch(_){}msg=camOn?'Camera telt mee op dit apparaat':'Camera uit, je vult zelf in';if(camOn){camLast=null;camStream()}renderOv();return}
   if(a==='kopno'){kopAsk=false;kopErr='';renderOv();return}
@@ -185,7 +187,7 @@ document.addEventListener('click',e=>{
   if(a==='camwarnx'){const st=cam.st||{};camWarnX=(st.gz||'')+(st.gm||'')+(st.kb||'');renderTV();return}
   if(a==='camreset'){camResetAt=0;camReset();msg='Autodarts wordt gereset';renderOv();return}
   if(a==='monnext'&&t.dataset.id){openId=t.dataset.id;darts=[];mod=1;buf='';msg='';edit=null;render();return}
-  if(a==='monklaar'){const sp=!openId;sheet=false;openId=null;darts=[];edit=null;if(sp&&S.kind==='killer'){const k=KL();k.done=false;msg='';save()}else if(sp){const p=SP();p.done=false}monClose();render();return}
+  if(a==='monklaar'){const sp=!openId;sheet=false;openId=null;darts=[];edit=null;if(sp&&S.kind==='killer'){const k=KL();k.done=false;msg='';save()}else if(sp&&S.kind==='countup'){CU().done=false;msg='';save()}else if(sp){const p=SP();p.done=false}monClose();render();return}
   if(a==='rematch'){delete S.results.X;delete S.turns.X;S.single.mid=newMid();darts=[];mod=1;msg='';save();render();return}
   if(a==='undo'){undo();return}
   if(a==='start'){S.tid=Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'x').padEnd(8,'x');S.seeds=S.players.slice();if(S.lot){const p=S.seeds;for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}S.results=keepC(S.results);S.turns=keepC(S.turns);S.started=true;save();tab='winnaars';render()}

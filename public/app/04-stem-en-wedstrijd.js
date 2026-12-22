@@ -139,11 +139,12 @@ function monOpen(){monLocal=true;tvOn=true;tvGot=true;try{if(innerWidth>900&&!do
 function monClose(){monLocal=false;tvFx=null;document.body.classList.remove('tvm');const el=document.getElementById('tv');if(el){el.hidden=true;el.innerHTML=''}renderOv()}
 function renderOv(){
   if(tv){renderTV();return}
-  if(monLocal){push();if(openId||(S.kind==='spel'||SPELP)&&SP().on||SP().done||S.kind==='killer'&&(KL().on||KL().done))renderTV();else monClose();return}
+  if(monLocal){push();if(openId||(S.kind==='spel'||SPELP)&&SP().on||SP().done||S.kind==='killer'&&(KL().on||KL().done)||S.kind==='countup'&&(CU().on||CU().done))renderTV();else monClose();return}
   push();
   const ov=document.getElementById('ov');
   if((admin||SPELP)&&!openId&&(S.kind==='spel'||SPELP)&&SP().on&&!spHidden){ov.hidden=false;document.body.style.overflow='hidden';ov.innerHTML=spOv();return}
   if(admin&&!openId&&S.kind==='killer'&&KL().on&&!klHidden){ov.hidden=false;document.body.style.overflow='hidden';ov.innerHTML=klOv();return}
+  if(admin&&!openId&&S.kind==='countup'&&CU().on&&!cuHidden){ov.hidden=false;document.body.style.overflow='hidden';ov.innerHTML=cuOv();return}
   const go=openId&&getO(openId);
   if(!admin||!go||typeof go.a!=='number'||typeof go.b!=='number'){openId=null;ov.hidden=true;ov.innerHTML='';document.body.style.overflow='';return}
   ov.hidden=false;document.body.style.overflow='hidden';

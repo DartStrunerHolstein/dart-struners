@@ -62,11 +62,19 @@ In een sessie staat **Uitnodigen**: dat deelt een link waarmee je vriend meteen 
 - Een uitnodiging komt alleen binnen als de app open staat (geen pushmeldingen).
 
 ### Vriendensessies
-Op het inlogscherm staat **Nieuwe sessie starten**. Vrienden krijgen dan een eigen link (`…/s/abc123`) met een eigen sessiecode, los van de competitie. In een sessie kies je **Toernooi**, **1 tegen 1**, het **Checkout-spel** of **Killer**. Elke sessie heeft ook een eigen monitor- en meekijklink. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt vanzelf. Maak je op hetzelfde apparaat een nieuwe sessie, dan wordt je vorige verwijderd (je krijgt eerst een melding). Op Spelen staat **Verder met je sessie**.
+Op het inlogscherm staat **Nieuwe sessie starten**. Vrienden krijgen dan een eigen link (`…/s/abc123`) met een eigen sessiecode, los van de competitie. In een sessie kies je **Toernooi**, **1 tegen 1**, het **Checkout-spel**, **Killer** of **Count-up**. Elke sessie heeft ook een eigen monitor- en meekijklink. Een sessie die 3 dagen niet gebruikt wordt, verdwijnt vanzelf. Maak je op hetzelfde apparaat een nieuwe sessie, dan wordt je vorige verwijderd (je krijgt eerst een melding). Op Spelen staat **Verder met je sessie**.
 
 ### Checkout-spel
-Voor 1 of 2 spelers. Alle 20 getallen van 41 tot en met 60 komen één keer langs, in willekeurige volgorde. Je hebt 3 pijlen per getal en de app toont de mogelijke routes. Uitgegooid = 1 punt, dus maximaal 20 punten. Bij 2 spelers gooien ze om de beurt op hetzelfde getal.
+Voor 1 of 2 spelers, in twee soorten:
+
+**41–60 met 3 pijlen.** Alle 20 getallen van 41 tot en met 60 komen één keer langs, in willekeurige volgorde. Je hebt 3 pijlen per getal en de app toont de mogelijke routes. Uitgegooid = 1 punt, dus maximaal 20 punten. Bij 2 spelers gooien ze om de beurt op hetzelfde getal.
+
+**61–141 met 6 pijlen.** Je krijgt 20 verschillende getallen tussen 61 en 141, elk spel andere. Per getal heb je 2 beurten van 3 pijlen; met 2 spelers gooi je om en om per 3. Gooi je jezelf kapot, dan is dat getal meteen voorbij. Ook hier maximaal 20 punten, met een eigen leaderboard. Statistieken per getal zijn er alleen voor 41–60.
+
 Iedereen kan zonder code spelen via **`…/spel`** (ook te vinden op het inlogscherm). Het **leaderboard** is voor iedereen samen: het bewaart per naam de hoogste score, ook van spellen in vriendensessies. Kijkers zien het onder **Checkout-top**. Als beheerder kun je losse scores verwijderen (×) of het leaderboard wissen.
+
+### Count-up
+Voor 1 tot 8 spelers, in een vriendensessie (tabblad **Count-up**). Iedereen gooit om de beurt 3 pijlen, 8 beurten lang. Alle punten tellen op; het hoogste totaal wint. Staan er spelers gelijk bovenaan, dan gaan zij **bullen**: ieder één pijl, wie het dichtst bij de bull zit wint. De camera meet dat zelf; zonder camera wijs je de winnaar aan. Verkeerd ingevuld? **⌫** haalt de laatste pijl terug, ook uit een vorige beurt.
 
 ### Killer
 Voor 2 tot 8 spelers, in een vriendensessie (tabblad **Killer**).

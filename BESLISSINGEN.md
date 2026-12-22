@@ -4,6 +4,16 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 
 ## December 2026
 
+### Count-up (spelvorm)
+- Gekozen door Patrick: om de beurt 3 pijlen, **8 beurten**, hoogste totaal wint; bij gelijk bovenaan **bullen** (alleen de spelers die gelijk staan). Alleen in vriendensessies. Geen ranglijst of statistieken (kan later).
+- 1 tot 8 spelers, net als bij Killer (maximaal 8).
+- Alles staat in `public/app/21-countup.js`, getest in `tests/countup.js`. Alle pijlen staan in één lijst en de stand wordt daaruit berekend; daardoor kan elke pijl terug. Het opstartbestand heet nu `22-opstarten.js`.
+
+### Checkout-spel 61–141 met 6 pijlen
+- Gekozen door Patrick: 20 verschillende getallen uit 61–141 (willekeurig, elk spel andere), 6 pijlen per getal; met 2 spelers **om en om per 3**; **bust = getal meteen voorbij**, ook in de eerste beurt.
+- **Eigen leaderboard**, los van 41–60: de scores zijn niet te vergelijken. In `spel.json` staat het als `list6` naast het bestaande `list`.
+- Geen statistieken per getal: elk getal komt te weinig langs om er iets aan te hebben. Getest in `tests/checkout.js`.
+
 ### Killer (spelvorm)
 - Spelregels zo gekozen door Patrick: eigen getal gooien met de **andere hand** (bezet, mis of bull = opnieuw); enkel 1, dubbel 2, triple 3; op je eigen getal tot **5 punten** = killer (5 is het maximum); een killer haalt punten af bij anderen; een killer die zijn eigen getal raakt verliest zelf punten (de waarde van de pijl: 1, 2 of 3); onder de 5 geen killer meer, terug naar 5 gooien; **onder de 0** = eruit; de laatste die overblijft wint.
 - Alleen in vriendensessies (niet in de competitie van de hoofdsite), 2 tot 8 spelers. Geen statistieken of ranglijst voor Killer (kan later).

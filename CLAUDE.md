@@ -37,7 +37,7 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 - **Code beter opzetten** (afgesproken december 2026), in stappen, telkens met `npm test` en zonder dat de app anders werkt:
   1. Vangnet: `npm test` + deze afspraken – klaar.
-  2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + JS-bestanden; Killer kwam erbij als `20-killer.js`, opstarten is nu `21-opstarten.js`), samengevoegd door `pagina.js` – klaar.
+  2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + JS-bestanden; Killer kwam erbij als `20-killer.js`, Count-up als `21-countup.js`, opstarten is nu `22-opstarten.js`), samengevoegd door `pagina.js` – klaar.
   3. Lange regels leesbaar maken.
   4. `server.js` in delen splitsen (opslag, koppelen, sessies, routes).
 - **Online + uitnodigen:** gebouwd (december 2026), zie `BESLISSINGEN.md`. Later eventueel pushmeldingen.

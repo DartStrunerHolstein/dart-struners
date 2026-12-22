@@ -86,11 +86,14 @@ chatPrune();
 
 // ---------- leaderboard checkout-spel (voor iedereen, hoogste score per naam) ----------
 const TOP_FILE = path.join(DATA_DIR, 'spel.json');
-let top = { v: 0, list: {} };
+// list = 41-60 met 3 pijlen, list6 = 61-141 met 6 pijlen (twee aparte ranglijsten)
+let top = { v: 0, list: {}, list6: {} };
+const topLijst = spel => spel === '6' ? 'list6' : 'list';
 try {
   if (fs.existsSync(TOP_FILE)) {
     const d = JSON.parse(fs.readFileSync(TOP_FILE, 'utf8'));
     if (d && d.list && typeof d.list === 'object') top = Object.assign(top, d);
+    if (!top.list6 || typeof top.list6 !== 'object') top.list6 = {};
   }
 } catch (e) { console.error('Kon het leaderboard niet lezen:', e.message); }
 let topTimer = null;
@@ -104,7 +107,8 @@ function persistTop() {
     });
   }, 300);
 }
-const topView = () => ({ v: top.v, list: Object.entries(top.list).map(([k, x]) => ({ k, n: k.startsWith('p:') && spl.list[k.slice(2)] ? spl.list[k.slice(2)].n : x.n, s: x.s, d: x.d, p: k.startsWith('p:') ? 1 : 0 })).sort((a, b) => b.s - a.s || a.d - b.d).slice(0, 200) });
+const topRij = L => Object.entries(L).map(([k, x]) => ({ k, n: k.startsWith('p:') && spl.list[k.slice(2)] ? spl.list[k.slice(2)].n : x.n, s: x.s, d: x.d, p: k.startsWith('p:') ? 1 : 0 })).sort((a, b) => b.s - a.s || a.d - b.d).slice(0, 200);
+const topView = () => ({ v: top.v, list: topRij(top.list), list6: topRij(top.list6) });
 const topHits = new Map();
 function topChanged() {
   top.v++; persistTop(); broadcast();
@@ -255,10 +259,13 @@ const splNew = new Map(), splFail = new Map(); // ip -> tijden ; profiel -> {n, 
 // Een score van een gast mag niet onder de naam van een profiel komen
 function topMoveToProfile(id) {
   const x = spl.list[id]; if (!x) return;
-  const names = [x.n].concat(x.alias || []).map(splKey); let best = top.list['p:' + id] || null, ch = false;
-  for (const k of names) { const o = top.list[k]; if (o) { if (!best || o.s > best.s) best = { n: x.n, s: o.s, d: o.d }; delete top.list[k]; ch = true; } }
-  if (best) { best.n = x.n; top.list['p:' + id] = best; }
-  if (ch || best) topChanged();
+  const names = [x.n].concat(x.alias || []).map(splKey); let ch = false;
+  for (const T of [top.list, top.list6]) {
+    let best = T['p:' + id] || null;
+    for (const k of names) { const o = T[k]; if (o) { if (!best || o.s > best.s) best = { n: x.n, s: o.s, d: o.d }; delete T[k]; } }
+    if (best) { best.n = x.n; T['p:' + id] = best; ch = true; }
+  }
+  if (ch) topChanged();
 }
 
 let writeTimer = null;
@@ -904,9 +911,12 @@ const server = http.createServer(async (req, res) => {
         const y = typeof b.naar === 'string' && b.naar !== b.id && spl.list[b.naar];
         if (!y) return send(res, 400, { error: 'Kies het profiel om mee samen te voegen' });
         y.alias = Array.from(new Set((y.alias || []).concat([x.n], x.alias || []))).slice(-10);
-        const a = top.list['p:' + b.id], c = top.list['p:' + b.naar];
-        if (a && (!c || a.s > c.s)) top.list['p:' + b.naar] = Object.assign({}, a, { n: y.n });
-        delete top.list['p:' + b.id]; delete spl.list[b.id]; topChanged();
+        for (const T of [top.list, top.list6]) {
+          const a = T['p:' + b.id], c = T['p:' + b.naar];
+          if (a && (!c || a.s > c.s)) T['p:' + b.naar] = Object.assign({}, a, { n: y.n });
+          delete T['p:' + b.id];
+        }
+        delete spl.list[b.id]; topChanged();
         const sa = sst.list[b.id];
         if (sa) { const sb = sst.list[b.naar] || { g: 0, full: 0, sumFull: 0, best: 0, nums: {}, fin: {}, last: [] };
           sb.g += sa.g; sb.full += sa.full; sb.sumFull += sa.sumFull; sb.best = Math.max(sb.best, sa.best);
@@ -916,8 +926,10 @@ const server = http.createServer(async (req, res) => {
           sb.last = sb.last.concat(sa.last).sort((a, c) => a.at - c.at).slice(-10);
           sst.list[b.naar] = sb; delete sst.list[b.id]; sst.v++; persistSst(); }
       } else if (b.actie === 'weg') {
-        const a = top.list['p:' + b.id];
-        if (a) { top.list[splKey(x.n)] = { n: x.n, s: a.s, d: a.d }; delete top.list['p:' + b.id]; topChanged(); }
+        for (const T of [top.list, top.list6]) {
+          const a = T['p:' + b.id];
+          if (a) { T[splKey(x.n)] = { n: x.n, s: a.s, d: a.d }; delete T['p:' + b.id]; topChanged(); }
+        }
         delete spl.list[b.id]; if (sst.list[b.id]) { delete sst.list[b.id]; sst.v++; persistSst(); }
       } else return send(res, 400, { error: 'Onbekende actie' });
       splChanged();
@@ -979,17 +991,18 @@ const server = http.createServer(async (req, res) => {
         if (!splOk(b.pid, b.t)) return send(res, 403, { error: 'Log opnieuw in met je pincode' });
         k = 'p:' + b.pid; nn = spl.list[b.pid].n;
       } else if (splByName(n)) return send(res, 403, { error: 'Deze naam hoort bij een profiel. Log in met de pincode of kies een andere naam.', profiel: true });
-      const o = top.list[k], rec = !o || sc > o.s;
-      if (rec) { top.list[k] = { n: nn, s: sc, d: now }; topChanged(); }
-      if (b.pid) sstAdd(b.pid, sc, b.det);
+      const T = top[topLijst(b.spel)], o = T[k], rec = !o || sc > o.s;
+      if (rec) { T[k] = { n: nn, s: sc, d: now }; topChanged(); }
+      if (b.pid && b.spel !== '6') sstAdd(b.pid, sc, b.det); // statistieken per getal alleen voor 41-60
       return send(res, 200, { ok: true, record: rec, best: rec ? sc : o.s });
     }
     if (req.method === 'POST' && p === '/api/spel/beheer') {
       if (blocked(ip)) return send(res, 429, { error: 'Te vaak geprobeerd. Wacht 5 minuten.' });
       if (roleOf(req.headers['x-pin']) !== 'admin') { failed(ip); return send(res, 401, { error: 'Onjuiste code' }); }
       const b = await readBody(req);
-      if (typeof b.del === 'string') delete top.list[b.del];
-      if (b.clear === true) top.list = {};
+      const lijst = topLijst(b.spel);
+      if (typeof b.del === 'string') delete top[lijst][b.del];
+      if (b.clear === true) top[lijst] = {};
       topChanged();
       return send(res, 200, { ok: true });
     }
