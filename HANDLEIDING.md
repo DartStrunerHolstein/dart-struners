@@ -41,7 +41,7 @@ Er hoeven geen extra programma's geïnstalleerd te worden, alleen Node.js.
 Onderaan de app staan de links met een **Kopieer**-knop, zodat je ze makkelijk kunt delen.
 
 ### Startpagina
-De hoofdlink (`dartstruners.alwaysdata.net`) opent de startpagina met een grote knop **Spelen**, daaronder **Live kijken**, **Statistieken** en **Monitor**, en rechts wie er **Online** is. Onder Spelen vind je het checkout-spel, een nieuwe sessie met vrienden en het openen van de sessie van een vriend. Beheren doe je via **Beheer (met code)** onderaan, of direct via `…/beheer`.
+De hoofdlink (`dartstruners.alwaysdata.net`) opent de startpagina met een grote knop **Spelen**, daaronder **Live kijken**, **Statistieken** en **Monitor**, en rechts wie er **Online** is. Onder Spelen start je een nieuwe sessie met vrienden (daarin kies je het spel, ook het checkout-spel) of open je de sessie van een vriend. Beheren doe je via **Beheer (met code)** onderaan, of direct via `…/beheer`.
 
 ### Beheer en live wedstrijden
 In **Beheer** staat alleen nog de **competitie**, plus het checkout-leaderboard, de chat, de links en **Website bijwerken**. Toernooi, 1 tegen 1, solo en het checkout-spel speel je via **Spelen**.
@@ -72,7 +72,7 @@ Voor 1 of 2 spelers, in twee soorten:
 
 **61–141 met 6 pijlen.** Je krijgt 20 verschillende getallen tussen 61 en 141, elk spel andere. Per getal heb je 2 beurten van 3 pijlen; met 2 spelers gooi je om en om per 3. Gooi je jezelf kapot, dan is dat getal meteen voorbij. Ook hier maximaal 20 punten, met een eigen leaderboard. Statistieken per getal zijn er alleen voor 41–60.
 
-Iedereen kan zonder code spelen via **`…/spel`** (ook te vinden op het inlogscherm). Het **leaderboard** is voor iedereen samen: het bewaart per naam de hoogste score, ook van spellen in vriendensessies. Kijkers zien het onder **Checkout-top**. Als beheerder kun je losse scores verwijderen (×) of het leaderboard wissen.
+Iedereen kan zonder code spelen via de link **`…/spel`**; in een sessie kies je het onder **Checkout-spel**. Het **leaderboard** is voor iedereen samen: het bewaart per naam de hoogste score, ook van spellen in vriendensessies. Kijkers zien het onder **Checkout-top**. Als beheerder kun je losse scores verwijderen (×) of het leaderboard wissen.
 
 ### Count-up
 Voor 1 tot 8 spelers, in een vriendensessie (tabblad **Count-up**). Iedereen gooit om de beurt 3 pijlen, 8 beurten lang. Alle punten tellen op; het hoogste totaal wint. Staan er spelers gelijk bovenaan, dan gaan zij **bullen**: ieder één pijl, wie het dichtst bij de bull zit wint. De camera meet dat zelf; zonder camera wijs je de winnaar aan. Verkeerd ingevuld? **⌫** haalt de laatste pijl terug, ook uit een vorige beurt.
