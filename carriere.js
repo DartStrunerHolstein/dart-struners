@@ -17,6 +17,11 @@ module.exports = function maakCarriere(deps) {
     console.error('Kon de carrières niet lezen:', e.message);
     try { fs.copyFileSync(bestand, bestand + '.kapot'); } catch (_) {} // niet stilletjes overschrijven
   }
+  // Saves van vóór de Pro Tour bijwerken; het oude bestand blijft als kopie bewaard
+  try {
+    const oud = Object.values(data.list).flatMap(x => Object.values(x)).filter(r => r && r.c && r.c.v < 2);
+    if (oud.length) { if (!fs.existsSync(bestand + '.v1')) fs.copyFileSync(bestand, bestand + '.v1'); for (const r of oud) W.migreer(r.c); }
+  } catch (e) { console.error('Carrières bijwerken mislukt:', e.message); }
   let timer = null;
   function bewaar() {
     clearTimeout(timer);
@@ -37,7 +42,7 @@ module.exports = function maakCarriere(deps) {
   // Overzicht voor het keuzescherm
   const overzicht = id => Array.from({ length: SAVES }, (_, i) => {
     const r = (data.list[id] || {})[i + 1], c = r && r.c;
-    return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: W.view(c).school.naam, n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
+    return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: c.fase === 'tour' || c.fase === 'einde' ? 'Pro Tour' : c.school === 'uk' ? 'UK Q-School' : 'European Q-School', n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
   });
   const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN });
 
@@ -88,12 +93,13 @@ module.exports = function maakCarriere(deps) {
   }
 
   async function route(req, res, p) {
-    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
+    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|seizoen|toernooi|wereld|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
     const id = wie(req); if (!id) { send(res, 401, { error: 'Log eerst in met je spelersprofiel' }); return; }
     const nr = Number(req.headers['x-save'] || 1); if (!(Number.isInteger(nr) && nr >= 1 && nr <= SAVES)) throw new Error('Kies save 1, 2 of 3');
     const van = data.list[id] || {}, rec = van[nr], zet = r => { data.list[id] = van; van[nr] = r; return r; };
     if (req.method === 'GET' && !m[1]) { send(res, 200, Object.assign(kijk(rec), { saves: overzicht(id), koppelbaar: rec && rec.c ? koppelbaar(id, rec.c) : [] })); return; }
-    if (req.method !== 'POST' || !m[1]) return false;
+    if (req.method === 'GET' && m[1] === 'wereld') { if (!rec || !rec.c) throw new Error('Begin eerst een carrière'); send(res, 200, W.wereld(rec.c)); return; }
+    if (req.method !== 'POST' || !m[1] || m[1] === 'wereld') return false;
     const b = await readBody(req), wat = m[1], dev = /^[a-z0-9]{10}$/.test(b.dev || '') ? b.dev : '';
     if (wat === 'meting') {
       if (rec && rec.c) throw new Error('Je niveau staat vast voor deze carrière');
@@ -112,11 +118,19 @@ module.exports = function maakCarriere(deps) {
     if (!rec || !rec.c) throw new Error('Begin eerst een carrière');
     if (wat === 'speel') {
       const w = W.openWed(rec.c); if (!w) throw new Error('Er staat nu geen wedstrijd klaar');
-      send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ' + w.ronde },
+      send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'tour' ? '' : (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ') + w.ronde },
         { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, solo: 0, mode: '1v1' })); return;
     }
     if (wat === 'verder') { W.verder(rec.c); bewaar(); }
-    else if (wat === 'opnieuw') { W.volgendJaar(rec.c); bewaar(); }
+    else if (wat === 'opnieuw') {
+      if (!rec.c.seizoen && !['vol', 'kort'].includes(b.seizoen)) throw new Error('Kies een volledig of kort seizoen');
+      if (!rec.c.seizoen) rec.c.seizoen = b.seizoen;
+      W.volgendJaar(rec.c); bewaar();
+    } else if (wat === 'seizoen') { if (!rec.c.kaart) throw new Error('Je hebt nog geen Tour Card'); W.startSeizoen(rec.c, b.seizoen); bewaar(); }
+    else if (wat === 'toernooi') {
+      if (b.ev !== rec.c.ev) throw new Error('Dit toernooi is al geweest. Ververs de pagina.'); // dubbel tikken slaat nooit twee toernooien over
+      W.volgendToernooi(rec.c, b.mee === true); bewaar();
+    }
     else if (wat === 'uitslag') {
       // Met de hand: alleen de legs; de wedstrijdstatistieken blijven leeg.
       verwerk(rec, String(b.id || ''), { legs: b.legs, bron: 'hand' });

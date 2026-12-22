@@ -5,7 +5,7 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 ## December 2026
 
 ### Carrière
-- **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings; 3. European/Challenge/Development Tour en majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
+- **Eigen darter, van Q-School naar de top** (wens van Patrick), in stappen gebouwd: 1. speler + Q-School (**klaar**); 2. dartwereld, spelersdatabase, Players Championships, prijzengeld en eerste rankings (**klaar**); 3. European/Challenge/Development Tour en majors, met sets; 4. WK, Premier League, World Series, WDF en opens; 5. historie, prijzenkast, uitgebreide statistieken. Een tabblad komt er pas bij als het werkt.
 - **Je speelt alleen, 3 saves per account** (Patrick): een carrière hoort bij het spelersprofiel en is op elk apparaat te openen. Elke save heeft een eigen sessie. Carrièrewedstrijden staan niet bij Live kijken.
 - **De computer gooit voor de tegenstander** (Patrick). Hij mikt echt op het bord met een spreiding die bij zijn gemiddelde hoort (tabel `CARRSP`, nagemeten in `tests/carriere.js`).
 - **Niveau** (Patrick): meten met 4 keer 501, zelf kiezen, of realistisch. Staat vast voor de hele carrière. Sterkere spelers gooien beter, maar in kleine stappen (`gemVan`, k = 0,6; realistisch k = 1).
@@ -14,6 +14,13 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Koppeling:** Autodarts geeft alleen pijlen door; de app telt. Een carrièrewedstrijd wordt door de server klaargezet in een eigen sessie met een kenmerk (`S.carr.mid`). Alleen dat kenmerk met het juiste formaat telt, en maar één keer. Oefenwedstrijden tellen dus nooit vanzelf mee. Met de hand invoeren, een gespeelde 1 tegen 1 koppelen en de laatste uitslag verbeteren kan wel. Oudere uitslagen niet: daarna is er al doorgespeeld.
 - Carrièrewedstrijden komen **niet** in de gewone statistieken (daar staan alleen echte spelers).
 - **Q-School** naar 2026: First Stage 3 dagen (best of 9, laatste 16 door, rest via punten), Final Stage 4 dagen (best of 11, 128 spelers, laatste twee een kaart), daarna 5 (UK) of 8 (Europa) kaarten via de lijst. Vereenvoudigd: altijd 384 deelnemers en 32 direct geplaatst; land bepaalt de school.
+- **Pro Tour (stap 2):** 128 Tour Card-houders (de echte van 2026, `carriere-tour.js`), Players Championships (best of 11, halve finale 13, finale 15) en de Finals voor de top 64. Prijzengeld naar 2026.
+- **Seizoen kiezen per save** (Patrick): volledig (34) of kort (12, prijzengeld per toernooi omgerekend). Overslaan mag, behalve de Finals als je geplaatst bent.
+- **Geen Tour Card = meteen door naar volgend jaar** (Patrick); het seizoen wordt dan zonder jou gespeeld. De Challenge Tour komt in stap 3.
+- **Majors tellen pas mee als je ze zelf kunt spelen** (Patrick, stap 3/4). Bedragen op de Order of Merit zijn daardoor lager dan in het echt.
+- **Ranglijsten:** Order of Merit 2 jaar, ProTour 1 jaar, seizoenslijst per jaar. Geld telt vanaf het jaar waarin je je kaart kreeg. Een kaart geldt twee jaar; daarna houdt alleen de top 64 hem. Kaart kwijt = volgend jaar meteen in de Final Stage.
+- Vereenvoudigd: de andere Q-School en de laatste kaarten (Challenge/Development Tour) worden kort uitgerekend; de kalender volgt het schema van 2026, onbekende plaatsen blijven leeg; computeruitslagen altijd op echte lengte.
+- Saves van versie 1 worden bij het starten van de server bijgewerkt (`migreer`); het oude bestand blijft staan als `carriere.json.v1`.
 - Echte namen mogen, **geen foto's of PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.
 - Best of 9 en 11 zijn nu ook in een gewone wedstrijd te kiezen, zodat die te koppelen is.
 

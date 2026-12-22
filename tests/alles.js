@@ -4,7 +4,7 @@
 const { uitslag } = require('./hulp');
 
 (async () => {
-  const delen = ['./syntax', './server', './bord', './online', './opbouw', './killer', './countup', './checkout', './bijwerken', './carriere'];
+  const delen = ['./syntax', './server', './bord', './online', './opbouw', './killer', './countup', './checkout', './bijwerken', './carriere', './carriere-tour'];
   for (const d of delen) {
     try { await require(d)(); }
     catch (e) { const { check } = require('./hulp'); check('onderdeel ' + d + ' liep vast', false, e.stack); }
