@@ -32,6 +32,14 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - Echte namen mogen, **geen foto's of PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.
 - Best of 9 en 11 zijn nu ook in een gewone wedstrijd te kiezen, zodat die te koppelen is.
 
+### Omroeper
+- **Drie ingebouwde AI-omroepers, elke wedstrijd willekeurig één** (Patrick). Ook in Killer, Count-up en het checkout-spel. De keuze volgt uit het kenmerk van de wedstrijd (`omrNr`), zodat telefoon en monitor dezelfde stem hebben.
+- **Omroepen zoals op tv** (Patrick): totaal van de beurt, "No score" bij bust, "You require 40" als het uit kan, wie de leg opent en "Game shot". Losse pijlen niet.
+- **Zonder namen:** de zinnen zijn vooraf gemaakt; namen zouden een tweede stem geven en in de openbare code komen.
+- **Vooraf gemaakt, niet live:** gratis, werkt op elk toestel en zonder dienst van buiten. Gemaakt met Kokoro-82M (Apache 2.0), stemmen bm_george, bm_lewis en bm_fable. Geen nagemaakte stem van een bekende omroeper: daar is toestemming voor nodig.
+- Per stem één bestand met inhoudsopgave in `public/stem/`, opgehaald zodra er een spel open is en daarna bewaard door de browser. Nieuwe geluiden? Verhoog `OMR_V` in `04-stem-en-wedstrijd.js`. Zolang het bestand er nog niet is, praat de stem van het toestel.
+- **Engels is standaard**, Nederlands (stem van het toestel) blijft een keuze bij Stem. Oude sessies bewaarden altijd `nl`, ook zonder keuze; die krijgen nu ook de omroeper.
+
 ### Startpagina
 - **Spelen staat centraal** als grote spelknop (wens van Patrick, met een spelmenu als voorbeeld); Live kijken, Statistieken en Monitor klein eronder. In de eigen roze stijl gehouden.
 - **Eén stijl voor de hele app** (Patrick, december 2026): belangrijke knoppen roze met een dikke donkere onderrand (`.btn.pri`), de knop die een spel start extra groot (`.btn.big`), al het andere wit en rustig. Per scherm zo min mogelijk roze knoppen, anders valt niets meer op. Kleuren staan als `--knop`, `--rand` en `--dik` bovenaan `stijl.css`.

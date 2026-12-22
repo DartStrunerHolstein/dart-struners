@@ -558,6 +558,13 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     }
 
+    // Omroepers: per stem één geluidsbestand met een inhoudsopgave (gemaakt met een AI-stem, zie BESLISSINGEN.md)
+    if (req.method === 'GET' && /^\/stem\/omroeper-[1-9]\.(json|bin)$/.test(p)) {
+      let buf; try { buf = await fs.promises.readFile(path.join(PUBLIC, p)); } catch { return send(res, 404, { error: 'Niet gevonden' }); }
+      res.writeHead(200, Object.assign({ 'Content-Type': p.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' }, HEADERS));
+      return res.end(buf);
+    }
+
     // Doorgeefprogramma voor de laptop bij het bord: downloaden en bijwerken (zie bord-bestanden.js)
     if (req.method === 'GET' && (p === '/api/bord/versie' || p === '/api/bord/bord.js' || p === '/api/bord/DartStruners-Bord.zip')) {
       try { bordCache = bordCache || bordBestanden(path.join(__dirname, 'bord')); }

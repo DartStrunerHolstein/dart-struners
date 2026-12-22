@@ -55,9 +55,9 @@ function klDart(n,m){const k=KL();if(!k.on)return;if(m===undefined){m=klMod}klMo
   if(msg){k.log.unshift(msg);k.log=k.log.slice(0,6)}
   // geluid: killer geworden, iemand eruit, winnaar
   const nieuwKiller=k.names.findIndex((_,i)=>klKiller(k,i)&&!wasKiller[i]),eruit=k.names.findIndex((_,i)=>k.uit[i]&&!uitVoor[i]);
-  if(k.done){ev({k:'co',who:klN(k.win)+' wint Killer'});say(caller()?klN(k.win)+' wins!':klN(k.win)+' wint!',true)}
-  else if(eruit>=0){ev({k:'kuit',who:klN(eruit)});say(caller()?klN(eruit)+' is out!':klN(eruit)+' ligt eruit!',true)}
-  else if(nieuwKiller>=0){ev({k:'kil',who:klN(nieuwKiller)});say(caller()?klN(nieuwKiller)+' is a killer!':klN(nieuwKiller)+' is killer!',true)}
+  if(k.done){ev({k:'co',who:klN(k.win)+' wint Killer'});say(caller()?klN(k.win)+' wins!':klN(k.win)+' wint!',true,[['winnaar']])}
+  else if(eruit>=0){ev({k:'kuit',who:klN(eruit)});say(caller()?klN(eruit)+' is out!':klN(eruit)+' ligt eruit!',true,[['eruit']])}
+  else if(nieuwKiller>=0){ev({k:'kil',who:klN(nieuwKiller)});say(caller()?klN(nieuwKiller)+' is a killer!':klN(nieuwKiller)+' is killer!',true,[['killer']])}
   if(xy&&k.on&&k.fase==='spel'&&k.darts.length>voor)(k.xy=k.xy||{})[k.darts.length-1]=xy;
   if(!k.on||k.darts.length===0)k.xy={};
   klSave();if(k.done){klHidden=false;render();window.scrollTo(0,0)}else renderOv()}
@@ -65,7 +65,7 @@ function klUndo(){const k=KL();const s=k.hist.pop();if(!s)return;try{Object.assi
 function klBeurtKlaar(){const k=KL();if(!k.on||k.fase!=='spel'||!k.darts.length)return;klBewaar(k);klVolgende(k);k.xy={};msg='Beurt van '+klN(k.cur);klSave();renderOv()}
 function klStart(){const k=KL();k.names=k.names.map(n=>String(n||'').trim()).filter(Boolean).slice(0,KL_SPELERS);
   if(k.names.length<2){msg='Voeg minstens 2 spelers toe';render();return}
-  gate(k.names,names=>{k.names=names;Object.assign(k,{on:true,done:false,fase:'getal',cur:0,nums:[],pts:k.names.map(()=>0),uit:k.names.map(()=>false),darts:[],hist:[],log:[],win:null,xy:{}});
+  gate(k.names,names=>{k.names=names;Object.assign(k,{oid:Math.random().toString(36).slice(2,10),on:true,done:false,fase:'getal',cur:0,nums:[],pts:k.names.map(()=>0),uit:k.names.map(()=>false),darts:[],hist:[],log:[],win:null,xy:{}});
     klMod=1;klHidden=false;klStopConf=false;msg=klN(0)+', gooi met je andere hand voor je getal';klSave();render()})}
 const klSave=()=>save();
 // Camera (Autodarts): pijlen tellen vanzelf mee; pijlen eruit = beurt klaar
