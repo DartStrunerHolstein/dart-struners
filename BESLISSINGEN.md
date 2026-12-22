@@ -29,7 +29,10 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Spelers stoppen en er komt nieuw talent bij** (Patrick): na elk seizoen, met een kans die vanaf 38 jaar oploopt (`stopKans`; geen kaart = eerder, top 32 = later). Voor elke gestopte prof komt een verzonnen talent van 17 tot 21 jaar op Q-School, dat tot zijn 27e naar zijn eigen top groeit. Vanaf 42 leveren spelers langzaam in. Geboortejaren uit Wikidata; onbekende worden geschat en niet getoond. Je eigen darter hoeft nooit te stoppen.
 - Vereenvoudigd: de andere Q-School en de laatste kaarten (Challenge/Development Tour) worden kort uitgerekend; de kalender volgt het schema van 2026, onbekende plaatsen blijven leeg; toernooien waar jij niet aan meedoet altijd op echte lengte.
 - Saves van versie 1 worden bij het starten van de server bijgewerkt (`migreer`); het oude bestand blijft staan als `carriere.json.v1`.
-- Echte namen mogen, **geen foto's of PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.
+- Echte namen mogen, **geen PDC-logo's** (openbare site). Hun sterkte is onze eigen inschatting.
+- **Foto's van een paar toppers als aankleding** (Patrick, december 2026; was: geen foto's). Niet bij iedereen en niet overal. Alleen foto's met een vrije licentie en met bronvermelding: nu 13 van één fotograaf via Wikimedia Commons (CC BY-SA 4.0), bijgesneden zodat er geen goklogo's op staan. Heeft een speler geen foto, dan een dartbord, nooit het gezicht van een ander. Vraagt een speler of de fotograaf om weghalen: bestand in `public/fotos/` en regel in `FOTO` weg.
+- **Beginscherm met tegels zoals in FIFA** (Patrick, december 2026): *Centraal*, in een donkere arena in het eigen roze. Het menu ging van 9 naar 6; Wedstrijden, Prijzengeld en Statistieken zitten onder *Mijn darter*. Eerst alleen het beginscherm; na akkoord de andere schermen in dezelfde stijl (die zijn nu wel al donker).
+- **Tabblad Training** (idee van Patrick, nog niet gebouwd): checkout-spel, later meer trainingsspellen, en je niveau opnieuw meten met 4 keer 501. Dat laatste verandert de afspraak dat het niveau vaststaat; eerst overleggen hoe vaak het mag en of tegenstanders meteen meeveranderen.
 - Best of 9 en 11 zijn nu ook in een gewone wedstrijd te kiezen, zodat die te koppelen is.
 
 ### Startpagina
