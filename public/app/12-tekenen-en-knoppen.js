@@ -7,7 +7,7 @@ function render(){
       if(!m){joinErr='Dat is geen geldige sessielink. Vraag de link of de 6 tekens van de sessie aan je vriend.';render();return}location.href='/s/'+m[1]});
     return}
   if(SPELP){document.body.classList.remove('started');document.getElementById('nav').innerHTML='';
-    document.getElementById('app').innerHTML=`<p class="stat" style="margin-top:8px"><a href="/spelen">← Spelen</a></p>`+(SP().on?'':vProfiel())+vSpel();prBind();
+    document.getElementById('app').innerHTML=`<p class="stat" style="margin-top:8px">${TRAIN?'<a href="/carriere#training">← Training</a>':'<a href="/spelen">← Spelen</a>'}</p>`+(SP().on||TRAIN?'':vProfiel())+vSpel();prBind();
     ['sp1','sp2'].forEach((k,i)=>{const el=document.getElementById(k);if(el)el.addEventListener('input',()=>{SP().names[i]=el.value;spSave()})});
     const dz=document.getElementById('dout');if(dz)dz.addEventListener('change',()=>{S.dout=+dz.value;spSave();render()});
     renderOv();return}

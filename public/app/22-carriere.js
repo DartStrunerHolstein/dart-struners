@@ -60,7 +60,7 @@ async function carrPost(body){let ok=false,fout='',weer=true;
   carrStuur.st=ok?'ok':'fout';carrStuur.fout=fout;if(!ok&&weer)setTimeout(()=>{if(carrStuur.sig===body)carrPost(body)},4000);
   if(monLocal)renderTV();else renderOv()}
 function carrKnop(){const s=carrStuur,m=S.carr.soort==='meting';
-  return`<div class="carst" role="status">${s.st==='ok'?(m?'✓ Je niveau is gemeten':'✓ Verwerkt in je carrière'):s.st==='fout'?'<span class="warn">'+esc(s.fout)+'</span>':'Uitslag verwerken…'}</div><a class="btn pri" href="/carriere">${m?'Verder met je darter':'Naar je carrière'}</a>`}
+  return`<div class="carst" role="status">${s.st==='ok'?(m?'✓ Je niveau is gemeten':'✓ Verwerkt in je carrière'):s.st==='fout'?'<span class="warn">'+esc(s.fout)+'</span>':'Uitslag verwerken…'}</div><a class="btn pri" href="/carriere${m&&S.carr.her?'#training':''}">${m?'Verder met je darter':'Naar je carrière'}</a>`}
 // De sessiepagina als de wedstrijd dicht is
 function vCarrSessie(){const o=getO('X'),k=S.carr,kl=o.win!==null;
   return`<h2>${k.soort==='meting'?'Niveau meten':'Carrièrewedstrijd'}</h2><p class="stat">${esc(k.titel||'')}</p>

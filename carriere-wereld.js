@@ -590,6 +590,13 @@ function legsOk(legs, bo) {
 }
 const speelDoor = (c, rnd) => c.fase === 'tour' ? toernooiLoop(c, rnd) : loop(c, rnd);
 // Verwerkt een uitslag. Dezelfde uitslag twee keer = één keer tellen. Een andere uitslag voor dezelfde wedstrijd = verbeteren.
+// Opnieuw meten (Training) mag alleen als er geen toernooi of speeldag loopt: dan verandert je tegenstander nooit halverwege
+const metenMag = c => !openWed(c) && !c.nu;
+function niveauZetten(c, gem) {
+  if (!metenMag(c)) throw new Error('Speel eerst je toernooi af. Daarna kun je je niveau aanpassen.');
+  if (!(gem >= 15 && gem <= 110)) throw new Error('Meet eerst je niveau');
+  c.niveau = { b: Math.round(gem * 10) / 10, k: 0.6, hoe: 'meting' };
+}
 // Geeft de nieuwe carrière terug (bij verbeteren wordt vanaf de stand van vóór die wedstrijd opnieuw doorgespeeld).
 function uitslag(c, id, u, rnd = Math.random) {
   let w = c.wed.find(x => x.id === id);
@@ -603,7 +610,7 @@ function uitslag(c, id, u, rnd = Math.random) {
     if (c.terug && c.terug.id === id) {
       const oud = JSON.parse(c.terug.z ? zlib.inflateRawSync(Buffer.from(c.terug.z, 'base64')).toString('utf8') : c.terug.c); w = oud.wed.find(x => x.id === id);
       const terug = c.terug; if (!oud.tour) migreer(oud, rnd);
-      vul(w); if (c.in && oud.jaar === c.jaar) oud.in = c.in; speelDoor(oud, rnd); oud.terug = terug;
+      vul(w); oud.niveau = c.niveau; if (c.in && oud.jaar === c.jaar) oud.in = c.in; speelDoor(oud, rnd); oud.terug = terug;
       return { c: oud, verbeterd: true };
     }
     throw new Error('Alleen de uitslag van je laatste wedstrijd kun je nog verbeteren; daarna is er al verder gespeeld');
@@ -667,4 +674,4 @@ function wereld(c) {
   };
 }
 
-module.exports = { kalenderAan, tijd, inschrijven, dagIn, schemaBij, kan, etVeld, startSeizoen, volgendToernooi, ranglijst, kalender, wereld, migreer, naamVan, geldVan, nieuw, verder, uitslag, volgendJaar, view, openWed, gemVan, nodig, legsOk, schoolVan, LANDEN, JIJ };
+module.exports = { metenMag, niveauZetten, kalenderAan, tijd, inschrijven, dagIn, schemaBij, kan, etVeld, startSeizoen, volgendToernooi, ranglijst, kalender, wereld, migreer, naamVan, geldVan, nieuw, verder, uitslag, volgendJaar, view, openWed, gemVan, nodig, legsOk, schoolVan, LANDEN, JIJ };

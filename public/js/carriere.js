@@ -9,7 +9,7 @@
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // Het menu. Onder Mijn darter zitten vier schermen; hun oude adressen (#wed, #geld, #stats) blijven werken
-  const TABS = [['dash', 'Centraal'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Ranglijsten'], ['db', 'Spelers'], ['speler', 'Mijn darter']];
+  const TABS = [['dash', 'Centraal'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Ranglijsten'], ['db', 'Spelers'], ['training', 'Training'], ['speler', 'Mijn darter']];
   const DARTER = [['speler', 'Profiel'], ['wed', 'Wedstrijden'], ['geld', 'Prijzengeld'], ['stats', 'Statistieken']];
   document.documentElement.classList.add('cdonker');
 
@@ -86,12 +86,12 @@
      <label>Leeftijd<input type="text" inputmode="numeric" data-cf="leeftijd" maxlength="2" autocomplete="off" value="${esc(F.leeftijd)}"></label>
      <label>Gooihand<select data-cf="hand">${opt('rechts', 'hand')}Rechts</option>${opt('links', 'hand')}Links</option></select></label></div>
      <h3>Hoe sterk zijn je tegenstanders?</h3>
-     ${keuze('hoe', 'meting', 'Meet mijn niveau', m ? 'Gemeten: gemiddeld <b>' + DS.f1(m.gem) + '</b>. Tegenstanders gooien rond jouw niveau.' : 'Gooi 4 keer 501 uit. Daarna gooien tegenstanders de hele carrière rond jouw niveau.')}
+     ${keuze('hoe', 'meting', 'Meet mijn niveau', m ? 'Gemeten: gemiddeld <b>' + DS.f1(m.gem) + '</b>. Tegenstanders gooien rond jouw niveau.' : 'Gooi 4 keer 501 uit. Daarna gooien tegenstanders rond jouw niveau.')}
      ${F.hoe === 'meting' ? `<div class="row">${knop('meet', m ? 'Opnieuw meten' : 'Meting starten', m ? '' : 'pri', ' type="button"')}</div>` : ''}
      ${keuze('hoe', 'zelf', 'Zelf kiezen', 'Vul het gemiddelde in dat bij je past.')}
      ${F.hoe === 'zelf' ? `<div class="cag"><label>Gemiddelde (15 tot 110)<input type="text" inputmode="decimal" data-cf="niveau" maxlength="5" autocomplete="off" value="${esc(F.niveau)}"></label></div>` : ''}
      ${keuze('hoe', 'realistisch', 'Realistisch', 'Zoals in het echt: op Q-School rond de 70 tot 85, op de Pro Tour tot boven de 100.')}
-     <p class="stat">Hoe hoger de competitie, hoe beter ze worden, in kleine stappen. Dit staat vast voor de hele carrière.</p>
+     <p class="stat">Hoe hoger de competitie, hoe beter ze worden, in kleine stappen. Later opnieuw meten kan bij Training.</p>
      <h3>Hoe lang duren je wedstrijden?</h3>
      ${keuze('lengte', 'echt', 'Echt', 'Q-School best of 9 en 11, Players Championship best of 11, finale best of 15.')}
      ${keuze('lengte', 'kort', 'Verkort', 'Q-School best of 5 en 7, Players Championship best of 7, finale best of 9.')}
@@ -243,7 +243,7 @@
     const c = D.c, s = totaal(), G = c.wed.filter(w => w.st === 'klaar');
     const cel = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
     return `<div class="cz">${czMij(s, G)}
-      ${czNu()}${czNieuws(nuWie())}${czStand()}${czKal()}
+      ${vKeus()}${czNu()}${czNieuws(nuWie())}${czStand()}${czKal()}
       ${czTegel('', 'Mijn darter', 'stats', `<div class="czc">${cel('Gewonnen', s.w + ' van ' + s.n)}${cel('Prijzengeld ' + c.jaar, pond(som(c.prijs.filter(x => x.j === c.jaar))))}${cel("180's", s.t180)}${cel('Hoogste uitgooi', s.hco || '–')}</div>`)}
       ${czTegel('czr', 'Laatste wedstrijden', 'wed', G.length ? `<ul class="czu">${G.slice(-3).reverse().map(x => { const won = x.legs[0] > x.legs[1]; return `<li>${vorm([x])}<span><b>${esc(x.tn)}</b><small>${faseVan(x)} · ${esc(x.ronde)}</small></span><strong aria-label="${won ? 'gewonnen' : 'verloren'}">${x.legs[0]} – ${x.legs[1]}</strong></li>`; }).join('')}</ul>` : '<p>Nog geen wedstrijden gespeeld.</p>')}
     </div>${vNieuws()}`;
@@ -384,6 +384,29 @@
     return { n: L.length, w: L.filter(w => w.legs[0] > w.legs[1]).length, lv: L.reduce((q, w) => q + w.legs[0], 0), lt: L.reduce((q, w) => q + w.legs[1], 0), gem: som('darts') ? som('sum') / som('darts') * 3 : 0,
       f9: f9 ? som('f9s') / f9 * 3 : 0, t180: som('t180'), t140: som('t140'), t100: som('t100'), hco: max('hco'), hi: max('hi'), best: be.length ? Math.min(...be) : 0, uit: dA ? Math.round(som('dHit') / dA * 100) + '%' : '–', top: Math.max(0, ...S.map(gem)), met: S.length };
   }
+  // ---------- training: het checkout-spel en je niveau opnieuw meten ----------
+  const trainL = s => (D.training ? D.training.lijst : []).filter(x => x.s === s);
+  function vKeus() {
+    const T = D.training, k = T && T.keus; if (!k) return '';
+    const n = D.c.niveau, v = Math.round((k.gem - n.b) * 10) / 10;
+    return `<section class="czt czvol czkeus" id="cakeus"><h3 class="czh">Je nieuwe meting</h3><div class="czc"><div><small>Nu</small><b>${DS.f1(n.b)}</b></div><div><small>Gemeten</small><b class="cam">${DS.f1(k.gem)}</b></div></div>
+      <p>${v > 0 ? 'Je gooide beter. Neem je dit over, dan worden je tegenstanders sterker.' : v < 0 ? 'Je gooide minder. Neem je dit over, dan worden je tegenstanders makkelijker.' : 'Precies gelijk gebleven.'}${n.hoe === 'realistisch' ? ' Je stapt dan over van Realistisch naar tegenstanders rond jouw niveau.' : ''}</p>
+      ${T.mag ? '' : '<p><b>Speel eerst je toernooi af.</b> Daarna kun je het nieuwe niveau overnemen.</p>'}
+      <div class="row"><button class="btn pri" data-ca="niveau" data-over="1"${T.mag ? dis() : ' disabled'}>Overnemen</button>${knop('niveau', 'Oude niveau houden')}</div></section>`;
+  }
+  function vTraining() {
+    const T = D.training || { lijst: [], mag: false }, n = D.c.niveau;
+    const co = (px, t, uitleg) => { const L = trainL('co' + px), best = L.reduce((q, x) => Math.max(q, x.v), 0), vijf = L.slice(-5).map(x => x.v);
+      return `<section class="czt czoef"><i class="czb" aria-hidden="true"></i><h3 class="czh">Checkout ${t}</h3><p>${uitleg}</p>
+        <div class="czc"><div><small>Jouw beste</small><b>${L.length ? best + ' van 20' : '–'}</b></div><div><small>${vijf.length > 1 ? 'Laatste ' + vijf.length : 'Laatste'}</small><b>${vijf.length ? vijf.join(' · ') : '–'}</b></div></div>
+        <a class="btn pri" href="/spel?training=${save}&amp;px=${px}">Start training</a></section>`; };
+    const M = trainL('niveau').slice(-5).reverse(), alles = T.lijst.slice(-8).reverse(), NAAM = { co3: 'Checkout 41–60', co6: 'Checkout 61–141', niveau: 'Niveau gemeten' };
+    return `<h2>Training</h2><div class="cz">${vKeus()}${co(3, '41–60', '20 getallen uitgooien, 3 pijlen per getal.')}${co(6, '61–141', '20 getallen uitgooien, 6 pijlen per getal.')}
+      <section class="czt czoef"><h3 class="czh">Meet je niveau</h3><p>Gooi 4 keer 501 uit. Daarna kies je zelf of je tegenstanders meeveranderen.</p>
+        <div class="czc"><div><small>Je niveau nu</small><b>${DS.f1(n.b)}</b></div><div><small>Laatst gemeten</small><b>${M.length ? DS.f1(M[0].v) : '–'}</b></div></div>
+        ${T.mag ? knop('meet', 'Meting starten', 'pri') : '<p><small>Dit kan pas als je toernooi klaar is, zodat je tegenstander niet halverwege verandert.</small></p>'}</section>
+      <section class="czt czvol"><h3 class="czh">Laatste trainingen</h3>${alles.length ? `<ul class="cakl">${alles.map(x => `<li><span>${NAAM[x.s] || ''}<br><small>${datum(x.at)}</small></span><b>${x.s === 'niveau' ? DS.f1(x.v) + ' gemiddeld' : x.v + ' van 20'}</b></li>`).join('')}</ul>` : '<p>Nog niet getraind.</p>'}<small>Je checkout-scores tellen ook mee voor het gewone leaderboard. Trainen verandert niets aan je carrière; alleen een nieuwe meting kan dat, als jij dat kiest.</small></section></div>`;
+  }
   function vStats() {
     const s = totaal(), groep = (n, L) => czVak('czhalf', `<h3 class="czh">${n}</h3><div class="czc">${L.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>`);
     return `<div class="cz">${groep('Wedstrijden', [['Gespeeld', s.n], ['Gewonnen', s.w], ['Legs', s.lv + ' – ' + s.lt]])}${groep('Gemiddelde', [['Alles', DS.f1(s.gem)], ['Eerste 9', DS.f1(s.f9)], ['Beste wedstrijd', DS.f1(s.top)]])}${groep('Hoge scores', [["180's", s.t180], ['140+', s.t140], ['100+', s.t100]])}${groep('Uitgooien', [['Hoogste', s.hco || '–'], ['Raak', s.uit], ['Beste leg', s.best ? s.best + ' pijlen' : '–']])}</div><p class="stat">Je hele carrière. Uitslagen die met de hand zijn ingevoerd tellen mee voor winst en verlies, niet voor de gemiddeldes.</p>`;
@@ -409,7 +432,7 @@
     if (!D) return kop() + `<div class="err">${esc(fout)}</div><div class="row">${knop('haal', 'Opnieuw proberen')}</div>`;
     if (!save) return kop() + vSaves();
     if (!D.c) return kop() + vNieuw();
-    return kop() + (fout ? `<div class="err" role="alert">${esc(fout)}</div>` : '') + (DARTER.some(x => x[0] === tab) ? czMij(totaal(), D.c.wed.filter(w => w.st === 'klaar')) + `<div class="prq carlk czsub">${DARTER.map(([k, l]) => `<button type="button" data-ctb="${k}" aria-pressed="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') + ({ dash: vDash, speler: vSpeler, wed: vWed, toernooi: vToernooi, kal: vKal, rank: vRank, geld: vGeld, db: vDb, stats: vStats }[tab] || vDash)() + vFotos();
+    return kop() + (fout ? `<div class="err" role="alert">${esc(fout)}</div>` : '') + (DARTER.some(x => x[0] === tab) ? czMij(totaal(), D.c.wed.filter(w => w.st === 'klaar')) + `<div class="prq carlk czsub">${DARTER.map(([k, l]) => `<button type="button" data-ctb="${k}" aria-pressed="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') + ({ dash: vDash, speler: vSpeler, wed: vWed, toernooi: vToernooi, kal: vKal, rank: vRank, geld: vGeld, db: vDb, training: vTraining, stats: vStats }[tab] || vDash)() + vFotos();
   }
   const nav = () => save && ik() && D && D.c && van === ik().id ? TABS.map(([k, l]) => { const aan = tab === k || k === 'speler' && DARTER.some(x => x[0] === tab); return `<button data-ctb="${k}" class="${aan ? 'on' : ''}"${aan ? ' aria-current="page"' : ''}>${l}</button>`; }).join('') : '';
 
@@ -420,6 +443,7 @@
     saves: () => { zetSave(0); hand = ''; stop = false; van = ''; D = null; DS.render(); scrollTo(0, 0); },
     meet: () => doe('/meting', { dev: DS.dev() }, speel),
     speel: () => doe('/speel', { dev: DS.dev() }, speel),
+    niveau: t => doe('/niveau', { over: !!t.dataset.over, mid: D.training.keus.mid }),
     verder: () => doe('/verder', {}, () => scrollTo(0, 0)),
     opnieuw: t => doe('/opnieuw', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     seizoen: t => doe('/seizoen', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),

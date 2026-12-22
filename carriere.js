@@ -45,7 +45,10 @@ module.exports = function maakCarriere(deps) {
     const r = (data.list[id] || {})[i + 1], c = r && r.c;
     return c ? { nr: i + 1, naam: c.speler.naam, land: c.speler.land, jaar: c.jaar, kaart: !!c.kaart, wat: c.fase === 'tour' || c.fase === 'einde' ? (c.kaart ? 'Pro Tour' : 'Challenge Tour') : c.school === 'uk' ? 'UK Q-School' : 'European Q-School', n: c.wed.filter(w => w.st === 'klaar').length } : { nr: i + 1, leeg: 1 };
   });
-  const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN });
+  const kijk = r => ({ meting: r && r.meting && r.meting.gem ? { gem: r.meting.gem } : null, c: r && r.c ? W.view(r.c) : null, landen: W.LANDEN,
+    training: r && r.c ? { lijst: (r.train || []).map(({ mid, ...x }) => x), mag: W.metenMag(r.c), keus: r.meting && r.meting.her && r.meting.gem && !r.meting.klaar ? { mid: r.meting.mid, gem: r.meting.gem } : null } : null });
+  // Trainingen bewaren om je vooruitgang te laten zien: van elke soort de laatste 30
+  const trainBij = (r, x) => { const L = r.train = r.train || []; L.push(x); const Z = L.filter(q => q.s === x.s); if (Z.length > 30) L.splice(L.indexOf(Z[0]), 1); };
 
   // De beginstand van een wedstrijd in de sessie. Loopt deze wedstrijd daar al, dan blijft hij staan en gaan we verder.
   function klaarzetten(rec, carr, single) {
@@ -84,7 +87,11 @@ module.exports = function maakCarriere(deps) {
     if (rec.meting && rec.meting.mid === b.mid) {
       const s = b.s && b.s[0] || {}, darts = +s.darts, sum = +s.sum;
       if (!Array.isArray(b.legs) || b.legs[0] !== 4 || sum !== 4 * 501 || !(darts >= 36 && darts < 5000)) throw new Error('Speel eerst 4 legs 501 uit');
-      rec.meting.gem = Math.round(Math.max(15, Math.min(110, sum / darts * 3)) * 10) / 10; bewaar();
+      rec.meting.gem = Math.round(Math.max(15, Math.min(110, sum / darts * 3)) * 10) / 10;
+      if (!rec.meting.klaar) { // nog een keer dezelfde meting (laatste pijl verbeterd of opnieuw verstuurd): geen tweede regel
+        const al = (rec.train || []).find(x => x.mid === b.mid); if (al) al.v = rec.meting.gem; else trainBij(rec, { s: 'niveau', v: rec.meting.gem, at: Date.now(), mid: b.mid });
+      }
+      bewaar();
       return { ok: true, gem: rec.meting.gem };
     }
     if (!rec.c) throw new Error('Deze sessie hoort niet bij een carrière');
@@ -94,7 +101,7 @@ module.exports = function maakCarriere(deps) {
   }
 
   async function route(req, res, p) {
-    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|seizoen|toernooi|tijd|inschrijven|wereld|uitslag|koppel|opnieuw|stop))?$/.exec(p); if (!m) return false;
+    const m = /^\/api\/carriere(?:\/(nieuw|meting|speel|verder|seizoen|toernooi|tijd|inschrijven|wereld|uitslag|koppel|opnieuw|stop|niveau|training))?$/.exec(p); if (!m) return false;
     const id = wie(req); if (!id) { send(res, 401, { error: 'Log eerst in met je spelersprofiel' }); return; }
     const nr = Number(req.headers['x-save'] || 1); if (!(Number.isInteger(nr) && nr >= 1 && nr <= SAVES)) throw new Error('Kies save 1, 2 of 3');
     const van = data.list[id] || {}, rec = van[nr], zet = r => { data.list[id] = van; van[nr] = r; return r; };
@@ -103,10 +110,11 @@ module.exports = function maakCarriere(deps) {
     if (req.method !== 'POST' || !m[1] || m[1] === 'wereld') return false;
     const b = await readBody(req), wat = m[1], dev = /^[a-z0-9]{10}$/.test(b.dev || '') ? b.dev : '';
     if (wat === 'meting') {
-      if (rec && rec.c) throw new Error('Je niveau staat vast voor deze carrière');
+      const her = !!(rec && rec.c);
+      if (her && !W.metenMag(rec.c)) throw new Error('Speel eerst je toernooi af. Daarna kun je je niveau opnieuw meten.');
       const r = rec || zet({});
-      if (!r.meting || r.meting.gem) r.meting = { mid: 'm' + crypto.randomBytes(5).toString('hex'), at: Date.now() };
-      send(res, 200, klaarzetten(r, { soort: 'meting', mid: r.meting.mid, dev, titel: 'Niveau meten · 4 keer 501 uitgooien' }, { names: [splNaam(id), ''], bo: 4, solo: 1 })); return;
+      if (!r.meting || r.meting.gem || !!r.meting.her !== her) r.meting = { mid: 'm' + crypto.randomBytes(5).toString('hex'), at: Date.now(), ...(her ? { her: 1 } : {}) };
+      send(res, 200, klaarzetten(r, { soort: 'meting', mid: r.meting.mid, dev, ...(her ? { her: 1 } : {}), titel: 'Niveau meten · 4 keer 501 uitgooien' }, { names: [splNaam(id), ''], bo: 4, solo: 1 })); return;
     }
     if (wat === 'nieuw') {
       if (rec && rec.c) throw new Error('Op deze plek staat al een carrière');
@@ -117,6 +125,16 @@ module.exports = function maakCarriere(deps) {
       send(res, 200, Object.assign(kijk(r), { saves: overzicht(id), koppelbaar: koppelbaar(id, c) })); return;
     }
     if (!rec || !rec.c) throw new Error('Begin eerst een carrière');
+    if (wat === 'niveau') { // de keuze na opnieuw meten: overnemen of het oude niveau houden
+      const m2 = rec.meting; if (!m2 || !m2.her || !m2.gem || m2.klaar || m2.mid !== b.mid) throw new Error('Deze meting is al verwerkt. Ververs de pagina.');
+      if (b.over === true) W.niveauZetten(rec.c, m2.gem);
+      m2.klaar = 1; bewaar();
+    }
+    if (wat === 'training') { // een afgeronde ronde van het checkout-spel
+      const px = b.px === 6 ? 6 : b.px === 3 ? 3 : 0;
+      if (!px || !Number.isInteger(b.score) || b.score < 0 || b.score > 20) throw new Error('Ongeldige score');
+      trainBij(rec, { s: 'co' + px, v: b.score, at: Date.now() }); bewaar();
+    }
     if (wat === 'speel') {
       const w = W.openWed(rec.c); if (!w) throw new Error('Er staat nu geen wedstrijd klaar');
       send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'tour' ? '' : (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ') + w.ronde },
@@ -148,7 +166,7 @@ module.exports = function maakCarriere(deps) {
       verwerk(rec, w.id, { legs: x.legs, s: x.s, bron: 'koppel', wk: x.k });
     } else if (wat === 'stop') {
       if (b.zeker !== true) throw new Error('Bevestig eerst dat je wilt stoppen');
-      delete rec.c; delete rec.meting; bewaar();
+      delete rec.c; delete rec.meting; delete rec.train; bewaar();
     }
     send(res, 200, Object.assign(kijk(rec), { saves: overzicht(id), koppelbaar: rec.c ? koppelbaar(id, rec.c) : [] }));
   }
