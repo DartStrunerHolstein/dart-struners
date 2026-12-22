@@ -11,7 +11,7 @@
   const TABS = [['dash', 'Dashboard'], ['speler', 'Mijn speler'], ['wed', 'Wedstrijden'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Rankings'], ['geld', 'Prijzengeld'], ['db', 'Spelers'], ['stats', 'Statistieken']];
 
   let D = null, van = '', laden = false, fout = '', bezig = false, tab = 'dash', hand = '', stop = false;
-  let WD = null, wdBij = null, lijst = 'oom', zoek = '', meer = 50, kalF = '', szKeus = ''; // WD: ranglijsten, spelers en kalender, opgehaald bij D = wdBij
+  let WD = null, wdBij = null, lijst = 'oom', zoek = '', meer = 50, kalF = '', szKeus = '', brk = null, brkNaar = true, brkPos = [0, 0]; // brk: gekozen ronde in het schema [deel, ronde] // WD: ranglijsten, spelers en kalender, opgehaald bij D = wdBij
   let F = { naam: '', bijnaam: '', land: 'NED', leeftijd: '', hand: 'rechts', hoe: 'meting', niveau: '', lengte: '', seizoen: '' };
   try { F = Object.assign(F, JSON.parse(get(CK) || '{}')); } catch (e) {}
   // Welke save is open? Onthouden zolang dit tabblad open is, zodat je na een wedstrijd weer in dezelfde save uitkomt
@@ -38,7 +38,7 @@
     DS.render();
   }
   async function doe(pad, body, na) {
-    if (bezig) return; bezig = true; fout = ''; DS.render();
+    if (bezig) return; bezig = true; brk = null; brkNaar = true; fout = ''; DS.render();
     try { const d = await api(pad, body); if (d.c !== undefined) D = d; if (na) na(d); } catch (e) { fout = e.message; }
     bezig = false; DS.render();
   }
@@ -106,6 +106,8 @@
     if (w) return `<section class="can"><small>${w.fase === 'tour' ? '' : esc(w.toernooi) + ' · '}${faseVan(w)} · ${esc(w.ronde)}</small>
       <div class="cavs"><b>${esc(c.speler.naam)}</b><i>tegen</i><b>${esc(w.tn)}</b></div><p>${land(w.tl)} Gooit rond de ${DS.f1(w.gem)} · best of ${w.bo} legs</p>
       ${knop('speel', 'Speel wedstrijd', 'pri big')}
+      ${c.hierna ? `<p class="cana"><small>Win je, dan is dit je volgende tegenstander</small><br><b>${esc(c.hierna.n)}</b> ${land(c.hierna.l)} gooit rond de ${DS.f1(c.hierna.gem)}${c.hierna.van ? `<br><small>Won met ${c.hierna.legs[0]} – ${c.hierna.legs[1]} van ${esc(c.hierna.van)}</small>` : ''}</p>` : ''}
+      ${tab === 'toernooi' ? '' : `<p><button class="lnk" data-ca="schema">Bekijk het schema</button></p>`}
       ${hand === w.id ? handHtml(w) : `<p><button class="lnk" data-ca="hand" data-id="${esc(w.id)}">Al gespeeld? Uitslag invoeren of koppelen</button></p>`}</section>`;
     if (c.tour) return vTourNu();
     if (c.fase === 'klaar') return c.kaart
@@ -220,16 +222,37 @@
       return `<li class="${won ? 'w' : 'v'}"><i>${won ? 'W' : 'V'}</i><span><b>${esc(w.tn)}</b><small>${w.jaar} · ${faseVan(w)} · ${esc(w.ronde)}</small><small>${g}${BRON[w.bron] || ''}</small></span><strong>${w.legs[0]} – ${w.legs[1]}</strong>${tab === 'wed' && D.c.laatste === w.id ? knop('hand', 'Verbeteren', '', ` data-id="${esc(w.id)}"`) : ''}${tab === 'wed' && hand === w.id ? handHtml(w, true) : ''}</li>`; }).join('')}</ul>`;
   }
   function vWed() { return '<h2>Wedstrijden</h2>' + (D.c.open ? vNu() : '') + wedLijst(D.c.wed.filter(w => w.st === 'klaar').reverse(), 'Gespeeld') + '<p class="stat">Alleen de uitslag van je laatste wedstrijd kun je nog verbeteren.</p>'; }
+  // Het schema: elke kolom is een ronde. Je kiest vanaf welke ronde je kijkt; standaard is dat de ronde waarin jij speelt.
+  const KORTR = r => r.startsWith('Laatste ') ? r.slice(8) : r.startsWith('Kwalificatie, ronde ') ? 'Kwal. ' + r.slice(20) : ({ 'Kwalificatie, laatste ronde': 'Kwal. 4', Kwartfinale: 'KF', 'Halve finale': 'HF', Finale: 'Finale' })[r] || r;
+  function vSchema() {
+    return metWereld(() => {
+      const S = WD.schema; if (!S) return '';
+      const mij = p => (p[0] && p[0][2]) || (p[1] && p[1][2]);
+      let std = null; S.delen.forEach((d, i) => d.ron.forEach((R, j) => { if (R.p.some(mij)) std = [i, j]; }));
+      if (!std) { const i = S.delen.length - 1; std = [i, Math.max(0, S.delen[i].ron.length - 4)]; }
+      const [di, ri] = brk && S.delen[brk[0]] && S.delen[brk[0]].ron[brk[1]] ? brk : std, d = S.delen[di];
+      const win = p => !p[1] ? p[0] : !p[0] ? p[1] : p.length < 4 ? null : p[2] > p[3] ? p[0] : p[1];
+      const rij = (x, sc, w, vrij) => `<span class="${w ? 'bw' : ''}${x && x[2] ? ' bj' : ''}"><em>${x ? esc(x[0]) : vrij ? 'vrije ronde' : '…'}</em><b>${sc === undefined ? '' : sc}</b></span>`;
+      const doos = p => { const a = p.length > 3; return `<li${p[0] && p[0][2] || p[1] && p[1][2] ? ' class="mij"' : ''}><div>${rij(p[0], p[2], a && p[2] > p[3], !p[0] && p[1] && !p.nog)}${rij(p[1], p[3], a && p[3] > p[2], !p[1] && p[0] && !p.nog)}</div></li>`; };
+      const K = d.ron.slice(ri).map(R => ({ r: R.r, p: R.p }));
+      let vorig = d.ron[d.ron.length - 1].p; for (const r of d.later) { const W = vorig.map(win), p = []; for (let i = 0; i < W.length; i += 2) p.push(Object.assign([W[i], W[i + 1]], { nog: 1 })); K.push({ r, p }); vorig = p.map(() => [null, null]); }
+      setTimeout(() => { const el = document.getElementById('cabrk'); if (!el) return; const m = el.querySelector('.mij'); if (brkNaar && m) brkPos = [0, Math.max(0, m.offsetTop - el.clientHeight / 2 + 40)]; brkNaar = false; el.scrollLeft = brkPos[0]; el.scrollTop = brkPos[1]; }, 0);
+      return `<h3 class="cah3">Schema</h3><p class="stat">${esc(S.naam)}${S.sub ? ' · ' + esc(S.sub) : ''}. Kies vanaf welke ronde je kijkt en schuif opzij voor de rest.${D.c.lengte === 'kort' ? ' Computers spelen onderling altijd de echte lengte.' : ''}</p>
+       <div class="prq carlk">${S.delen.map((x, i) => x.ron.map((R, j) => `<button type="button" data-ca="brk" data-d="${i}" data-r="${j}" aria-label="${esc(R.r)}" aria-pressed="${i === di && j === ri}" class="${i === di && j === ri ? 'on' : ''}">${esc(KORTR(R.r))}</button>`).join('')).join('')}</div>
+       <div class="cabrk" id="cabrk" tabindex="0" role="region" aria-label="Toernooischema"><div class="cabk">${K.map(x => `<section><h4>${esc(x.r)}</h4><ol>${x.p.map(doos).join('')}</ol></section>`).join('')}</div></div>`;
+    });
+  }
   const VELD = { pc: '128 spelers, 32 geplaatst op de ProTour Order of Merit, de rest geloot', pcf: 'de top 64 van dit seizoen, geplaatst op volgorde', et: '48 spelers: top 16 van de Order of Merit, 16 via de ProTour, 10 via kwalificatie en 6 uit de regio', ct: '128 spelers zonder Tour Card, geloot', dt: 'spelers van 16 tot en met 24 jaar buiten de top 64, geloot' };
   function vToernooi() {
     const t = D.c.tour, e = t && t.volgende; if (!t) return vSchool();
     const M = D.c.wed.filter(w => w.fase === 'tour' && w.jaar === D.c.jaar && w.ev === t.nr && w.st === 'klaar').reverse();
-    return (e ? `<h2>${esc(e.naam)}</h2><p class="stat">${hoofd(e.maand)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>${t.bezig ? vNu() : ''}${M.length ? wedLijst(M, 'Jouw weg') : ''}
-     <table class="tbl"><thead><tr><th class="tn">Ronde</th><th>Best of</th><th>Verliezer krijgt</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>') + `<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
+    return (e ? `<h2>${esc(e.naam)}</h2><p class="stat">${hoofd(e.maand)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>${t.bezig ? vNu() + vSchema() : ''}${M.length ? wedLijst(M, 'Jouw weg') : ''}
+     <table class="tbl"><thead><tr><th class="tn">Ronde</th><th>Best of</th><th>Verliezer krijgt</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>') + (t.bezig ? '' : vSchema()) + `<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
   }
   function vSchool() {
     const c = D.c, namen = d => d.wie.map(x => x.jij ? `<b class="cam">${esc(x.n)}</b>` : esc(x.n)).join(', ');
     return `<h2>${esc(c.school.naam)} ${c.jaar}</h2><p class="stat">${esc(c.school.plaats)} ${c.tour ? '' : ' · ' + esc(c.faseNaam)}${c.dagen ? ' dag ' + c.dag + ' van ' + c.dagen : ''}</p>
+     ${c.tour ? '' : (c.open ? vNu() : '') + vSchema()}
      <details class="cad"${c.dagLijst.length || c.stand1 && c.stand1.n ? '' : ' open'}><summary>Zo werkt Q-School</summary><ul><li><b>First Stage:</b> 3 dagen. Bij de laatste 16 van een dag ben je door. De overige plekken in het veld van 128 gaan naar de hoogste op de puntenlijst.</li><li><b>Final Stage:</b> 4 dagen. De laatste twee van elke dag krijgen een Tour Card. Na dag 4 gaan er nog ${c.school.viaLijst} kaarten naar de hoogste op de Order of Merit.</li><li>Elke gewonnen wedstrijd is 1 punt, behalve in de voorronde. Bij gelijke punten telt het saldo in legs.</li></ul></details>
      ${c.kaarten.length ? `<h3 class="cah3">Tour Cards</h3><ul class="cakl">${c.kaarten.map(k => `<li><span>${k.jij ? `<b class="cam">${esc(k.n)}</b>` : esc(k.n)}</span><small>${esc(k.hoe)}</small></li>`).join('')}</ul>` : ''}
      ${stand(c.stand2, 'Q-School Order of Merit', 'Final Stage')}
@@ -287,6 +310,8 @@
     seizoen: t => doe('/seizoen', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     mee: () => doe('/toernooi', { mee: true, ev: D.c.tour.nr }, () => scrollTo(0, 0)),
     sla: () => doe('/toernooi', { mee: false, ev: D.c.tour.nr }, () => scrollTo(0, 0)),
+    schema: () => { tab = 'toernooi'; brk = null; brkNaar = true; hand = ''; try { history.replaceState(null, '', '#toernooi'); } catch (_) {} DS.render(); scrollTo(0, 0); },
+    brk: t => { brk = [+t.dataset.d, +t.dataset.r]; brkNaar = true; brkPos = [0, 0]; DS.render(); },
     sz: t => { szKeus = t.dataset.sz; DS.render(); }, kalf: t => { kalF = t.dataset.k; DS.render(); },
     lijst: t => { lijst = t.dataset.k; DS.render(); }, meer: () => { meer = 999; DS.render(); },
     hand: t => { hand = hand === t.dataset.id ? '' : t.dataset.id; fout = ''; DS.render(); },
@@ -297,12 +322,13 @@
   };
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-ctb]');
-    if (n) { tab = n.dataset.ctb; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
+    if (n) { tab = n.dataset.ctb; brk = null; brkNaar = true; zoek = ''; meer = 50; hand = ''; stop = false; fout = ''; try { history.replaceState(null, '', '#' + tab); } catch (_) {} DS.render(); scrollTo(0, 0); return; }
     const t = e.target.closest('[data-ca]'); if (t && !t.disabled && DOE[t.dataset.ca]) DOE[t.dataset.ca](t);
   });
   function veld(e) { const k = e.target.dataset && e.target.dataset.cf; if (!k) return; F[k] = e.target.value; put(CK, JSON.stringify(F)); if (e.target.type === 'radio') { e.target.blur(); DS.render(); } }
   // Zoeken werkt de lijst bij zonder het hele scherm te tekenen, anders verdwijnt het toetsenbord
   document.addEventListener('input', e => { if (e.target.id === 'cazoek' && WD) { zoek = e.target.value; document.getElementById('cadb').innerHTML = dbHtml(); } });
+  document.addEventListener('scroll', e => { if (e.target.id === 'cabrk') brkPos = [e.target.scrollLeft, e.target.scrollTop]; }, true);
   document.addEventListener('input', veld); document.addEventListener('change', veld);
   document.addEventListener('submit', e => {
     if (e.target.id === 'cnieuw') {

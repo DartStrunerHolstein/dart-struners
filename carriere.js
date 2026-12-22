@@ -21,6 +21,7 @@ module.exports = function maakCarriere(deps) {
   try {
     const oud = Object.values(data.list).flatMap(x => Object.values(x)).filter(r => r && r.c && r.c.v < 2);
     if (oud.length) { if (!fs.existsSync(bestand + '.v1')) fs.copyFileSync(bestand, bestand + '.v1'); for (const r of oud) W.migreer(r.c); }
+    for (const r of Object.values(data.list).flatMap(x => Object.values(x))) if (r && r.c) W.schemaBij(r.c);
   } catch (e) { console.error('Carrières bijwerken mislukt:', e.message); }
   let timer = null;
   function bewaar() {
