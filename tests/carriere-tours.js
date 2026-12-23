@@ -20,8 +20,8 @@ module.exports = async function () {
   const K = s => W.kalender({ seizoen: s }), tel = (s, k) => K(s).filter(e => e.soort === k).length;
   check('volledig: 15 European, 24 Challenge en 24 Development; kort: 5, 8 en 8', ['et', 'ct', 'dt'].map(k => tel('vol', k) + '/' + tel('kort', k)).join() === '15/5,24/8,24/8');
   check('elke tour is in een kort seizoen evenveel waard', ['et', 'ct', 'dt'].every(k => Math.abs(W.geldVan({ seizoen: 'kort' }, k, 0) * tel('kort', k) - T.SOORT[k].geld[0] * tel('vol', k)) < 500));
-  const M = 'januari februari maart april mei juni juli augustus september oktober november'.split(' ');
-  check('kalender loopt van januari naar november, met de Finals als laatste', K('vol').every((e, i, A) => !i || M.indexOf(e.maand) >= M.indexOf(A[i - 1].maand)) && K('vol').pop().soort === 'pcf');
+  const M = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
+  check('kalender loopt van januari naar december, met de Finals en het WK als laatste', K('vol').every((e, i, A) => !i || M.indexOf(e.maand) >= M.indexOf(A[i - 1].maand)) && K('vol').slice(-2).map(e => e.soort).join() === 'pcf,wk');
 
   let rnd = reeks(31), c = school(maak(rnd), rnd, true); W.startSeizoen(c, null, rnd);
   check('met Tour Card: Challenge Tour wordt vanzelf gespeeld, jij begint op de Pro Tour', E(c).soort === 'pc' && c.klein.some(e => e.s === 'ct'));

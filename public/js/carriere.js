@@ -58,8 +58,10 @@
   const dis = () => bezig ? ' disabled' : '';
   const knop = (a, t, kl, extra) => `<button class="btn ${kl || ''}" data-ca="${a}"${extra || ''}${dis()}>${t}</button>`;
   const pond = v => '£\u00a0' + Number(v || 0).toLocaleString('nl-NL');
-  const MAJ = ['wm', 'uk', 'wmp', 'wgp', 'ek', 'gs']; // de majors: je doet vanzelf mee als je geplaatst bent, inschrijven hoeft niet
-  const lengte = w => w.sets ? `best of ${w.bo} sets (best of ${w.sets} legs per set)` : `best of ${w.bo} legs${w.tm ? ', met twee legs verschil' : ''}`;
+  const MAJ = ['wm', 'uk', 'wmp', 'wgp', 'ek', 'gs', 'wk']; // de majors: je doet vanzelf mee als je geplaatst bent, inschrijven hoeft niet
+  const UIT = ['pl', 'plf', 'ws', 'wsf'], WDF = ['wdp', 'wdg', 'wds', 'lk'], VANZELF = MAJ.concat(UIT); // op uitnodiging: inschrijven hoeft ook niet
+  const BESLIS = 'In de laatste set moet je twee legs voor staan. Bij 5 – 5 beslist één leg.';
+  const lengte = w => w.sets ? `best of ${w.bo} sets (best of ${w.sets} legs per set)${w.bs ? '. ' + BESLIS : ''}` : `best of ${w.bo} legs${w.tm ? ', met twee legs verschil' : ''}`;
   const hoofd = t => t.charAt(0).toUpperCase() + t.slice(1);
   const faseVan = w => w.fase === 'tour' ? esc(w.toernooi) : (w.fase === 'first' ? 'First Stage' : 'Final Stage') + ' dag ' + w.dag;
   const land = l => l ? `<small class="cal" title="${esc((D.landen || {})[l] || l)}">${esc(l)}</small>` : '';
@@ -73,7 +75,7 @@
   const dagLang = d => hoofd(dag(d, { weekday: 'long', day: 'numeric', month: 'long' })), dagKort = d => dag(d, { weekday: 'short', day: 'numeric', month: 'short' });
   const plusDag = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), dagen = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
   const wanneer = e => e.van === e.tot ? dagKort(e.van) : dag(e.van, e.van.slice(0, 7) === e.tot.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'short' }) + ' t/m ' + dag(e.tot, { day: 'numeric', month: 'short' });
-  const SZ = { vol: 'Zoals in het echt. Pro Tour: 34 Players Championships, 15 European Tours, zes majors en de Finals. Challenge en Development Tour: elk 24. Je kiest zelf waar je je voor inschrijft.', kort: 'Pro Tour: 12 Players Championships, 5 European Tours, zes majors en de Finals. Challenge en Development Tour: elk 8. Het prijzengeld per toernooi is hoger, zodat het jaar evenveel waard is.' };
+  const SZ = { vol: 'Zoals in het echt. Pro Tour: 34 Players Championships, 15 European Tours, de majors en het WK. Challenge en Development Tour: elk 24, WDF: 11. Voor de top: 16 avonden Premier League en de World Series. Je kiest zelf waar je je voor inschrijft.', kort: 'Pro Tour: 12 Players Championships, 5 European Tours, de majors en het WK. Challenge en Development Tour: elk 8, WDF: 5. Voor de top: 8 avonden Premier League en de World Series. Het prijzengeld per toernooi is hoger, zodat het jaar evenveel waard is.' };
 
   // ---------- nieuwe carrière ----------
   function vNieuw() {
@@ -122,7 +124,7 @@
       ${knop('speel', 'Speel wedstrijd', 'pri big')}
       ${c.hierna ? `<p class="cana"><small>Win je, dan is dit je volgende tegenstander</small><br><b>${esc(c.hierna.n)}</b> ${land(c.hierna.l)} gooit rond de ${DS.f1(c.hierna.gem)}${c.hierna.van ? `<br><small>Won met ${c.hierna.legs[0]} – ${c.hierna.legs[1]} van ${esc(c.hierna.van)}</small>` : ''}</p>` : ''}
       ${tab === 'toernooi' ? '' : `<p><button class="lnk" data-ca="schema">Bekijk het schema</button></p>`}
-      ${hand === w.id ? handHtml(w) : `<p><button class="lnk" data-ca="hand" data-id="${esc(w.id)}">Al gespeeld? Uitslag invoeren${w.sets || w.tm ? '' : ' of koppelen'}</button></p>`}</section>`;
+      ${hand === w.id ? handHtml(w) : `<p><button class="lnk" data-ca="hand" data-id="${esc(w.id)}">Al gespeeld? Uitslag invoeren${w.sets || w.tm ? '' : ' of koppelen'}</button></p>`}${plTabel(c.tour && c.tour.pl)}</section>`;
     if (c.tour) return vTourNu();
     if (c.fase === 'klaar') return c.kaart
       ? `<section class="can"><small>${esc(c.school.naam)} ${c.jaar}</small><div class="cagr">Tour Card!</div><p>Gefeliciteerd, je bent prof. Je kaart geldt voor ${c.kaart.van} en ${c.kaart.tot}.</p>${start(x => knop('seizoen', 'Naar de Pro Tour', 'pri big', x))}</section>`
@@ -142,7 +144,7 @@
   // Oudere saves hebben nog geen lengte van het seizoen gekozen: dan eerst die vraag, daarna pas de knoppen
   const SOORTN = { pc: 'Players Championship', et: 'European Tour', ct: 'Challenge Tour', dt: 'Development Tour', pcf: 'Finals' };
   const start = f => D.c.seizoen || szKeus ? f(szKeus ? ` data-sz="${szKeus}"` : '') : `<p><b>Hoe lang wil je seizoenen?</b> Dit staat daarna vast.</p>${[['vol', 'Volledig'], ['kort', 'Kort']].map(([k, n]) => `${knop('sz', n + ' seizoen', 'pri', ` data-sz="${k}"`)}<p class="stat">${SZ[k]}</p>`).join('')}`;
-  const uitTekst = p => p.ronde === 'Winnaar' ? 'Gewonnen!' : p.ronde === 'Finale' ? 'Verloren in de finale' : p.ronde.startsWith('Kwalificatie') || p.ronde.startsWith('Voorronde') ? 'Niet gekwalificeerd' : 'Uitgeschakeld: ' + p.ronde.toLowerCase();
+  const uitTekst = p => p.ronde === 'Winnaar' ? 'Gewonnen!' : p.ronde === 'Finale' ? 'Verloren in de finale' : p.ronde.startsWith('Eindstand') ? esc(p.ronde) : p.ronde.startsWith('Kwalificatie') || p.ronde.startsWith('Voorronde') ? 'Niet gekwalificeerd' : 'Uitgeschakeld: ' + p.ronde.toLowerCase();
   function vBalans(b) {
     const c = D.c, volg = c.jaar + 1, knopje = t => knop('opnieuw', t, 'pri big');
     const kaarten = b.promo && b.promo.length ? `<p class="stat">Via de Challenge en Development Tour krijgen een Tour Card: ${b.promo.map(naam).join(', ')}.</p>` : '';
@@ -163,8 +165,19 @@
     const G = D.c.tour && D.c.tour.groep; if (!G) return '';
     return `<table class="czl czgroep"><caption>Jouw groep: alleen nummer 1 gaat door</caption><thead><tr><th>#</th><th class="tn">Speler</th><th class="pt">Punten</th><th class="pt">Legs +/−</th></tr></thead><tbody>${G.map((x, i) => `<tr class="${x.jij ? 'cij' : ''}"><td>${i + 1}</td><td class="tn">${naam(x)} ${land(x.l)}</td><td class="pt">${x.p}</td><td class="pt">${x.s > 0 ? '+' + x.s : x.s}</td></tr>`).join('')}</tbody></table>`;
   }
+  // De stand in de Premier League: de top 4 speelt de Finals
+  function plTabel(L, kop = 'Stand: de top 4 speelt de Finals') {
+    if (!L) return '';
+    return `<table class="czl czgroep"><caption>${kop}</caption><thead><tr><th>#</th><th class="tn">Speler</th><th class="pt">Winst</th><th class="pt">Punten</th></tr></thead><tbody>${L.map((x, i) => `<tr class="${x.jij ? 'cij' : ''}${i === 3 ? ' cagrens' : ''}"><td>${i + 1}</td><td class="tn">${naam(x)} ${land(x.l)}</td><td class="pt">${x.w}</td><td class="pt">${x.p}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const VIAG = {
+    wk: { geplaatst: 'Je bent geplaatst: top 32 van de Order of Merit.', direct: 'Je hebt je geplaatst via de ranglijst.', kwal: 'Je speelt eerst kwalificatie: de laatste kans voor profs, 4 plekken.', ct: 'Je hebt je geplaatst als een van de beste twee van de Challenge Tour.', dt: 'Je hebt je geplaatst als een van de beste twee van de Development Tour.' },
+    wsf: { punten: 'Je hebt je geplaatst via de punten van de World Series.', direct: 'Je hebt je geplaatst via de Order of Merit.', kwal: 'Je speelt eerst kwalificatie: 64 profs voor 4 plekken.' },
+    lk: { geplaatst: 'Je bent geplaatst (top 16 van de WDF-ranglijst) en begint in de tweede ronde.', direct: 'Je hebt je geplaatst via de WDF-ranglijst.', kwal: 'Je speelt eerst kwalificatie: 64 spelers voor 4 plekken.' }
+  };
+  const viaUit = e => e.soort === 'pl' ? 'Je bent uitgenodigd voor de Premier League: acht spelers, elke avond een klein toernooi.' : e.soort === 'plf' ? (e.mag ? 'Je staat bij de top 4 en speelt de Finals.' : 'De top 4 speelt de Finals. Jij hebt het niet gehaald, maar krijgt prijzengeld voor je plaats in de eindstand.') : e.soort === 'ws' ? 'Je bent uitgenodigd als een van de acht beste spelers van de wereld.' : (VIAG[e.soort] || {})[e.via] || '';
   const VIAM = { voor: 'Je begint in de voorronde: 64 spelers voor 8 plekken.', geplaatst: 'Je bent geplaatst op de Order of Merit.', direct: 'Je hebt je geplaatst via de ranglijst.', uk1: 'Je begint in ronde 1.', uk2: 'Je begint in ronde 2.', uk3: 'Je begint in ronde 3.', uk4: 'Je hoort bij de beste 32 en begint in ronde 4.' };
-  const viaMaj = e => e.soort !== 'gs' ? VIAM[e.via] || '' : e.via === 'kwal' ? 'Je speelt eerst kwalificatie om een van de laatste 10 plekken.' : 'Je bent geplaatst door je uitslagen van het afgelopen jaar en begint in een groep van drie.';
+  const viaMaj = e => VIAG[e.soort] ? viaUit(e) : e.soort !== 'gs' ? VIAM[e.via] || '' : e.via === 'kwal' ? 'Je speelt eerst kwalificatie om een van de laatste 10 plekken.' : 'Je bent geplaatst door je uitslagen van het afgelopen jaar en begint in een groep van drie.';
   const VIA = { geplaatst: 'Je bent geplaatst (top 16) en begint in de tweede ronde.', direct: 'Je bent rechtstreeks geplaatst via de ProTour-ranglijst.', kwal: 'Je speelt eerst kwalificatie: 96 spelers voor 10 plekken. Dat zijn drie of vier wedstrijden.' };
   const nog = n => n <= 0 ? 'vandaag' : n === 1 ? 'morgen' : 'over ' + n + ' dagen';
   function vTourNu() {
@@ -172,16 +185,17 @@
     const net = tab === 'dash' || tab === 'toernooi' || tab === 'kal' && !b ? ''  : l && !l.jij ? `<p class="stat">${esc(l.naam)}: gewonnen door <b>${esc(l.wie)}</b>, zonder jou.</p>` : l ? `<section class="can"><small>${esc(l.naam)}</small>${l.jij ? `<div class="cagr">${uitTekst(l.jij)}</div><p>Prijzengeld: <b>${pond(l.jij.geld)}</b></p>${l.jij.los ? '<p class="stat">Dit telt niet voor de ranglijsten: wie geplaatst is, moet eerst een wedstrijd winnen.</p>' : ''}` : ''}${l.jij && l.jij.ronde === 'Winnaar' ? '' : `<p>Winnaar: <b>${esc(l.wie)}</b></p>`}</section>` : '';
     if (b) return net + vBalans(b);
     const kalLink = tab === 'kal' ? '' : '<p><button class="lnk" data-ctb="kal">Open de kalender</button></p>', nu = `<div class="cagr" id="cadag">${dagLang(loopt || t.datum)}</div>`;
-    if (!e) return net + `<section class="can"><small>Vandaag</small>${nu}<p>Dit jaar zijn er geen toernooien meer waar je aan mee kunt doen.</p>${knop('tijd', 'Naar het eind van het seizoen', 'pri big')}${kalLink}</section>`;
-    const geld = `De winnaar krijgt ${pond(e.geld)}.`, tour = e.maj ? '<small>Major</small>' : e.soort === 'et' ? '<small>European Tour</small>' : '', plaats = e.plaats ? ' · ' + esc(e.plaats) : '';
+    const w = t.wdfTip, tip = w ? `<p class="cana"><small>Ook open voor jou, zonder Tour Card</small><br><b>${esc(w.naam)}</b> (WDF) · ${wanneer(w)}${w.plaats ? ' · ' + esc(w.plaats) : ''}<br><button class="lnk" data-ca="in" data-i="${w.i}" data-aan="1"${dis()}>Inschrijven</button></p>` : '';
+    if (!e) return net + `<section class="can"><small>Vandaag</small>${nu}<p>Dit jaar zijn er geen toernooien meer waar je aan mee kunt doen.</p>${knop('tijd', 'Naar het eind van het seizoen', 'pri big')}${tip}${kalLink}</section>`;
+    const geld = `De winnaar krijgt ${pond(e.geld)}.`, tour = e.maj ? '<small>Major</small>' : e.wdf ? '<small>WDF</small>' : e.soort === 'pl' ? '<small>5 punten voor de winnaar, 3 voor de finalist, 2 voor de halve finale</small>' : e.soort === 'ws' ? '<small>World Series</small>' : e.soort === 'et' ? '<small>European Tour</small>' : '', plaats = e.plaats ? ' · ' + esc(e.plaats) : '';
     if (!t.vandaag || loopt) {
       const n = dagen(loopt || t.datum, e.van);
       return net + `<section class="can"><small>Vandaag</small>${nu}<p>Eerstvolgende toernooi: <b>${esc(e.naam)}</b><br>${wanneer(e)}${plaats} · <span id="canog">${nog(n)}</span></p>
-        ${e.maj ? `<p>${viaMaj(e)}</p>` : e.soort === 'pcf' ? `<p>${e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 speelt de Finals. Daar sta je nu niet bij.'}</p>` : `<p>${e.in ? '<b class="cam">✓ Je bent ingeschreven</b>' : 'Je bent nog niet ingeschreven.'} <button class="lnk" data-ca="in" data-i="${e.i}" data-aan="${e.in ? '' : 1}"${dis()}>${e.in ? 'Afmelden' : 'Inschrijven'}</button></p>`}
-        ${knop('tijd', 'Verder', 'pri big')}${kalLink}</section>`;
+        ${e.maj || e.uit ? `<p>${e.maj ? viaMaj(e) : viaUit(e)}</p>` : e.soort === 'pcf' ? `<p>${e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 speelt de Finals. Daar sta je nu niet bij.'}</p>` : `<p>${e.in ? '<b class="cam">✓ Je bent ingeschreven</b>' : 'Je bent nog niet ingeschreven.'} <button class="lnk" data-ca="in" data-i="${e.i}" data-aan="${e.in ? '' : 1}"${dis()}>${e.in ? 'Afmelden' : 'Inschrijven'}</button></p>`}
+        ${e.soort === 'lk' && e.via !== 'kwal' ? `<p>${viaUit(e)}</p>` : ''}${knop('tijd', 'Verder', 'pri big')}${tip}${kalLink}</section>`;
     }
-    return net + `<section class="can"><small>Vandaag · toernooi ${t.no} van ${t.van}</small>${nu}<h3 class="cavd">${esc(e.naam)}</h3>${tour}<p>${wanneer(e)}${plaats}</p><p>${e.soort === 'pcf' ? (e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 van dit seizoen speelt de Finals. Jij hebt het net niet gehaald.') : geld}</p>${e.via ? `<p class="stat">${e.maj ? viaMaj(e) : VIA[e.via]}</p>` : ''}
-      ${!e.mag ? knop('sla', 'Speel zonder mij', 'pri big') : e.soort === 'pcf' || e.maj || e.in ? knop('mee', e.via === 'kwal' ? 'Speel kwalificatie' : 'Speel toernooi', 'pri big') : `<p><b>Je bent nog niet ingeschreven.</b> Dit is je laatste kans.</p>${knop('mee', 'Alsnog meedoen', 'pri big')}`}${e.mag && e.soort !== 'pcf' ? `<p><button class="lnk" data-ca="sla"${dis()}>${e.in ? 'Afmelden en overslaan' : 'Overslaan'}</button></p>` : ''}${kalLink}</section>`;
+    return net + `<section class="can"><small>Vandaag · toernooi ${t.no} van ${t.van}</small>${nu}<h3 class="cavd">${esc(e.naam)}</h3>${tour}<p>${wanneer(e)}${plaats}</p><p>${e.soort === 'pcf' ? (e.mag ? `Je bent geplaatst als ${t.pc.nr}e.` : 'De top 64 van dit seizoen speelt de Finals. Jij hebt het net niet gehaald.') : geld}</p>${e.maj ? `<p class="stat">${viaMaj(e)}</p>` : e.uit || e.soort === 'lk' ? `<p class="stat">${viaUit(e)}</p>` : e.via ? `<p class="stat">${VIA[e.via]}</p>` : ''}
+      ${!e.mag ? knop('sla', 'Speel zonder mij', 'pri big') : e.soort === 'pcf' || e.maj || e.uit || e.in || e.soort === 'lk' && e.via !== 'kwal' ? knop('mee', e.via === 'kwal' ? 'Speel kwalificatie' : 'Speel toernooi', 'pri big') : `<p><b>Je bent nog niet ingeschreven.</b> Dit is je laatste kans.</p>${knop('mee', 'Alsnog meedoen', 'pri big')}`}${e.mag && e.soort !== 'pcf' ? `<p><button class="lnk" data-ca="sla"${dis()}>${e.in ? 'Afmelden en overslaan' : 'Overslaan'}</button></p>` : ''}${kalLink}${plTabel(t.pl)}</section>`;
   }
   function stand(s, titel, uitleg) {
     if (!s || !s.n) return '';
@@ -270,18 +284,20 @@
     if (wdBij !== D) { WD = null; setTimeout(() => { if (D && wdBij !== D) haalWereld(); }, 0); }
     return !WD ? '<p class="empty">Laden…</p>' : WD.mis ? `<div class="row">${knop('haal', 'Opnieuw proberen')}</div>` : f();
   }
-  const UITLEG = { oom: 'Prijzengeld van de laatste twee jaar. De top 64 houdt aan het eind van het jaar zijn Tour Card.', pro: 'Prijzengeld van de Players Championships en de European Tour van de laatste twaalf maanden. Bepaalt wie geplaatst is en wie rechtstreeks naar de European Tour mag.', pc: 'Prijzengeld van de Players Championships van dit seizoen. De top 64 speelt de Players Championship Finals.', et: 'Prijzengeld van de European Tour van dit seizoen.', ct: 'Voor spelers zonder Tour Card. De beste twee zonder kaart worden prof, de top 16 begint in de Final Stage van Q-School.', dt: 'Voor spelers van 16 tot en met 24 jaar. De beste twee zonder kaart worden prof, de top 16 begint in de Final Stage van Q-School.' };
-  const KORTN = { oom: 'Order of Merit', pro: 'ProTour', pc: 'Players Ch.', et: 'European', ct: 'Challenge', dt: 'Development' };
-  const GRENS = { oom: 64, pc: 64, ct: 2, dt: 2 }; // hier komt de roze streep onder
+  const UITLEG = { oom: 'Prijzengeld van de laatste twee jaar. De top 64 houdt aan het eind van het jaar zijn Tour Card.', pro: 'Prijzengeld van de Players Championships en de European Tour van de laatste twaalf maanden. Bepaalt wie geplaatst is en wie rechtstreeks naar de European Tour mag.', pc: 'Prijzengeld van de Players Championships van dit seizoen. De top 64 speelt de Players Championship Finals.', et: 'Prijzengeld van de European Tour van dit seizoen.', ws: 'Punten van de World Series van dit seizoen. De top 24 speelt de World Series Finals. Dit telt niet voor de Order of Merit.', wdf: 'Punten van de WDF-toernooien van dit seizoen, voor spelers zonder Tour Card. De top 44 speelt het WDF World Championship, de top 16 is daar geplaatst.', ct: 'Voor spelers zonder Tour Card. De beste twee zonder kaart worden prof, de top 16 begint in de Final Stage van Q-School.', dt: 'Voor spelers van 16 tot en met 24 jaar. De beste twee zonder kaart worden prof, de top 16 begint in de Final Stage van Q-School.' };
+  const KORTN = { oom: 'Order of Merit', pro: 'ProTour', pc: 'Players Ch.', et: 'European', ct: 'Challenge', dt: 'Development', ws: 'World Series', wdf: 'WDF' };
+  const GRENS = { oom: 64, pc: 64, ct: 2, dt: 2, ws: 24, wdf: 16 }; // hier komt de roze streep onder
   const vRank = () => '<h2>Ranglijsten</h2>' + metWereld(() => {
-    const Q = WD.lijsten.find(x => x.k === lijst) || WD.lijsten[0], me = Q.L.findIndex(x => x.jij);
-    const rij = (x, i) => `<tr class="${x.jij ? 'cij' : ''}${i + 1 === GRENS[Q.k] ? ' cagrens' : ''}"><td>${i + 1}</td><td class="tn">${naam(x)} ${land(x.l)}</td><td class="pt">${pond(x.g)}</td></tr>`;
+    const chips = `<div class="prq carlk">${WD.lijsten.map(x => [x.k, KORTN[x.k]]).concat(WD.pl ? [['pl', 'Premier League']] : []).map(([k, n]) => `<button type="button" data-ca="lijst" data-k="${k}" aria-pressed="${k === lijst}" class="${k === lijst ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    if (lijst === 'pl' && WD.pl) return `${chips}<div class="cz"><section class="czt czvol">${plTabel(WD.pl.L, `Premier League ${D.c.jaar} · ${WD.pl.n} ${WD.pl.n === 1 ? 'avond' : 'avonden'} gespeeld`)}<small>De top 4 van de Order of Merit en vier wildcards. Een wildcard gaat eerst naar wie het afgelopen jaar een major won, daarna naar de volgende op de ranglijst. Elke avond: 5 punten voor de winnaar, 3 voor de finalist, 2 voor de halve finale. De top 4 speelt de Finals. Het prijzengeld telt niet voor de Order of Merit.</small></section></div>`;
+    const Q = WD.lijsten.find(x => x.k === lijst) || WD.lijsten[0], me = Q.L.findIndex(x => x.jij), geldP = v => Q.pt ? v + (v === 1 ? ' punt' : ' punten') : pond(v);
+    const rij = (x, i) => `<tr class="${x.jij ? 'cij' : ''}${i + 1 === GRENS[Q.k] ? ' cagrens' : ''}"><td>${i + 1}</td><td class="tn">${naam(x)} ${land(x.l)}</td><td class="pt">${Q.pt ? x.g : pond(x.g)}</td></tr>`;
     const top = Q.L[0], start = !top || !top.g;
-    return `<div class="prq carlk">${WD.lijsten.map(x => `<button type="button" data-ca="lijst" data-k="${x.k}" aria-pressed="${x.k === Q.k}" class="${x.k === Q.k ? 'on' : ''}">${KORTN[x.k]}</button>`).join('')}</div>
+    return `${chips}
      <div class="cz"><div class="czkol">
-      ${top ? `<section class="czt czs">${beeld(top.jij ? '' : top.n)}<div><h3 class="czh">Nummer 1 · ${esc(Q.naam)}</h3><b class="czg">${esc(top.n)}</b><p>${start ? 'Er is nog niets gespeeld' : pond(top.g)}</p></div></section>` : ''}
-      ${czVak('', `<h3 class="czh">Jouw plek</h3>${me >= 0 ? `<b class="czg cam czplek">${me + 1}e</b><p>${pond(Q.L[me].g)}${GRENS[Q.k] === 64 && me > 63 && Q.L[63].g > Q.L[me].g ? `<br>Tekort voor de top 64: ${pond(Q.L[63].g - Q.L[me].g)}` : ''}</p>` : Q.k === 'ct' || Q.k === 'dt' ? '<p>Je hebt hier dit seizoen nog geen prijzengeld verdiend.</p>' : '<p>Zonder Tour Card sta je niet op deze lijst.</p>'}<small>${UITLEG[Q.k]}</small>`)}</div>
-     <section class="czt czbr"><table class="czl czgr"><thead><tr><th>#</th><th class="tn">Speler</th><th class="pt">Prijzengeld</th></tr></thead><tbody>${Q.L.length ? Q.L.map(rij).join('') : '<tr><td colspan="3">Nog niets gespeeld dit seizoen.</td></tr>'}</tbody></table></section></div>`;
+      ${top ? `<section class="czt czs">${beeld(top.jij ? '' : top.n)}<div><h3 class="czh">Nummer 1 · ${esc(Q.naam)}</h3><b class="czg">${esc(top.n)}</b><p>${start ? 'Er is nog niets gespeeld' : geldP(top.g)}</p></div></section>` : ''}
+      ${czVak('', `<h3 class="czh">Jouw plek</h3>${me >= 0 ? `<b class="czg cam czplek">${me + 1}e</b><p>${geldP(Q.L[me].g)}${GRENS[Q.k] === 64 && me > 63 && Q.L[63].g > Q.L[me].g ? `<br>Tekort voor de top 64: ${pond(Q.L[63].g - Q.L[me].g)}` : ''}</p>` : Q.pt ? '<p>Je hebt hier dit seizoen nog geen punten.</p>' : Q.k === 'ct' || Q.k === 'dt' ? '<p>Je hebt hier dit seizoen nog geen prijzengeld verdiend.</p>' : '<p>Zonder Tour Card sta je niet op deze lijst.</p>'}<small>${UITLEG[Q.k]}</small>`)}</div>
+     <section class="czt czbr"><table class="czl czgr"><thead><tr><th>#</th><th class="tn">Speler</th><th class="pt">${Q.pt ? 'Punten' : 'Prijzengeld'}</th></tr></thead><tbody>${Q.L.length ? Q.L.map(rij).join('') : '<tr><td colspan="3">Nog niets gespeeld dit seizoen.</td></tr>'}</tbody></table></section></div>`;
   });
   // Rondje voor de naam: een foto als we die hebben, anders de voorletters
   const letters = n => n.trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
@@ -294,13 +310,13 @@
     <div class="cz"><section class="czt czvol"><label class="cazk">Zoek op naam of land<input type="search" id="cazoek" autocomplete="off" value="${esc(zoek)}"></label><div id="cadb">${dbHtml()}</div><small>Alle spelers met een Tour Card. Hun gemiddelde past bij jouw niveau; hun sterkte is onze eigen inschatting. Prijzengeld en titels zijn van de laatste twee jaar.</small></section></div>${WD.gestopt.length ? `<details class="cad"><summary>Met pensioen (${WD.gestopt.length})</summary><ul class="cakl">${WD.gestopt.map(x => `<li><span>${esc(x.n)} ${land(x.l)}</span><small>${x.j}${x.lt ? ' · ' + x.lt + ' jaar' : ''}</small></li>`).join('')}</ul></details>` : ''}`);
   // ---------- de kalender: een maand per scherm, tik op een dag of blader ----------
   // Standaard alleen de tours waar jij aan mee mag doen; met de knoppen zie je de rest
-  const KF = { jij: 0, pro: ['pc', 'et', 'pcf'].concat(MAJ), ct: ['ct'], dt: ['dt'] }, MV = { pc: 'Players Championships', et: 'European Tours', ct: 'Challenge Tours', dt: 'Development Tours' };
-  const MAJK = { wm: 'WM', uk: 'UK', wmp: 'WMP', wgp: 'WGP', ek: 'EK', gs: 'GS' };
+  const KF = { jij: 0, pro: ['pc', 'et', 'pcf'].concat(MAJ, UIT), ct: ['ct'], dt: ['dt'], wdf: WDF }, MV = { pc: 'Players Championships', et: 'European Tours', ct: 'Challenge Tours', dt: 'Development Tours', wdf: 'WDF-toernooien' };
+  const MAJK = { wm: 'WM', uk: 'UK', wmp: 'WMP', wgp: 'WGP', ek: 'EK', gs: 'GS', wk: 'WK', plf: 'PL F', ws: 'WS', wsf: 'WS F', wdp: 'WDF', wdg: 'WDF', wds: 'WDF', lk: 'WDF' };
   const kalNu = () => kalF || 'jij', kalOk = e => e.soort === 'qs' || (kalNu() === 'jij' ? WD.mag[e.soort] : KF[kalNu()].includes(e.soort));
   const kalAlles = () => WD.qs.concat(WD.kalender).filter(kalOk), kalMaand = () => kalM || (loopt || WD.vandaag).slice(0, 7);
-  const code = e => e.soort === 'qs' ? 'Q' : e.soort === 'et' ? 'Euro' : e.soort === 'pcf' ? 'Finals' : MAJ.includes(e.soort) ? MAJK[e.soort] : e.soort.toUpperCase() + ' ' + e.naam.replace(/\D/g, '');
-  const kan = e => !!D.c.tour && !D.c.tour.balans && !e.klaar && !(e.nu && D.c.tour.bezig) && e.soort !== 'qs' && e.soort !== 'pcf' && !MAJ.includes(e.soort) && WD.mag[e.soort];
-  const kleur = e => e.klaar ? (e.jij ? 'kj' : 'kk') : e.in || e.soort === 'qs' && D.c.meedoen !== false || e.soort === 'pcf' && WD.mag.pcf || MAJ.includes(e.soort) && WD.mee[e.soort] ? 'ki' : kan(e) ? 'km' : 'kk';
+  const code = e => e.soort === 'qs' ? 'Q' : e.soort === 'et' ? 'Euro' : e.soort === 'pcf' ? 'Finals' : MAJK[e.soort] || e.soort.toUpperCase() + ' ' + e.naam.replace(/\D/g, '');
+  const kan = e => !!D.c.tour && !D.c.tour.balans && !e.klaar && !(e.nu && D.c.tour.bezig) && e.soort !== 'qs' && e.soort !== 'pcf' && !VANZELF.includes(e.soort) && WD.mag[e.soort];
+  const kleur = e => e.klaar ? (e.jij ? 'kj' : 'kk') : e.in || e.soort === 'qs' && D.c.meedoen !== false || e.soort === 'pcf' && WD.mag.pcf || VANZELF.includes(e.soort) && WD.mee[e.soort] ? 'ki' : kan(e) ? 'km' : 'kk';
   function rooster() {
     const m = kalMaand(), eerste = m + '-01', van = plusDag(eerste, -((new Date(eerste + 'T00:00:00Z').getUTCDay() + 6) % 7)), nu = loopt || WD.vandaag, L = kalAlles(); let uit = '';
     for (let d = van, i = 0; i % 7 || i === 0 || d.slice(0, 7) === m; d = plusDag(d, 1), i++) {
@@ -311,15 +327,15 @@
     return ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(x => `<span>${x}</span>`).join('') + uit;
   }
   function kalItem(e) {
-    const uitslag = e.klaar && e.top, st = e.soort === 'qs' ? (e.klaar ? 'Gespeeld' : e.nu ? '<b class="cam">Nu bezig</b>' : '') : e.klaar ? `Gewonnen door ${naam(e.top[0][0])}${e.jij ? ' · jij: ' + (e.jij.ronde === 'Winnaar' ? 'winnaar' : e.jij.ronde.toLowerCase()) : ''}` : e.soort === 'pcf' ? 'Alleen voor de top 64 van de Players Championships' : MAJ.includes(e.soort) ? `Major · ${VELD[e.soort]}${WD.mee[e.soort] ? '<br><b class="cam">Zoals het nu staat doe je mee</b>' : WD.mag[e.soort] ? '<br>Zoals het nu staat ben je niet geplaatst' : ''}` : e.in ? '<b class="cam">✓ Ingeschreven</b>' : '';
-    const k = `<span><b>${esc(e.naam)}</b><small>${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''}${e.geld ? ' · winnaar ' + pond(e.geld) : ''}</small>${st ? `<small>${st}</small>` : ''}</span>`;
-    return uitslag ? `<details class="cakt"><summary>${k}</summary><ul class="cakl">${[['Winnaar', 0], ['Finalist', 1], ['Halve finale', 2], ['Kwartfinale', 3]].map(([t, n]) => `<li><small>${t}</small><span class="cadr">${e.top[n].map(naam).join(', ')}</span></li>`).join('')}</ul></details>`
+    const uitslag = e.klaar && e.top, st = e.soort === 'qs' ? (e.klaar ? 'Gespeeld' : e.nu ? '<b class="cam">Nu bezig</b>' : '') : e.klaar ? `Gewonnen door ${naam(e.top[0][0])}${e.jij ? ' · jij: ' + (e.jij.ronde === 'Winnaar' ? 'winnaar' : e.jij.ronde.toLowerCase()) : ''}` : e.soort === 'pcf' ? 'Alleen voor de top 64 van de Players Championships' : VANZELF.includes(e.soort) ? `${MAJ.includes(e.soort) ? 'Major · ' : ''}${VELD[e.soort]}${WD.mee[e.soort] ? '<br><b class="cam">Zoals het nu staat doe je mee</b>' : WD.mag[e.soort] || UIT.includes(e.soort) && D.c.kaart ? '<br>Zoals het nu staat ben je niet geplaatst' : ''}` : e.in ? '<b class="cam">✓ Ingeschreven</b>' : '';
+    const k = `<span><b>${esc(e.naam)}</b><small>${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''}${e.geld ? ' · winnaar ' + pond(e.geld) : ''}${WDF.includes(e.soort) && e.soort !== 'lk' ? ' · WDF ' + ({ wdp: 'platina', wdg: 'goud', wds: 'zilver' })[e.soort] : ''}</small>${st ? `<small>${st}</small>` : ''}</span>`;
+    return uitslag ? `<details class="cakt"><summary>${k}</summary><ul class="cakl">${[['Winnaar', 0], ['Finalist', 1], ['Halve finale', 2], ['Kwartfinale', 3]].filter(([, n]) => e.top[n]).map(([t, n]) => `<li><small>${t}</small><span class="cadr">${e.top[n].map(naam).join(', ')}</span></li>`).join('')}</ul></details>`
       : `<div class="cakt${e.nu && e.soort === 'qs' ? ' nu' : ''}${kan(e) ? ' kin' : ''}">${k}${kan(e) ? knop('in', e.in ? 'Afmelden' : 'Inschrijven', e.in ? '' : 'pri', ` data-i="${e.i}" data-aan="${e.in ? '' : 1}" aria-label="${e.in ? 'Afmelden voor' : 'Inschrijven voor'} ${esc(e.naam)}"`) : ''}</div>`;
   }
   const vKal = () => `<h2>Kalender ${D.c.jaar}</h2>${D.c.tour && !D.c.tour.balans ? D.c.open ? `<p><b>${esc(D.c.open.toernooi)}</b> is bezig. <button class="lnk" data-ctb="toernooi">Naar je wedstrijd</button></p>` : `<div class="cz">${czNu('czvol czlaag')}</div>` : ''}` + metWereld(() => {
     const m = kalMaand(), L = kalAlles(), M = L.filter(e => kalD ? e.van <= kalD && kalD <= e.tot : e.van.slice(0, 7) === m || e.tot.slice(0, 7) === m), j = +m.slice(5);
-    const soorten = ['pc', 'et', 'ct', 'dt'].map(k => [k, WD.kalender.filter(e => e.soort === k && kan(e))]).filter(([, X]) => X.length);
-    return (WD.kalender.length ? `<div class="prq carlk">${[['jij', 'Voor jou'], ['pro', 'Pro Tour'], ['ct', 'Challenge'], ['dt', 'Development']].map(([k, n]) => `<button type="button" data-ca="kalf" data-k="${k}" aria-pressed="${k === kalNu()}" class="${k === kalNu() ? 'on' : ''}">${n}</button>`).join('')}</div>` : '<p>Zodra je na Q-School kiest hoe lang je seizoenen zijn, komen hier alle toernooien te staan.</p>') + `
+    const soorten = ['pc', 'et', 'ct', 'dt', 'wdf'].map(k => [k, WD.kalender.filter(e => (e.soort === k || k === 'wdf' && WDF.includes(e.soort)) && kan(e))]).filter(([, X]) => X.length);
+    return (WD.kalender.length ? `<div class="prq carlk">${[['jij', 'Voor jou'], ['pro', 'Pro Tour'], ['ct', 'Challenge'], ['dt', 'Development'], ['wdf', 'WDF']].map(([k, n]) => `<button type="button" data-ca="kalf" data-k="${k}" aria-pressed="${k === kalNu()}" class="${k === kalNu() ? 'on' : ''}">${n}</button>`).join('')}</div>` : '<p>Zodra je na Q-School kiest hoe lang je seizoenen zijn, komen hier alle toernooien te staan.</p>') + `
      <div class="cz"><section class="czt czbr"><div class="cakm"><button type="button" class="btn" data-ca="km" data-n="-1" aria-label="Vorige maand"${j === 1 ? ' disabled' : ''}>‹</button><h3 id="camnd" aria-live="polite">${hoofd(dag(m + '-01', { month: 'long', year: 'numeric' }))}</h3><button type="button" class="btn" data-ca="km" data-n="1" aria-label="Volgende maand"${j === 12 ? ' disabled' : ''}>›</button></div>
      <div class="cakr" id="cagrid">${rooster()}</div>
      <p class="cakuit"><span><em class="ki">1</em> je doet mee</span><span><em class="km">1</em> inschrijven kan</span><span><em class="kj">1</em> gespeeld</span><span><em class="kk">1</em> zonder jou</span></p></section><div class="czkol">
@@ -341,7 +357,7 @@
   }
   function vGeld() {
     const P = D.c.prijs, J = [...new Set(P.map(x => x.j))].reverse(), best = P.reduce((q, x) => Math.max(q, x.geld), 0);
-    return `<div class="cats">${tegel('Hele carrière', pond(som(P)))}${tegel('Dit jaar', pond(som(P.filter(x => x.j === D.c.jaar))))}${tegel('Hoogste prijs', pond(best))}${tegel('Toernooien', P.length)}</div><div class="cz">` + (P.length ? J.map(j => { const L = P.filter(x => x.j === j).reverse(); return czVak('czhalf', `<h3 class="czh">${j} · ${pond(som(L))}</h3><ul class="cakl">${L.map(x => `<li><span>${esc(x.naam)}<br><small>${esc(x.ronde)}${x.los ? ' · telt niet voor de ranglijst' : ''}</small></span><b>${pond(x.geld)}</b></li>`).join('')}</ul>`); }).join('') : czVak('czvol', '<p>Nog geen prijzengeld. Dat verdien je op de Pro Tour.</p>')) + '</div>';
+    return `<div class="cats">${tegel('Hele carrière', pond(som(P)))}${tegel('Dit jaar', pond(som(P.filter(x => x.j === D.c.jaar))))}${tegel('Hoogste prijs', pond(best))}${tegel('Toernooien', P.length)}</div><div class="cz">` + (P.length ? J.map(j => { const L = P.filter(x => x.j === j && (x.geld || !x.naam.startsWith('Premier League avond'))).reverse(); return czVak('czhalf', `<h3 class="czh">${j} · ${pond(som(L))}</h3><ul class="cakl">${L.map(x => `<li><span>${esc(x.naam)}<br><small>${esc(x.ronde)}${x.los ? ' · telt niet voor de ranglijst' : ''}</small></span><b>${pond(x.geld)}</b></li>`).join('')}</ul>`); }).join('') : czVak('czvol', '<p>Nog geen prijzengeld. Dat verdien je op de Pro Tour.</p>')) + '</div>';
   }
 
   // ---------- de andere tabbladen ----------
@@ -372,11 +388,13 @@
     });
   }
   const VELD = { pc: '128 spelers, 32 geplaatst op de ProTour Order of Merit, de rest geloot', pcf: 'de top 64 van dit seizoen, geplaatst op volgorde', et: '48 spelers: top 16 van de Order of Merit, 16 via de ProTour, 10 via kwalificatie en 6 uit de regio', ct: '128 spelers zonder Tour Card, geloot', dt: 'spelers van 16 tot en met 24 jaar buiten de top 64, geloot',
-    wm: 'top 24 van de Order of Merit, 8 via de voorronde (nummer 25 tot en met 88)', uk: 'alle profs en 32 spelers zonder Tour Card; de besten stromen later in en elke ronde wordt opnieuw geloot', wmp: 'top 16 van de Order of Merit en 16 via de ProTour', wgp: 'top 16 van de Order of Merit en 16 via de ProTour', ek: 'de top 32 van de European Tour van dit seizoen', gs: '48 spelers in groepen van drie: 38 op uitslagen van het afgelopen jaar en 10 via kwalificatie' };
+    wm: 'top 24 van de Order of Merit, 8 via de voorronde (nummer 25 tot en met 88)', uk: 'alle profs en 32 spelers zonder Tour Card; de besten stromen later in en elke ronde wordt opnieuw geloot', wmp: 'top 16 van de Order of Merit en 16 via de ProTour', wgp: 'top 16 van de Order of Merit en 16 via de ProTour', ek: 'de top 32 van de European Tour van dit seizoen', gs: '48 spelers in groepen van drie: 38 op uitslagen van het afgelopen jaar en 10 via kwalificatie',
+    wk: '128 spelers: 40 via de Order of Merit, 40 via de ProTour, 4 via kwalificatie en de rest uit andere landen, met de beste twee van de Challenge en de Development Tour', pl: 'acht spelers op uitnodiging, elke avond een klein toernooi met punten', plf: 'de top 4 van de Premier League', ws: 'de top 8 van de Order of Merit tegen acht spelers uit de regio', wsf: '32 spelers: 24 via de punten van de World Series, 4 via de Order of Merit en 4 via kwalificatie',
+    wdp: '64 spelers zonder Tour Card, geloot', wdg: '64 spelers zonder Tour Card, geloot', wds: '64 spelers zonder Tour Card, geloot', lk: '48 spelers: 44 via de WDF-ranglijst en 4 via kwalificatie' };
   function vToernooi() {
     const t = D.c.tour, e = t && t.volgende; if (!t) return vSchool();
     const M = D.c.wed.filter(w => w.fase === 'tour' && w.jaar === D.c.jaar && w.ev === t.nr && w.st === 'klaar').reverse();
-    const prijzen = e ? `<section class="czt"><h3 class="czh">Prijzengeld</h3><table class="czl czgr czprijs"><thead><tr><th class="tn">Ronde</th><th>${e.sets ? 'Sets' : 'Best of'}</th><th class="pt">Verliezer</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr class="cij"><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>${e.sets ? `<small>Best of zoveel sets. Een set is best of ${e.sets} legs.</small>` : e.tm ? '<small>Je moet met twee legs verschil winnen. Na drie extra legs beslist één leg.</small>' : ''}</section>` : '';
+    const prijzen = e ? `<section class="czt"><h3 class="czh">Prijzengeld</h3><table class="czl czgr czprijs"><thead><tr><th class="tn">Ronde</th><th>${e.sets ? 'Sets' : 'Best of'}</th><th class="pt">Verliezer</th></tr></thead><tbody>${e.ronden.map(r => `<tr><td class="tn">${r.r}</td><td>${r.bo}</td><td class="pt">${pond(r.geld)}</td></tr>`).join('')}<tr class="cij"><td class="tn"><b>Winnaar</b></td><td></td><td class="pt">${pond(e.geld)}</td></tr></tbody></table>${e.sets ? `<small>Best of zoveel sets. Een set is best of ${e.sets} legs.${e.bs ? ' ' + BESLIS : ''}</small>` : e.tm ? '<small>Je moet met twee legs verschil winnen. Na drie extra legs beslist één leg.</small>' : e.soort === 'pl' ? '<small>De winnaar krijgt ook 5 punten, de finalist 3 en de verliezers van de halve finale 2.</small>' : e.wdf && e.soort !== 'lk' ? '<small>Het prijzengeld per ronde is onze eigen inschatting.</small>' : ''}</section>` : '';
     return `${e ? `<h2>${esc(e.naam)}</h2><p class="stat">${wanneer(e)}${e.plaats ? ' · ' + esc(e.plaats) : ''} · ${VELD[e.soort]}</p>` : '<h2>Seizoen afgelopen</h2><p>De uitslagen staan bij Kalender.</p>'}<div class="cz">${czNu(e ? '' : 'czvol')}${prijzen}</div>${vSchema()}${M.length ? wedLijst(M, 'Jouw weg') : ''}<details class="cad"><summary>Q-School ${D.c.jaar}</summary>${vSchool()}</details>`;
   }
   function vSchool() {
@@ -460,7 +478,7 @@
     opnieuw: t => doe('/opnieuw', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     seizoen: t => doe('/seizoen', { seizoen: t.dataset.sz }, () => scrollTo(0, 0)),
     mee: () => doe('/toernooi', { mee: true, ev: D.c.tour.nr }, () => scrollTo(0, 0)),
-    sla: () => doe('/toernooi', { mee: false, ev: D.c.tour.nr }, d => { if (d.c.tour && !d.c.tour.balans) setTimeout(DOE.tijd, 0); }), // overslaan: meteen door naar het volgende moment
+    sla: () => doe('/toernooi', { mee: false, ev: D.c.tour.nr }, d => { const t = d.c.tour; if (t && !t.balans && !(t.laatst && t.laatst.jij)) setTimeout(DOE.tijd, 0); }), // overslaan: meteen door naar het volgende moment, behalve als er een eindstand te zien is (Premier League)
     tijd: async () => {
       if (bezig) return; const t = D.c.tour; bezig = true; fout = ''; DS.render();
       try { const d = await api('/tijd', { ev: t.nr, datum: t.datum }); if (d.c.tour && !d.c.tour.balans) await loopDagen(t.datum, d.c.tour.datum); D = d; kalM = ''; kalD = ''; } catch (e) { fout = e.message; }

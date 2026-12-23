@@ -53,7 +53,7 @@ setInterval(carrTik,200);
 // Uitslag naar de carrière sturen zodra de wedstrijd klaar is (de server telt elke wedstrijd maar één keer)
 function carrKlaar(){if(!S.carr||!SID||!admin||tv||openId!=='X'||!carrMijn())return;const L=live('X');if(L.o.win===null){if(carrStuur.sig)carrStuur={sig:'',st:'',fout:''};return}
   const M=matchStats('X'),zij=i=>{const o={};for(const k of ['darts','sum','f9s','f9d','t180','t140','t100','hi','hco','dAtt','dHit','best','wDarts','wLegs'])o[k]=M[i][k];return o};
-  const body=JSON.stringify(S.carr.soort==='meting'?{mid:S.carr.mid,game:S.game,dout:S.dout,legs:[L.r.sa,0],s:[zij(0)]}:{mid:S.carr.mid,game:S.game,dout:S.dout,bo:S.single.bo,...(S.single.sets?{sets:S.single.sets}:{}),...(S.single.tm?{tm:1}:{}),legs:[L.o.sa,L.o.sb],s:[zij(0),zij(1)]});
+  const body=JSON.stringify(S.carr.soort==='meting'?{mid:S.carr.mid,game:S.game,dout:S.dout,legs:[L.r.sa,0],s:[zij(0)]}:{mid:S.carr.mid,game:S.game,dout:S.dout,bo:S.single.bo,...(S.single.sets?{sets:S.single.sets}:{}),...(S.single.tm?{tm:1}:{}),...(S.single.bs?{bs:1}:{}),legs:[L.o.sa,L.o.sb],s:[zij(0),zij(1)]});
   if(carrStuur.sig===body)return;carrStuur={sig:body,st:'bezig',fout:''};carrPost(body)}
 async function carrPost(body){let ok=false,fout='',weer=true;
   try{const r=await fetch(API+'/carriere',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body}),d=await r.json().catch(()=>({}));ok=r.ok;weer=r.status>=500||r.status===429;if(!ok)fout=d.error||'Verwerken lukte niet'}

@@ -44,8 +44,10 @@ function getO(id){
 // Sets (alleen in de carrière): S.single.sets = best of zoveel legs per set, S.single.bo telt dan sets. De stand volgt uit wie welke
 // leg uitgooide, dus beurten terugdraaien klopt vanzelf. s = sets, l = legs in deze set, uit = legs vóór deze set
 const SETS=id=>id==='X'&&!!S.single.sets;
-function setStand(list){const n=Math.ceil(S.single.sets/2),z={s:[0,0],l:[0,0],uit:0};
-  for(const x of list||[])if(x.out&&++z.l[x.side]===n){z.s[x.side]++;z.uit+=z.l[0]+z.l[1];z.l=[0,0]}return z}
+// bs (WK): in de laatste set van de wedstrijd moet je twee legs voor staan, tot 5-5; dan beslist één leg
+function setStand(list){const n=Math.ceil(S.single.sets/2),m=Math.ceil(S.single.bo/2)-1,z={s:[0,0],l:[0,0],uit:0};
+  const klaar=k=>{const h=z.l[k],v=h-z.l[1-k];return h>=n&&(!S.single.bs||z.s[0]!==m||z.s[1]!==m||v>=2||h>=n+3)};
+  for(const x of list||[])if(x.out&&++z.l[x.side]&&klaar(x.side)){z.s[x.side]++;z.uit+=z.l[0]+z.l[1];z.l=[0,0]}return z}
 const boTekst=bo=>openId==='X'&&S.single.sets?`Best of ${bo} sets (best of ${S.single.sets} legs)`:`Best of ${bo} legs`+(openId==='X'&&S.single.tm?', twee verschil':'');
 const legNr=L=>L.o.z?`set ${L.o.z.s[0]+L.o.z.s[1]+1}, leg ${L.o.z.l[0]+L.o.z.l[1]+1}`:'leg '+(L.leg+1);
 const legVak=(L,i)=>L.o.z?`Sets <b>${L.o.z.s[i]}</b>${L.o.win===null?` Legs <b>${L.o.z.l[i]}</b>`:''}`:`Legs <b>${legsOf(L.r,i)}</b>`;

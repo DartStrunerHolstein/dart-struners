@@ -96,7 +96,7 @@ module.exports = function maakCarriere(deps) {
     }
     if (!rec.c) throw new Error('Deze sessie hoort niet bij een carrière');
     const w = rec.c.wed.find(x => x.id === b.mid);
-    if (w && (b.bo !== w.bo || (b.sets || 0) !== (w.sets || 0) || (b.tm || 0) !== (w.tm || 0))) throw new Error('Het formaat klopt niet: dit is best of ' + w.bo);
+    if (w && (b.bo !== w.bo || (b.sets || 0) !== (w.sets || 0) || (b.tm || 0) !== (w.tm || 0) || (b.bs || 0) !== (w.bs || 0))) throw new Error('Het formaat klopt niet: dit is best of ' + w.bo);
     return verwerk(rec, b.mid, { legs: b.legs, s: b.s, bron: 'app' });
   }
 
@@ -138,7 +138,7 @@ module.exports = function maakCarriere(deps) {
     if (wat === 'speel') {
       const w = W.openWed(rec.c); if (!w) throw new Error('Er staat nu geen wedstrijd klaar');
       send(res, 200, klaarzetten(rec, { soort: 'wedstrijd', mid: w.id, dev, gem: w.gem, titel: w.toernooi + ' · ' + (w.fase === 'tour' ? '' : (w.fase === 'first' ? 'First' : 'Final') + ' Stage · ') + w.ronde },
-        { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, ...(w.sets ? { sets: w.sets } : {}), ...(w.tm ? { tm: 1 } : {}), solo: 0, mode: '1v1' })); return;
+        { names: [rec.c.speler.naam, w.tn === rec.c.speler.naam ? w.tn + ' (2)' : w.tn], bo: w.bo, ...(w.sets ? { sets: w.sets } : {}), ...(w.tm ? { tm: 1 } : {}), ...(w.bs ? { bs: 1 } : {}), solo: 0, mode: '1v1' })); return;
     }
     if (wat === 'verder') { W.verder(rec.c); bewaar(); }
     else if (wat === 'opnieuw') {
