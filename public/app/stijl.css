@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff3f8,#14060e);--ink:light-dark(#22061a,#ffeaf4);--mut:light-dark(#8c5873,#c99ab3);--line:light-dark(#f7cde0,#3a1429);--card:light-dark(#ffffff,#230a18);--pink:#ff2d8a;--pink2:#c40f63;--hl:#ffe14d;--deep:#1a0512;--rand:#8f0a48;--knop:linear-gradient(#f73a92,#d3146b);--dik:inset 0 2px 0 rgba(255,255,255,.35),0 5px 0 var(--rand);--dun:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 var(--rand);--pinkt:light-dark(#c8136a,#ff2d8a)}
+:root{color-scheme:dark;--bg:#14060e;--ink:#ffeaf4;--mut:#c99ab3;--line:#4b1a35;--card:#2a0c1d;--diep:#1c0812;--pink:#ff2d8a;--pink2:#c40f63;--hl:#ffe14d;--deep:#1a0512;--rand:#8f0a48;--knop:linear-gradient(#f73a92,#d3146b);--dik:inset 0 2px 0 rgba(255,255,255,.35),0 5px 0 var(--rand);--dun:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 var(--rand);--pinkt:#ff2d8a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.cond{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em}
@@ -213,7 +213,7 @@ body:not(.tvm) .hero,body:not(.tvm) main,body:not(.tvm) #ov{zoom:var(--z)}
 .hc b{font:24px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 .hc small{color:var(--mut);font-size:14px;font-weight:600}
 .hc .ha{font-size:30px;color:var(--pink);line-height:1}
-#app a:not(.btn):not(.hc):not(.hplay){color:var(--pinkt);font-weight:700}
+#app a:not(.btn):not(.hc):not(.tl){color:var(--pinkt);font-weight:700}
 .topnav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 14px}
 .inst{display:flex;align-items:center;gap:12px;margin:18px 0 0;max-width:760px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.inst img{width:44px;height:44px;border-radius:11px;flex:none}.inst span{flex:1;display:flex;flex-direction:column;gap:2px}.inst small{color:var(--mut)}.inst .btn{flex:none}
 .prf{max-width:760px;margin:6px 0 18px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:grid;gap:10px}
@@ -522,51 +522,22 @@ body.started nav{padding-top:12px;padding-bottom:14px}
 @media(max-width:600px){.mode.kind{display:flex;flex-wrap:wrap;border-radius:24px}.mode.kind button{flex:1 0 auto;padding-left:12px;padding-right:12px;white-space:nowrap}}
 /* Camera's koppelen (pagina Spelen) */
 .bblok{max-width:760px;margin-top:28px}.bblok details{margin-top:10px}.bblok summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline}.bblok h3{font:18px Anton,sans-serif;text-transform:uppercase;margin:16px 0 6px;color:var(--pinkt)}.bblok ol .row{margin:8px 0 4px}.bblok .row+.stat{margin-top:12px}.bblok ol,.bblok ul{margin:6px 0;padding-left:22px;display:grid;gap:6px}.bblok a.btn{text-decoration:none}
-/* Startpagina: knoppen links, Online rechts (op smalle schermen onder elkaar) */
-.hsplit{display:grid;gap:28px;align-items:start}.hsplit>*{min-width:0}
-@media(min-width:960px){.hsplit{grid-template-columns:minmax(0,1fr) minmax(320px,380px)}}
-.hon .prf{margin:0 0 18px}.hon .olb{margin:0;padding:16px;background:var(--card);border:2px solid var(--line);border-radius:18px}.hon .olb h2{margin-top:0}
-/* Startpagina: Spelen als grote spelknop, de rest klein eronder. De dikke onderrand zakt in als je drukt. */
-.hplay{position:relative;display:grid;place-items:center;align-content:center;gap:8px;min-height:190px;padding:20px 24px 26px;border-radius:32px;text-align:center;text-decoration:none;color:#fff;background:linear-gradient(#ff5ca8,var(--pink) 45%,#e01672);border:4px solid #8f0a48;box-shadow:inset 0 5px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(120,0,60,.35),0 10px 0 #8f0a48,0 20px 34px rgba(255,45,138,.35);transition:transform .1s,box-shadow .1s,filter .15s}
-.hplay b{font:400 clamp(60px,11vw,96px)/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 5px 0 #8f0a48,0 0 2px #8f0a48}
-.hplay small{font:700 16px/1.35 Inter,system-ui,sans-serif;text-shadow:0 1px 2px #8f0a48}
-.hplay:hover{filter:brightness(1.06)}
-.hplay:active{transform:translateY(7px);box-shadow:inset 0 5px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(120,0,60,.35),0 3px 0 #8f0a48}
-.hklein{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:30px 0 18px;padding:0;background:none}
-.hklein a{display:grid;justify-items:center;align-content:center;gap:6px;min-height:96px;padding:12px 6px;border-radius:20px;background:var(--card);border:2px solid var(--line);box-shadow:0 5px 0 var(--line);color:var(--ink);text-decoration:none;text-align:center;transition:transform .1s,box-shadow .1s}
-#app .hklein a:not(.btn):not(.hc):not(.hplay){color:var(--ink)}.hklein svg{color:var(--pink)}.hklein b{font:400 clamp(16px,2.2vw,22px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase}
-.hklein a:hover{border-color:var(--pink)}.hklein a:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
-.hplay:focus-visible,.hklein a:focus-visible{outline:4px solid var(--deep);outline-offset:4px}
-@media(max-width:600px){.hplay{min-height:150px;border-radius:28px}.hplay small{font-size:14px}}
-@media(prefers-reduced-motion:reduce){.hplay,.hklein a{transition:none}}
 /* Online op de startpagina: 'vrij/speelt' onder de naam, zodat lange namen passen */
 .hon .olist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px}.hon .olist .oldot,.hon .olist .btn{grid-row:1/3}.hon .olist .btn{grid-column:3}.hon .olist .oln{align-self:end;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.hon .olist small{grid-column:2;align-self:start}
-/* Kop: overal een smalle balk, op de startpagina het grote logo als één geheel. De letters hebben dezelfde dikke rand als de knoppen. */
-body.home .hin{justify-content:center;gap:clamp(0px,1.5vw,24px);padding-top:clamp(18px,3vw,34px);padding-bottom:clamp(20px,3vw,36px)}
-body.home h1{font-size:clamp(44px,11.6vw,112px);line-height:1.02;flex:none;filter:drop-shadow(0 14px 18px rgba(0,0,0,.4))}
-body.home h1 b,body.home h1 span{display:block;text-shadow:0 .02em 0 var(--rand),0 .04em 0 var(--rand),0 .06em 0 var(--rand),0 .08em 0 var(--rand)}
-body.home h1 b{font-size:1.215em}
-body.home h1 span{text-shadow:0 .02em 0 #7a063c,0 .04em 0 #7a063c,0 .06em 0 #7a063c,0 .08em 0 #7a063c}
-body.home .logo{order:0;width:clamp(150px,44vw,400px);height:auto;flex:0 1 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-body.home #nav{display:none}
 /* Beweging: de pijl vliegt erin, de bal veert mee en de letters krijgen een tik. Tik op het logo = opnieuw gooien. */
 @media (prefers-reduced-motion:no-preference){
-.home .logo{overflow:visible}.home .gooi .dart{transform-box:view-box;transform-origin:220px 138px;animation:worp 1.15s both}
-.home .gooi .bal{transform-box:view-box;transform-origin:272px 280px;animation:klap .6s .4s both}
-.home .gooi h1{animation:tik .4s .4s both}.home .gooi .gat{animation:gat .01s .41s both}@keyframes gat{from{opacity:0}}
+.gooi .dart{transform-box:view-box;transform-origin:220px 138px;animation:worp 1.15s both}
+.gooi .bal{transform-box:view-box;transform-origin:272px 280px;animation:klap .6s .4s both}
+.gooi h2{animation:tik .4s .4s both}.gooi .gat{animation:gat .01s .41s both}@keyframes gat{from{opacity:0}}
 @keyframes worp{0%{transform:translate(-330px,-154px);opacity:0;animation-timing-function:cubic-bezier(.4,0,.9,.7)}12%{opacity:1}36%{transform:none}46%{transform:rotate(5deg)}57%{transform:rotate(-4deg)}69%{transform:rotate(2.5deg)}82%{transform:rotate(-1.2deg)}100%{transform:none}}
 @keyframes klap{0%{transform:none}22%{transform:translate(9px,0) scale(1.05,.93)}48%{transform:translate(-3px,-5px) scale(.98,1.03)}74%{transform:translate(1px,0) scale(1.01,.99)}100%{transform:none}}
 @keyframes tik{0%,100%{transform:none}35%{transform:translateX(-5px) rotate(-.8deg)}}
-.hplay::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:26%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-160%) skewX(-20deg);animation:glans 7s 1.6s infinite;pointer-events:none}
-@keyframes glans{0%{transform:translateX(-160%) skewX(-20deg)}14%,100%{transform:translateX(520%) skewX(-20deg)}}
 }
-.hplay{overflow:hidden}
 /* Kaarten waar je op klikt: zelfde dikke onderrand. De belangrijkste (.pri) is roze, net als Spelen. */
 .hc{box-shadow:0 5px 0 var(--line);margin-bottom:5px}.hc:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
 .hc.pri{background:var(--knop);border:3px solid var(--rand);color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 7px 0 var(--rand);padding:22px 20px}.hc.pri:hover{border-color:var(--rand);filter:brightness(1.07)}.hc.pri:active{box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 2px 0 var(--rand)}
 .hc.pri .hi{background:#fff;color:var(--pink2)}.hc.pri b{font-size:clamp(26px,5vw,34px);line-height:1.1;text-shadow:0 3px 0 var(--rand)}.hc.pri small,.hc.pri .ha{color:#fff}
 .tbl{border-bottom-width:6px}
-@media(max-width:600px){.hklein{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* carrière */
 .can{max-width:760px;background:var(--card);border:2px solid var(--line);border-bottom-width:6px;border-radius:20px;padding:20px;margin:0 0 18px;display:grid;gap:10px;justify-items:center;text-align:center}
 .can>small{color:var(--mut);font-weight:800;font-size:14px}.can p{margin:0;max-width:56ch}.can>.btn{width:100%;max-width:420px}.can .conf{width:100%;text-align:left}
@@ -609,11 +580,11 @@ body.home #nav{display:none}
 @media(min-width:760px){.cakr button{min-height:84px;padding:6px}.cakr em{font-size:13px}}
 
 /* Carrière: donkere arena op alle schermen, en het beginscherm met tegels (public/js/carriere.js) */
-html.cdonker{color-scheme:dark;background:#14060e}
+html.cdonker{background:#14060e}
 .cdonker body{background:radial-gradient(70% 420px at 18% 0,rgba(255,45,138,.20),transparent 75%),radial-gradient(60% 520px at 92% 160px,rgba(143,10,72,.42),transparent 75%),#14060e;min-height:100vh}
 .cdonker main{padding-top:16px}
 .cdonker nav:not(:empty){flex-wrap:nowrap;gap:4px}
-.cdonker nav button{flex:1 1 0;border-radius:6px;padding:0 8px;font:400 18px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.cdonker nav button,.menu a{flex:1 1 0;border-radius:6px;padding:0 8px;font:400 18px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
 .cz{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin:0 0 18px}
 .czk{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .cza{flex:none;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;background:var(--knop);color:#fff;font:400 26px/1 Anton,Impact,sans-serif}
@@ -657,3 +628,42 @@ html.cdonker{color-scheme:dark;background:#14060e}
 /* Training */
 .czoef .btn{justify-content:center;margin-top:auto}.czoef .czb{width:220px;height:220px;opacity:.16}.czoef .czc b{font-size:22px}.czkeus{border-color:var(--pink);background:#3a0f28}.czkeus .czc{display:flex;gap:32px}
 @media(max-width:900px){.czoef{grid-column:1/-1}}@media(max-width:600px){.cdonker nav button{padding:0 2px;font-size:clamp(11px,3.7vw,15px);letter-spacing:0}}
+/* Het vaste menu, de knop rechtsboven en de startpagina (public/app/23-menu-en-start.js) */
+.hin h1{flex:1}.hin h1 a{color:inherit;text-decoration:none}
+.ikk{flex:none;display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;border-radius:10px;background:var(--knop);color:#fff;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif}.ikk.uit{padding:0 14px;font:800 14px Inter,sans-serif;background:var(--diep);border:1px solid #6d2a4f}
+.menu a{display:grid;place-items:center;min-height:44px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#ffd6e8;text-decoration:none;text-align:center}.menu a:hover,.menu button:hover{border-color:var(--pink)}
+.menu a.on{background:var(--knop);border-color:var(--rand);color:#fff;box-shadow:var(--dik)}
+#menu{padding-top:6px}#menu:has(+ #nav:not(:empty)){display:none}
+body:not(:has(#nav:not(:empty))) .topnav a{display:none}body:not(:has(#nav:not(:empty))) .topnav:not(:has(button)){display:none}
+.tl{color:inherit;text-decoration:none;display:flex;justify-content:space-between;gap:10px}.tl i{font-style:normal;color:var(--pinkt)}.tl:focus-visible{outline:3px solid var(--hl);outline-offset:3px}
+.tl::after{content:"";position:absolute;inset:0}.czt:has(>*>.tl:hover),.czt:has(.tl:hover){border-color:var(--pink)}
+.czheld{grid-column:span 8;min-height:360px;justify-content:center;align-items:flex-start;gap:14px;padding:24px;background:linear-gradient(110deg,#7a0f4a,#2a0c1d 62%);border-color:#7a1c50}
+.czheld h2{margin:0;font-size:clamp(52px,7vw,84px);line-height:1;text-shadow:0 5px 0 var(--rand)}.czheld p{max-width:32ch;color:#f0c3d8}
+.czheld .logo{position:absolute;z-index:-1;right:-6px;top:50%;translate:0 -50%;width:54%;height:auto;order:0;overflow:visible;cursor:pointer}
+.czhome .hon h2,.czst .hon h2,.czkol .hon h2{font-size:22px;margin:0 0 8px}.czbron{font-size:12px;font-weight:400;opacity:.8}
+.czst{display:grid;gap:12px;align-content:start}.czst>*,.czkol>*{grid-column:auto;margin:0}.czt>*{max-width:100%}
+.czt h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:0}.czheld h2{font-size:clamp(52px,7vw,84px)}
+.czt .list{margin:0;max-width:none}.czt .list li,.czt .m,.czt .tbl,.czt input,.czt select,.czt .mode:not(.x),.czt .kind,.czt .hc,.czt .lk code,.lt .czt .krk,.czt .krk{background:var(--diep)!important}
+.czt .monb{margin:0;padding:0;border:0;max-width:none}.czt .bblok{margin:0;max-width:none}.czt .prf{margin:0}
+.czt .set{margin:0}.czt .stat{margin:0}.czt .row{margin-top:0}.czt .invbar{margin:0}.czt .btn:not(.pri):not(.danger){background:var(--diep)}
+.czhome .prf,.czkol .prf{margin:0;max-width:none;border-radius:12px}
+.login.czt{max-width:480px}
+/* spel kiezen */
+.czsp5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.czsp5 .czt{grid-column:span 2;min-height:150px;justify-content:flex-end;gap:2px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:linear-gradient(200deg,#7a0f4a,#2a0c1d 70%);border-color:#7a1c50}.czsp5 .czt:nth-child(n+4){grid-column:span 3}
+.czsp5 .czt:hover{border-color:var(--pink)}.czsp5 b{font:400 24px/1.1 Anton,Impact,sans-serif;text-transform:uppercase}.czgr0{position:absolute;z-index:-1;right:12px;top:6px;font:400 72px/1 Anton,Impact,sans-serif;color:var(--pink);opacity:.45}
+/* hoeken als in Carrière: recht in plaats van rond */
+.list li,.m,.tbl,.prf,.hc,.inst,.conf,.champ,.hc .hi,.krk,.kst,.kspl button,.ktrl button,.kdis button,.klive button{border-radius:12px}
+.list li,.m,.tbl,.hc{border-width:1px}.tbl{border-bottom-width:1px}.hc{box-shadow:none;margin-bottom:0}.hc.pri{border-width:3px}
+.kind,.mode,#app .mode:not(.kind),.mode.kind{border-radius:8px;border-width:1px}.kind button,.mode button,.ktabs button{border-radius:6px}
+#app .btn:not(.big),#tv .btn:not(.big){border-radius:10px}.prq button,.spb button,.tvhome,.lswb{border-radius:6px}
+#tv .menu{display:flex;gap:4px;padding:0;margin:0;max-width:none;width:100%;flex:none}
+@media(max-width:900px){.czheld{grid-column:1/-1}.czkol:has(>.so4){display:contents}.ses{display:flex;flex-direction:column}.ses .so1{order:0}.ses .so2{order:1}.ses .czbr{order:2}.ses .so4{order:3}}
+@media(max-width:600px){.cdonker #menu:not(:empty),#tv .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.menu a{font-size:16px}
+.czheld{min-height:270px;padding:18px}.czheld .logo{width:62%;right:-30px;top:36%;opacity:.8}.czheld p{max-width:56%}.czheld .btn.big{width:100%}
+.czsp5{gap:8px}.czsp5 .czt{grid-column:span 3!important;min-height:112px;padding:12px}.czsp5 .czt:first-child{grid-column:1/-1!important}.czsp5 b{font-size:21px}.czgr0{font-size:56px}}
+.czt .err:empty{display:none}.czt .olb{margin:0;padding:0;border:0;background:none;max-width:none}.czt .olb h2{margin-top:0!important}.czt>h2:first-child,.czt>div>h2:first-child{margin-top:0}
+.tvw:has(.menu) .tvhome{display:none}.czsp5 b,.czsp5 small{position:relative}
+.czt .empty{margin:0;padding:6px 0}.login .row{margin:0}
+@media(max-width:900px){.czhome .czs .czf{width:62%;object-position:50% 8%;-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%)}.czhome .czs>div{background:linear-gradient(transparent,rgba(20,6,14,.55) 70%)}.czhome .czs p{max-width:46%}}
+@media(max-width:600px){.hin{gap:8px}.hin h1{font-size:clamp(17px,6vw,26px);white-space:nowrap}body.started #nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.czheld .logo{width:52%;right:-34px;top:32%}.czheld p{max-width:62%}}

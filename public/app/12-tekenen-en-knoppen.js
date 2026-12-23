@@ -1,6 +1,7 @@
 function render(){
   if(tv){refresh();renderTV();return}
   if(!ready){return}
+  menuTeken();
   if(HOME||SPELEN||CARR){document.body.classList.remove('started');document.getElementById('nav').innerHTML=CARR&&window.CR?CR.nav():'';
     document.getElementById('app').innerHTML=HOME?vHome():CARR?(window.CR?CR.html():'<p class="empty">Laden…</p>'):vSpelenPage();prBind();
     const fj=document.getElementById('fjoin');if(fj)fj.addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('jid').value.trim().toLowerCase(),m=/(?:\/s\/)?([a-z0-9]{6})\/?(?:monitor|kijk)?\/?$/.exec(v);
@@ -144,11 +145,11 @@ document.addEventListener('click',e=>{
   if(a==='iostip'){iosTip=true;render();return}
   if(a==='prnew'||a==='prlogin'){prf={mode:a==='prnew'?'nieuw':'login',err:'',busy:false};if(a==='prlogin')splLoad();render();return}
   if(a==='prno'){prf={mode:'',err:'',busy:false};render();return}
-  if(a==='newsess'){newErr='';const old=mijnSess();if(old&&!newConf){newConf=true;render();return}newConf=false;
+  if(a==='newsess'){newErr='';nieuwSoort=t.dataset.soort||'';const old=mijnSess();if(old&&!newConf){newConf=true;render();const c=document.getElementById('nconf');if(c)c.scrollIntoView({block:'nearest'});return}newConf=false;
     (async()=>{try{let code='';try{code=old?localStorage.getItem('dartstruners-pin-'+old)||'':''}catch(_){}
       const r=await fetch('/api/sessie',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oud:old?[{id:old,code}]:[]})});const d=await r.json().catch(()=>({}));
       if(!r.ok||!d.id){newErr=d.error||'Sessie maken lukte niet';render();return}
-      try{if(old){localStorage.removeItem('dartstruners-pin-'+old);localStorage.removeItem('dartstruners-v1-'+old);dropSess(old)}localStorage.setItem('dartstruners-pin-'+d.id,d.code);localStorage.setItem(MIJNK,d.id)}catch(_){}addSess(d.id);location.href='/s/'+d.id}catch(_){newErr='Geen verbinding met de server';render()}})();return}
+      try{if(old){localStorage.removeItem('dartstruners-pin-'+old);localStorage.removeItem('dartstruners-v1-'+old);dropSess(old)}localStorage.setItem('dartstruners-pin-'+d.id,d.code);localStorage.setItem(MIJNK,d.id)}catch(_){}addSess(d.id);soortBewaar(d.id);location.href='/s/'+d.id}catch(_){newErr='Geen verbinding met de server';render()}})();return}
   if(a==='invite'){invite();return}
   if(a==='join'&&remOpen){openId=remOpen;darts=remDarts.filter(x=>x&&typeof x.lab==='string').map(x=>({lab:x.lab,v:+x.v||0,dbl:!!x.dbl}));mod=1;buf='';msg='';edit=null;render();return}
   if(a==='newno'){newConf=false;render();return}

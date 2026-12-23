@@ -53,10 +53,13 @@ function linksHtml(){
    ${pasteOpen&&ADM()?`<textarea id="pastebox" rows="5" placeholder="Plak hier de tekst die je in de claude.ai-versie hebt gekopieerd" style="font:13px ui-monospace,monospace;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></textarea><div class="row"><button class="btn pri" data-a="pastego">Importeren</button><button class="btn" data-a="pasteopen">Annuleren</button></div>`:''}
   </div>`;
 }
+const tegel=h=>h?`<section class="czt">${h}</section>`:'';
+// Sessie: het spel links, lobby, uitnodigen en de sessiegegevens rechts (op de telefoon: lobby, uitnodigen, spel, gegevens)
+const sesVlak=(spel,lob,inv)=>`<div class="cz ses"><div class="czbr czst"><section class="czt">${spel}</section></div><div class="czkol">${lob?`<div class="so1">${tegel(lob)}</div>`:''}${inv?`<div class="so2">${tegel(inv)}</div>`:''}<div class="so4">${tegel(linksHtml())}</div></div></div>`;
 function vSpelers(){
   // Beheer van de hoofdsite = alleen de competitie (+ checkout-leaderboard); al het andere via Spelen
   if(!SID){if(S.kind!=='comp'){S.kind='comp';save()}
-    return`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/kijk">Live kijken</a></p>`+vComp()+`<div style="margin-top:8px">${spTopBlok(3)}${spTopBlok(6)}</div>`+vSplBeheer()+`<p class="stat" style="margin-top:20px">Zelf een potje 1 tegen 1, solo, toernooi of het checkout-spel? Dat gaat via <a href="/spelen">Spelen</a>.</p>`+linksHtml()}
+    return`<p class="stat topnav"><a href="/">← Startpagina</a><a href="/kijk">Live kijken</a></p><div class="cz"><div class="czbr czst"><section class="czt">`+vComp()+`</section>${tegel(spTopBlok(3)+spTopBlok(6))}<section class="czt">`+vSplBeheer()+`</section><p class="stat">Zelf een potje 1 tegen 1, solo, toernooi of het checkout-spel? Dat gaat via <a href="/spelen">Spelen</a>.</p></div><div class="czkol"><section class="czt">`+linksHtml()+'</section></div></div>'}
   if(S.carr)return vCarrSessie();
   if(SID&&S.kind==='comp')S.kind='single';
   const join=remOpen&&!openId&&getO(remOpen)?`<div class="conf" style="max-width:760px;margin:0 0 14px"><p style="margin:0 0 10px">Er loopt een wedstrijd op een ander apparaat: <b>${(()=>{try{const L=live(remOpen);return esc(String(sideName2(remOpen,L,0)))+' – '+esc(String(sideName2(remOpen,L,1)))}catch(e){return'wedstrijd'}})()}</b></p><div class="row"><button class="btn pri" data-a="join">Meedoen</button></div></div>`:'';
@@ -65,15 +68,11 @@ function vSpelers(){
   const lob=window.OL?OL.lobbyHtml():'';
   if(window.OL&&OL.nietHost()&&!(S.kind==='spel'&&SP().on)&&!(S.kind==='killer'&&KL().on)&&!(S.kind==='countup'&&CU().on)){
     if(join&&OL.autoMee(remOpen))setTimeout(()=>{const b=document.querySelector('[data-a="join"]');if(b)b.click()},0);
-    return nav+join+lob+OL.wachtHtml()+linksHtml()}
-  const inv=nav+join+lob+`<div class="row invbar"><button class="btn pri" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Samen spelen of meetellen? Stuur je vriend een link.'}</span></div>`;
+    return nav+join+sesVlak(OL.wachtHtml(),lob,'')}
+  const inv=`<div class="row invbar"><button class="btn pri" data-a="invite">Uitnodigen</button><span class="stat" style="margin:0">${esc(invMsg)||'Samen spelen of meetellen? Stuur je vriend een link.'}</span></div>`;
   const kt=`<div class="mode kind">${[['toernooi','Toernooi'],...(SID?[]:[['comp','Competitie']]),['single','Wedstrijd'],['spel','Checkout-spel'],...(SID?[['killer','Killer'],['countup','Count-up']]:[])].map(([k,l])=>`<button data-kind="${k}" class="${S.kind===k?'on':''}">${l}</button>`).join('')}</div>`;
-  if(S.kind==='spel')return inv+kt+vSpel()+linksHtml();
-  if(S.kind==='killer')return inv+kt+vKiller()+linksHtml();
-  if(S.kind==='countup')return inv+kt+vCountup()+linksHtml();
-  if(S.kind==='single')return inv+kt+vSingle()+linksHtml();
-  if(S.kind==='comp')return kt+vComp()+linksHtml();
-  return inv+kt+vToernooi()+linksHtml();
+  const V=S.kind==='spel'?vSpel:S.kind==='killer'?vKiller:S.kind==='countup'?vCountup:S.kind==='single'?vSingle:vToernooi;
+  return nav+join+sesVlak(kt+V(),lob,inv);
 }
 function vToernooi(){
   if(S.started&&B){
@@ -109,16 +108,15 @@ async function bijwerken(){updBusy=true;updMsg='Nieuwste versie ophalen…';updE
     updBusy=false;updErr=true;updMsg='De website komt niet vanzelf terug. Herstart hem in alwaysdata bij Web → Sites.';render()}
   catch(e){updBusy=false;updErr=true;updMsg='Geen verbinding met de website';render()}}
 function vLogin(){
-  if(SID)return`<div class="login"><h2>Sessie ${esc(SID)}</h2>
+  if(SID)return`<div class="login czt"><h2>Sessie ${esc(SID)}</h2>
    <p>Vul de sessiecode in om deze sessie te beheren en scores in te voeren.</p>
    <form id="flogin" class="row"><input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="Sessiecode" aria-label="Sessiecode"><button class="btn pri">Openen</button></form>
    <div class="err">${esc(loginErr)}</div>
    <p>Alleen kijken? Dat kan zonder code.</p>
    <div class="row"><a class="btn" href="${BP}/kijk">Meekijken</a><a class="btn" href="${BP}/monitor">Monitor-weergave</a></div>
-   <p style="margin-top:18px"><a href="/">← Startpagina</a> · <a href="/spelen">Spelen</a></p></div>`;
-  return`<div class="login"><h2>Inloggen</h2>
+   </div>`;
+  return`<div class="login czt"><h2>Inloggen</h2>
    <p>Vul de beheerderscode in om scores in te voeren en wedstrijden te beheren.</p>
    <form id="flogin" class="row"><input type="password" id="pin" autocomplete="current-password" placeholder="Beheerderscode" aria-label="Beheerderscode"><button class="btn pri">Inloggen</button></form>
-   <div class="err">${esc(loginErr)}</div>
-   <p><a href="/">← Startpagina</a></p></div>`;
+   <div class="err">${esc(loginErr)}</div></div>`;
 }

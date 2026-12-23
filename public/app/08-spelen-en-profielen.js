@@ -5,12 +5,6 @@ function addSess(id){try{const l=mySess().filter(x=>x.id!==id);l.unshift({id,t:D
 const ICO={car:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 3 1.5 5 4.5 5M17 6h4c0 3-1.5 5-4.5 5M12 14v4M8 21h8M9.5 18h5"/>',st:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',kijk:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>',spel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',vr:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.2c3 0 6 1.8 6 5.8"/>',sl:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const hcard=(href,k,t,d,attr)=>`<a class="hc" href="${href}"${attr||''}><span class="hi">${ico(k)}</span><span class="ht"><b>${t}</b><small>${d}</small></span><span class="ha" aria-hidden="true">›</span></a>`;
-function vHome(){
-  // Onder de knoppen: als wie je bent ingelogd. Rechts (op de telefoon: daaronder) wie er online is
-  return`<div class="hsplit"><div><a class="hplay" href="/spelen"><b>Spelen</b><small>Potje met vrienden, checkout-spel, Killer of Count-up</small></a>
-  <nav class="hklein" aria-label="Meer">${[['/carriere','car','Carrière'],['/kijk','kijk','Live kijken'],['/kijk?tab=statistieken','st','Statistieken'],['/monitor','mon','Monitor']].map(([h,k,t])=>`<a href="${h}">${ico(k)}<b>${t}</b></a>`).join('')}</nav>
-  ${vProfiel(1)}${vInstall()}<p class="hfoot"><a href="/beheer">${ico('sl')}<span>Beheer (met code)</span></a></p></div>
-  <aside class="hon" aria-label="Online spelers">${window.OL?OL.spelenHtml():''}</aside></div>`}
 // ---------- installeerbare app ----------
 let instEv=null,iosTip=false;
 const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
@@ -118,16 +112,13 @@ const mijnSess=()=>{try{const x=localStorage.getItem(MIJNK)||'';return /^[a-z0-9
 function dropSess(id){try{localStorage.setItem(SESSK,JSON.stringify(mySess().filter(x=>x.id!==id)));if(localStorage.getItem(MIJNK)===id)localStorage.removeItem(MIJNK)}catch(e){}}
 async function checkSessies(){let ch=false;for(const x of mySess()){try{const r=await fetch('/api/s/'+x.id+'/state',{cache:'no-store'});if(r.status===404){dropSess(x.id);ch=true}}catch(e){}}if(ch)render()}
 function vSpelenPage(){const mine=mijnSess(),L=mySess().filter(x=>x.id!==mine);
-  return`<p class="stat" style="margin-top:8px"><a href="/">← Startpagina</a></p>
-  <h2>Spelen</h2>
+  return`<h2>Spelen</h2><div class="cz"><div class="czbr czst">
+  ${mine?hcard('/s/'+mine,'vr','Verder met je sessie','Sessie '+mine+' · ga verder waar je gebleven was',' style="margin-bottom:0"'):''}
+  <section class="czt"><h3 class="czh">Kies een spel</h3><p>Je krijgt een eigen sessie met een link en een code, zodat vrienden mee kunnen doen.</p>
+  ${newConf?`<div class="conf" id="nconf"><p style="margin:0 0 10px">Je vorige sessie (${esc(mine)}) wordt dan verwijderd, met alles wat erin stond. Doorgaan?</p><div class="row"><button class="btn pri" data-a="newsess" data-soort="${esc(nieuwSoort)}">Ja, nieuwe sessie</button><button class="btn" data-a="newno">Annuleren</button></div></div>`:spelTegels()}
+  <div class="err">${esc(newErr)}</div></section>
+  <section class="czt">${bordBlok()}</section></div>
+  <div class="czkol"><section class="czt hon">${window.OL?OL.spelenHtml():''}</section>
+  <section class="czt"><h3 class="czh">Sessie van een vriend</h3><form id="fjoin" class="row"><input type="text" id="jid" placeholder="Link of sessienaam" autocomplete="off" autocapitalize="none" aria-label="Link of sessienaam, bijvoorbeeld f3gtvh"><button class="btn pri">Openen</button></form><div class="err">${esc(joinErr)}</div></section>
   ${vProfiel()}
-  ${window.OL?OL.spelenHtml():''}
-  <div class="hgrid">${mine?hcard('/s/'+mine,'vr','Verder met je sessie','Sessie '+mine+' · ga verder waar je gebleven was'):''}
-  <button class="hc pri" data-a="newsess"><span class="hi">${ico('vr')}</span><span class="ht"><b>Nieuwe sessie met vrienden</b><small>Toernooi, 1 tegen 1, solo, checkout-spel, Killer of Count-up. Je krijgt een eigen link en code</small></span><span class="ha" aria-hidden="true">›</span></button></div>
-  ${newConf?`<div class="conf" style="max-width:760px;margin-top:10px"><p style="margin:0 0 10px">Je vorige sessie (${esc(mine)}) wordt dan verwijderd, met alles wat erin stond. Doorgaan?</p><div class="row"><button class="btn pri" data-a="newsess">Ja, nieuwe sessie</button><button class="btn" data-a="newno">Annuleren</button></div></div>`:''}
-  <div class="err">${esc(newErr)}</div>
-  <h2 style="margin-top:28px">Sessie van een vriend openen</h2>
-  <form id="fjoin" class="row" style="max-width:560px"><input type="text" id="jid" placeholder="Link of sessienaam, bijv. f3gtvh" autocomplete="off" autocapitalize="none" aria-label="Link of sessienaam"><button class="btn pri">Openen</button></form>
-  <div class="err">${esc(joinErr)}</div>
-  ${bordBlok()}
-  ${L.length?`<h2 style="margin-top:28px">Sessies die je hebt geopend</h2><ul class="list">${L.map(x=>`<li><span class="n"><a href="/s/${x.id}">Sessie ${x.id}</a></span><small style="color:var(--mut);padding-right:12px">${new Date(x.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</small></li>`).join('')}</ul>`:''}`}
+  ${L.length?`<section class="czt"><h3 class="czh">Sessies die je hebt geopend</h3><ul class="list">${L.map(x=>`<li><span class="n"><a href="/s/${x.id}">Sessie ${x.id}</a></span><small style="color:var(--mut);padding-right:12px">${new Date(x.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</small></li>`).join('')}</ul></section>`:''}</div></div>`}

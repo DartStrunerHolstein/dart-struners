@@ -38,10 +38,11 @@ Let op: deze repository is **openbaar**. Zet er geen geheimen, wachtwoorden, pin
 
 ## Open punten
 
+- **Nieuwe stijl (tegels) op alle schermen:** stap 1 (stijl, vast menu, startpagina) gebouwd. Daarna stap 2 (account met *Meet mijn niveau*, los tegen de computer), 3 (bekende toernooien los) en 4 (eigen toernooi met computerspelers), zie `BESLISSINGEN.md`.
 - **Carrière:** stap 1 (Q-School), 2 (Pro Tour), 3a (European, Challenge en Development Tour), 3b (zes majors, met sets) en 4 (WK, Premier League, World Series, WDF) gebouwd; stap 5 staat in `BESLISSINGEN.md`. Nieuwe stijl met tegels klaar op alle schermen; tabblad Training ook (checkout-spel en opnieuw meten); meer trainingsspellen kan later.
 - **Code beter opzetten** (afgesproken december 2026), in stappen, telkens met `npm test` en zonder dat de app anders werkt:
   1. Vangnet: `npm test` + deze afspraken – klaar.
-  2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + JS-bestanden; Killer kwam erbij als `20-killer.js`, Count-up als `21-countup.js`, de carrièrewedstrijd als `22-carriere.js`, opstarten is nu `23-opstarten.js`), samengevoegd door `pagina.js` – klaar.
+  2. App opsplitsen: `public/index.html` → `public/app/` (stijl.css + JS-bestanden; Killer kwam erbij als `20-killer.js`, Count-up als `21-countup.js`, de carrièrewedstrijd als `22-carriere.js`, het menu en de startpagina als `23-menu-en-start.js`, opstarten is nu `24-opstarten.js`), samengevoegd door `pagina.js` – klaar.
   3. Lange regels leesbaar maken.
   4. `server.js` in delen splitsen (opslag, koppelen, sessies, routes).
 - **Online + uitnodigen:** gebouwd (december 2026), zie `BESLISSINGEN.md`. Later eventueel pushmeldingen.

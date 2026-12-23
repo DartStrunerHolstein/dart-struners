@@ -11,7 +11,6 @@
   // Het menu. Onder Mijn darter zitten vier schermen; hun oude adressen (#wed, #geld, #stats) blijven werken
   const TABS = [['dash', 'Centraal'], ['toernooi', 'Toernooi'], ['kal', 'Kalender'], ['rank', 'Ranglijsten'], ['db', 'Spelers'], ['training', 'Training'], ['speler', 'Mijn darter']];
   const DARTER = [['speler', 'Profiel'], ['wed', 'Wedstrijden'], ['geld', 'Prijzengeld'], ['stats', 'Statistieken']];
-  document.documentElement.classList.add('cdonker');
 
   let D = null, van = '', laden = false, fout = '', bezig = false, tab = 'dash', hand = '', stop = false;
   let WD = null, wdBij = null, lijst = 'oom', zoek = '', meer = 50, kalF = '', kalM = '', kalD = '', loopt = '', szKeus = '', brk = null, brkNaar = true, brkPos = [0, 0]; // brk: gekozen ronde in het schema [deel, ronde] // WD: ranglijsten, spelers en kalender, opgehaald bij D = wdBij

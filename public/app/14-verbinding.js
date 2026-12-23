@@ -29,7 +29,7 @@ async function loadState(){
 async function login(p){
   loginErr='';
   try{const r=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:p})});
-    if(r.ok){if(SID)addSess(SID);const d0=await r.json().catch(()=>({}));role=d0.role==='teller'?'teller':'admin';pin=p;try{localStorage.setItem(PINKEY,p)}catch(e){}admin=true;await loadState();ready=true;render();window.scrollTo(0,0);return true}
+    if(r.ok){if(SID)addSess(SID);const d0=await r.json().catch(()=>({}));role=d0.role==='teller'?'teller':'admin';pin=p;try{localStorage.setItem(PINKEY,p)}catch(e){}admin=true;await loadState();soortZet();ready=true;render();window.scrollTo(0,0);return true}
     const d=await r.json().catch(()=>({}));loginErr=d.error||'Inloggen mislukt';
   }catch(e){loginErr='Geen verbinding met de server'}
   admin=false;ready=true;render();return false;

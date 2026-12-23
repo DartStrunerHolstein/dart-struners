@@ -58,9 +58,16 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - Per stem één bestand met inhoudsopgave in `public/stem/`, opgehaald zodra er een spel open is en daarna bewaard door de browser. Nieuwe geluiden? Verhoog `OMR_V` in `04-stem-en-wedstrijd.js`. Zolang het bestand er nog niet is, praat de stem van het toestel.
 - **Engels is standaard**, Nederlands (stem van het toestel) blijft een keuze bij Stem. Oude sessies bewaarden altijd `nl`, ook zonder keuze; die krijgen nu ook de omroeper.
 
-### Startpagina
+### Nieuwe stijl: tegels op alle schermen (december 2026)
+- **De hele website in de stijl van Carrière** (Patrick, gekozen uit drie voorbeelden: A, Tegels). De app is daardoor altijd donker en volgt licht/donker van het toestel niet meer. De PDF van de competitie blijft wit.
+- **Eén vast menu op elke pagina:** Start, Spelen, Carrière, Live, Statistieken, Competitie. Carrière en een lopend toernooi hebben hun eigen menu op die plek, met links terug. Bij één wedstrijd volgen, op de monitor en in het scorescherm staat er geen menu.
+- **Startpagina:** Spelen blijft het grootst (met de bal en de pijl), daarnaast Carrière, wat er nu live is, Online, de competitiestand en je laatste wedstrijden. Alles komt uit gegevens die al openbaar waren.
+- **Spel kiezen op Spelen:** de vijf spellen zijn tegels; een tik maakt een sessie waarin dat spel al klaarstaat. De knop "Nieuwe sessie" is daardoor weg.
+- **Bouwplan daarna** (akkoord Patrick), elke stap los te testen: (2) account met *Meet mijn niveau* en los spelen tegen de computer (op jouw niveau, aan te passen; bestaande carrières: per carrière vragen of het nieuwe niveau overgenomen wordt); (3) kopje **Toernooien**: WK, Premier League en de zes majors los te spelen; (4) eigen toernooi met vrienden, de computer vult lege plekken. Toernooien komt pas in het menu als het werkt.
+
+### Startpagina (eerder)
 - **Spelen staat centraal** als grote spelknop (wens van Patrick, met een spelmenu als voorbeeld); Live kijken, Statistieken en Monitor klein eronder. In de eigen roze stijl gehouden.
-- **Eén stijl voor de hele app** (Patrick, december 2026): belangrijke knoppen roze met een dikke donkere onderrand (`.btn.pri`), de knop die een spel start extra groot (`.btn.big`), al het andere wit en rustig. Per scherm zo min mogelijk roze knoppen, anders valt niets meer op. Kleuren staan als `--knop`, `--rand` en `--dik` bovenaan `stijl.css`.
+- **Knoppen** (Patrick, december 2026): belangrijke knoppen roze met een dikke donkere onderrand (`.btn.pri`), de knop die een spel start extra groot (`.btn.big`), al het andere wit en rustig. Per scherm zo min mogelijk roze knoppen, anders valt niets meer op. Kleuren staan als `--knop`, `--rand` en `--dik` bovenaan `stijl.css`.
 - **Logo en kop:** groot logo alleen op de startpagina, elders een smalle balk; geen uitlegtekst en geen sterretjes meer. De pijl vliegt erin bij het openen en als je op het logo tikt. Wie op het apparaat 'minder beweging' heeft aanstaan, ziet geen animatie.
 - **Geen losse knop Checkout-spel meer op Spelen** (Patrick): het is één van de spellen binnen een sessie. De pagina `/spel` blijft bestaan voor wie de link heeft.
 
