@@ -417,7 +417,8 @@ body.kijk .tvr{font-size:min(15vw,19vh)}
 .tvsp .tvboard{width:min(19vw,44vh)}
 .tvm2.wb .tvr{font-size:min(10vw,21vh)}.tvsp .tvm2.wb .tvr{font-size:min(7.2vw,19vh)}
 .tvm2.wb .tvck{font-size:clamp(11px,min(1.6vw,3vh),32px)}.tvsp .tvm2.wb .tvn{font-size:clamp(14px,min(2.4vw,4.4vh),56px)}
-.tvboard .bnum text{fill:#f3e9f0;font:700 13px Inter,sans-serif;text-anchor:middle}
+.dpin.new .dschaduw{animation:dschad .45s ease-out both}
+@keyframes dschad{0%,55%{opacity:0}100%{opacity:.5}}
 .dpin.old{opacity:.35}
 .dpin.new .dfly{animation:dthrow .45s cubic-bezier(.2,.8,.3,1) both}
 .dpin.new .dring{animation:dhit .55s ease-out .38s both}

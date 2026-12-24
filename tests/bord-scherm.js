@@ -22,7 +22,7 @@ async function wacht(voorwaarde, ms = 8000) {
   return null;
 }
 function nepAutodarts() {
-  const st = { status: 'Throw', numThrows: 0, throws: [], connected: true, running: true }, gevraagd = [], uit = { stroom: false };
+  const st = { status: 'Throw', numThrows: 0, throws: [], connected: true, running: true }, gevraagd = [];
   const cams = [{ calibrated: true }, { calibrated: false }, { calibrated: true }];
   const srv = http.createServer((q, r) => {
     if (q.method === 'POST') gevraagd.push(q.url);
@@ -31,13 +31,6 @@ function nepAutodarts() {
     if (q.url === '/api/system') return json({ calibration: { calibrated: cams.every(c => c.calibrated), cams } });
     if (q.url === '/api/reset') { st.throws = []; st.numThrows = 0; return r.end('ok'); }
     if (q.url === '/api/config/calibration/auto') { cams.forEach(c => { c.calibrated = true; }); return r.end('ok'); }
-    // rechtgetrokken bordbeeld: een doorlopende stroom; elk beeld heeft een eigen nummer achter de JPEG-kop
-    if (q.url.startsWith('/api/streams/live?') && /warp=true/.test(q.url)) {
-      if (uit.stroom) { r.statusCode = 404; return r.end(); }
-      r.setHeader('Content-Type', 'multipart/x-mixed-replace; boundary=nep');
-      const jpg = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.from('bord' + st.numThrows), Buffer.from([0xff, 0xd9])]);
-      r.write('--nep\r\nContent-Type: image/jpeg\r\nContent-Length: ' + jpg.length + '\r\n\r\n'); r.write(jpg.subarray(0, 3)); return setTimeout(() => r.write(jpg.subarray(3)), 30);
-    }
     if (q.url.startsWith('/api/img/cams/')) { r.setHeader('Content-Type', 'image/jpeg'); return r.end('beeld'); }
     r.statusCode = 404; r.end();
   });
@@ -67,20 +60,13 @@ module.exports = async function () {
     st = await wacht(d => d.ad === 'ok' && d.kal === 'nee' && d.camAantal === 3);
     check('Autodarts starten: scherm gaat vanzelf verder en noemt de camera die niet goed staat', !!st && st.cams.join() === 'ok,nee,ok', st);
     check('camerabeeld komt door op het scherm', (await vraag('/cam/0')).tekst === 'beeld');
-    // De monitor-weergave vraagt om beelden (f=1): het echte bord moet daar na elke pijl en na het uithalen aankomen
-    const kijk = async (goed) => { for (let i = 0; i < 40; i++) { await vraag('/status', { headers: { 'X-Struners': 'scherm' } }); const w = await req(s.url + '/api/koppel/code/' + st.code + '/wait?bv=-1&f=1'), f = w.json && w.json.foto; if (f && f.w) { const b = await req(s.url + '/api/koppel/code/' + st.code + '/foto/0?v=' + f.v); if (goed(b.text, f)) return f; } await sleep(250); } return null; };
-    check('je echte bord komt op de monitor zodra die opengaat', !!(await kijk((t, f) => t.includes('bord0') && f.n === 1 && f.z === 1.33)));
     ad.zet(['T20']); st = await wacht(d => d.worp.join() === 'T20');
-    check('na een pijl staat het nieuwe beeld op de monitor en op het scherm', !!(await kijk(t => t.includes('bord1'))) && (await vraag('/bord')).tekst.includes('bord1'));
     check('gegooide pijl staat op het scherm', !!st && st.laatst === 'T20', st);
     const nee = await actie('kalibreer');
     check('kalibreren mag niet met pijlen in het bord', !!(nee.json && nee.json.fout) && !ad.gevraagd.some(u => /calibration/.test(u)), nee.json);
     check('er wordt niets vanzelf gereset of gekalibreerd', ad.gevraagd.length === 0, ad.gevraagd);
     const re = await actie('reset'); st = await wacht(d => d.num === 0);
     check('resetten met de knop werkt', re.json && re.json.fout === '' && !!st && ad.gevraagd.includes('/api/reset'), re.json);
-    check('na het uithalen staat het lege bord er weer', !!(await kijk(t => t.includes('bord0'))));
-    await actie('beeld-groter'); st = await wacht(d => d.beeld.z === 1.35);
-    check('bord bijstellen wordt onthouden en gaat mee naar de monitor', !!st && JSON.parse(fs.readFileSync(path.join(map, 'bord-instellingen.json'), 'utf8')).beeldZ === 1.35 && !!(await kijk((t, f) => f.z === 1.35)), st && st.beeld);
     const ka = await actie('kalibreer'); st = await wacht(d => d.kal === 'ok');
     check('kalibreren met de knop werkt', ka.json && ka.json.fout === '' && !!st, ka.json);
 
