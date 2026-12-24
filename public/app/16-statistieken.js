@@ -35,6 +35,8 @@ function compStats(){const P=S.comp.players,out=P.map(n=>Object.assign(stBlank()
   return out}
 // Eén wedstrijd (voor de samenvatting na afloop)
 function matchStats(id){const L=live(id),out=L.ps.map(()=>stBlank());L.ps.forEach((_,i)=>stTurns(out[i],L.t,i,S.game,S.dout));return out}
+// Gemiddelde per 3 pijlen van één speler tot nu toe (hele wedstrijd), voor het speelscherm en de monitor
+const gemNu=(L,i)=>{const q=stBlank();stTurns(q,L.t,i,S.game,S.dout);return f1(stAvg(q))};
 function matchSum(id){if(SOLO(id))return'';const M=matchStats(id),L=live(id),ps=L.ps;if(!M.some(m=>m.n))return'';
   const rows=[['Gemiddelde',s=>f1(stAvg(s))],['180',s=>s.t180],['140+',s=>s.t140],['100+',s=>s.t100],['Hoogste beurt',s=>s.hi||'–'],['Hoogste uitgooi',s=>s.hco||'–'],['Uitgooi-%',s=>s.dAtt?Math.round(s.dHit/s.dAtt*100)+'%':'–'],['Beste leg',s=>s.best?s.best+' pijlen':'–']];
   if(L.n===3)return`<table class="msum m3"><thead><tr><th></th>${ps.map(p=>`<th>${pn(p)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><th>${l}</th>${M.map(m=>`<td>${f(m)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;

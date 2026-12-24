@@ -112,6 +112,9 @@ Wat er besloten is en waarom. Nieuwste bovenaan.
 - **Geen testsite.** Wat op `main` staat gaat met *Website bijwerken* live. Daarom extra lokaal testen.
 - **Render is niet meer in gebruik:** `render.yaml` en het Render-deel van de handleiding zijn weg. De app draait bij alwaysdata.
 
+### Speelscherm
+- **Gemiddelde naast Laatste** (vraag van een speler, december 2026): *Laatste* blijft staan, want daarmee tel je na en herstel je een fout. *Gem.* is per 3 pijlen over de hele wedstrijd, dezelfde som als bij Statistieken. Met z'n drieën op de telefoon is het te smal voor drie getallen; daar valt *Pijlen* weg.
+
 ### Camera-koppeling
 - **Startbestand heet `Start DartStrunersCamera.bat`** (was `START-BORD.bat`; naam gekozen door Patrick). `bord.js` herkent ook de oude naam, zodat bestaande laptops blijven werken. Uitleg op Spelen in drie stappen: downloaden, starten, "Goed bezig!".
 - **Koppelprogramma downloaden en vanzelf bijwerken** (december 2026): blok "Camera's koppelen" op Spelen met Start en Downloaden; het programma vergelijkt bij het starten zijn vingerafdruk met die van de website en haalt zo nodig de nieuwe `bord.js` op. Reden: Patrick stuurde elke nieuwe versie met de hand rond. Patrick koos voor vanzelf (niet eerst vragen); Autodarts zelf start hij met de hand. Alleen via https van de eigen website, met controle vooraf en terugval op de vorige versie. Gevolg: **wie op de website kan inbreken, kan code op die laptops zetten**, en een fout in `bord.js` op `main` gaat naar iedereen. `Start DartStrunersCamera.bat` wordt niet vanzelf bijgewerkt.

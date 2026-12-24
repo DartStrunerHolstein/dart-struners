@@ -71,7 +71,7 @@ function live(id){
   const rem=SI.map(s=>S.game-lt.filter(x=>x.side===s&&!x.bust).reduce((q,x)=>q+x.score,0));
   const solo=SOLO(id),first=Number.isInteger(t.first)&&t.first>0&&t.first<n?t.first:0,bull=!solo&&t.first===undefined&&!t.list.length&&leg===0&&o.win===null;
   const cur=solo?0:(first+(o.z?o.z.s[0]+o.z.s[1]+o.z.l[0]+o.z.l[1]:leg)+lt.length)%n,ps=n===3?[0,1,2]:[o.a,o.b];
-  const st=SI.map(s=>{const m=t.list.filter(x=>x.side===s),sc=m.filter(x=>!x.bust).reduce((q,x)=>q+x.score,0);
-    return{avg:m.length?(sc/m.length).toFixed(1):'–',last:m.length?(m[m.length-1].bust?'bust':m[m.length-1].score):'–',darts:lt.filter(x=>x.side===s).reduce((q,x)=>q+(x.out&&Array.isArray(x.d)&&x.d.length?x.d.length:3),0)}});
+  const st=SI.map(s=>{const m=t.list.filter(x=>x.side===s);
+    return{last:m.length?(m[m.length-1].bust?'bust':m[m.length-1].score):'–',darts:lt.filter(x=>x.side===s).reduce((q,x)=>q+(x.out&&Array.isArray(x.d)&&x.d.length?x.d.length:3),0)}});
   return{o,r,t,leg,lt,rem,cur,st,bull,ps,n};
 }
