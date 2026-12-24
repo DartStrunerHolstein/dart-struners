@@ -169,7 +169,7 @@ function undo(){
   buf='';save();render();
 }
 let monLocal=false; // dit apparaat toont tijdelijk het monitorscherm (spelen met groot scherm, terug om aan te passen)
-function monOpen(){monLocal=true;tvOn=true;tvGot=true;try{if(innerWidth>900&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}renderTV()}
+function monOpen(){monLocal=true;tvOn=true;tvGot=true;try{if(innerWidth>900&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}bordFotoHaal();renderTV()}
 function monClose(){monLocal=false;tvFx=null;document.body.classList.remove('tvm');const el=document.getElementById('tv');if(el){el.hidden=true;el.innerHTML=''}renderOv()}
 function renderOv(){
   if(tv){renderTV();return}

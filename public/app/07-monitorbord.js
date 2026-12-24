@@ -17,13 +17,14 @@ function dartPos(d,key){
   return{x:Math.sin(a)*r,y:Math.cos(a)*r}}
 let boardSeen=new Set(),boardDone={},boardT=0;
 function boardSvg(cur,prev,keyBase,tap){
+  const echt=bordEcht(cur);
   const seg=(r0,r1,i,fill)=>{const a0=(i-.5)*Math.PI/10,a1=(i+.5)*Math.PI/10,p=(r,a)=>`${(Math.sin(a)*r*100).toFixed(2)} ${(-Math.cos(a)*r*100).toFixed(2)}`;
     return`<path d="M${p(r0,a0)} L${p(r1,a0)} A${r1*100} ${r1*100} 0 0 1 ${p(r1,a1)} L${p(r0,a1)} A${r0*100} ${r0*100} 0 0 0 ${p(r0,a0)}Z" fill="${fill}"/>`};
   let g='';
   BORD.forEach((n,i)=>{const ev=i%2===0;
     g+=seg(RB.obull,RB.tin,i,ev?'#1c1416':'#efe3cf')+seg(RB.tin,RB.tout,i,ev?'#d8263f':'#1f8a4c')+seg(RB.tout,RB.din,i,ev?'#1c1416':'#efe3cf')+seg(RB.din,RB.dout,i,ev?'#d8263f':'#1f8a4c')});
   const nums=BORD.map((n,i)=>{const a=i*Math.PI/10;return`<text x="${(Math.sin(a)*112).toFixed(1)}" y="${(-Math.cos(a)*112+6).toFixed(1)}">${n}</text>`}).join('');
-  const now=new Set();
+  const now=new Set(),seenVoor=boardSeen;
   // Een echte dartpijl van opzij gezien: zilveren punt, roze barrel met groeven, shaft en roze flight
   const DART=`<g class="dshadow" transform="translate(3 4)" filter="url(#dblur)"><path d="M0 0 L46 -1.5 L46 1.5 Z" fill="#000" opacity=".55"/><path d="M33 0 L41 -9 L49 -8 L45 0 L49 8 L41 9 Z" fill="#000" opacity=".35"/></g>
     <path d="M0 0 L9.5 -.9 L9.5 .9 Z" fill="url(#dtip)"/>
@@ -38,6 +39,9 @@ function boardSvg(cur,prev,keyBase,tap){
   // cur = pijlen van de beurt (sleutel per beurt, zodat de laatste pijl ook nog invliegt); prev = vervaagd
   const pins=(cur||[]).map((d,i)=>pin(d,keyBase+i,!!prev)).join('');
   boardSeen=now;
+  // Je echte bord: de pijlen zitten al in het beeld. Alleen een ringetje waar Autodarts ze ziet
+  if(echt){const z=echt.z*100,ring=prev?'':(cur||[]).filter(d=>typeof d.x==='number').map((d,i)=>`<g class="dpin${seenVoor.has(keyBase+i)?'':' new'}" transform="translate(${(d.x*100).toFixed(1)} ${(-d.y*100).toFixed(1)})"><circle r="4.2" fill="none" stroke="#fff" stroke-width="2.4" opacity=".7"/><circle r="4.2" fill="none" stroke="#ff2d8a" stroke-width="1.3"/><circle class="dring" r="3" fill="none" stroke="#ff2d8a" stroke-width="1.4" opacity="0"/></g>`).join('');
+    return`<svg class="tvboard echt${tap?' tap':''}" viewBox="-128 -128 256 256" role="img" aria-label="${tap?'Je eigen dartbord: tik op een vak om de pijl in te voeren':'Je eigen dartbord met de laatst gegooide pijlen'}"><clipPath id="bordrond"><circle r="126"/></clipPath><circle r="126" fill="#121014"/><g clip-path="url(#bordrond)"><image x="${-z}" y="${-z}" width="${2*z}" height="${2*z}" preserveAspectRatio="xMidYMid slice" href="${echt.u}"/></g>${ring}</svg>`}
   const defs=`<defs><linearGradient id="dbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd1e6"/><stop offset=".35" stop-color="#ff5ca8"/><stop offset=".7" stop-color="#d4146f"/><stop offset="1" stop-color="#7d0a40"/></linearGradient>
     <linearGradient id="dtip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8d8790"/></linearGradient>
     <linearGradient id="dshaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8cc3"/><stop offset="1" stop-color="#a3084f"/></linearGradient>

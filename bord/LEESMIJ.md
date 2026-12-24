@@ -9,7 +9,7 @@ Dit programma draait op de computer bij het dartbord, naast Autodarts. Elke pijl
 2. Er opent een **scherm** in de stijl van de app. Dat helpt je stap voor stap: website, Autodarts, camera's en telefoon. Is een stap klaar, dan wordt hij groen en gaat het vanzelf verder.
 3. Bij **Start nu Autodarts** open je Autodarts. Vindt het programma de snelkoppeling van Autodarts, dan staat er een knop **Autodarts openen**.
 
-Het scherm mag je sluiten, de camera blijft dan tellen. Terughalen: start het programma nog een keer, dan opent alleen het scherm. Laat het kleine zwarte venster op de taakbalk open; sluit je dat, dan stopt het programma. Het scherm is alleen op deze laptop zelf te openen (`http://127.0.0.1:31801/`).
+Staat alles op groen, dan opent **Naar het spel** de website in je gewone browser. Het scherm mag je sluiten, de camera blijft dan tellen. Terughalen: start het programma nog een keer, dan opent alleen het scherm. Laat het kleine zwarte venster op de taakbalk open; sluit je dat, dan stopt het programma. Het scherm is alleen op deze laptop zelf te openen (`http://127.0.0.1:31801/`).
 
 ## Starten vanaf de website
 
@@ -60,5 +60,5 @@ In deze map komt het bestand **bord-log.txt** met wat Autodarts precies doorgaf.
 - De koppelcode blijft altijd hetzelfde, ook als je een nieuwe zip in een andere map uitpakt (het programma onthoudt de koppeling ook in je gebruikersmap). Alleen met `"Start DartStrunersCamera.bat" --opnieuw` krijg je een nieuwe code.
 - Valt de website even weg (bijvoorbeeld bij Website bijwerken), dan blijft het programma het gewoon opnieuw proberen. Wat er gebeurt, staat ook in `bord-verbinding.txt`.
 - Start het programma maar één keer. Start je het per ongeluk nog een keer, dan opent alleen het scherm van het programma dat al draait. Draait er toch een oud venster met dezelfde code (bijv. een oudere versie), dan telt alleen het nieuwste en zie je in de app een melding om het oude te sluiten.
-- Staat de **monitor-weergave** open, dan stuurt het programma na elke pijl de beelden van de camera's mee. Ze staan onder het dartbord; tik erop om ze groot te zien. Zonder monitor-weergave worden er geen beelden verstuurd.
+- Staat de **monitor-weergave** open, dan laat die je **echte bord** zien, met je eigen pijlen erin. Het beeld komt van Autodarts en wordt na elke pijl en na het uithalen ververst. Ligt het niet precies goed? Kies op het scherm van de laptop **Bord bijstellen**. Geeft jouw versie van Autodarts dit beeld niet, of gooit de computer of een tegenstander op afstand, dan tekent de monitor het bord zelf. Zonder monitor-weergave worden er geen beelden verstuurd.
 - Het programma grijpt nooit zelf in bij Autodarts: het kalibreert alleen als je op het scherm op **Camera's kalibreren** drukt (niet met pijlen in het bord), en reset alleen als je op het scherm of in de app op **Resetten** drukt. Meldt Autodarts zelf dat een camera niet gekalibreerd is, of blijft Autodarts lang op oranje staan, dan zie je alleen een melding in de app.

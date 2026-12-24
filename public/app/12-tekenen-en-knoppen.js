@@ -134,8 +134,6 @@ document.addEventListener('click',e=>{
     try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(_){}
     if(tvSound)say(caller()?'Game on!':'Daar gaan we!',true,[['gameon']]);renderTV();return}
   if(a==='monlocal'){monOpen();return}
-  if(a==='fotogroot'){fotoGroot=Math.max(0,parseInt(t.dataset.i,10)||0);renderTV();return}
-  if(a==='fotoweg'){fotoGroot=null;renderTV();return}
   if(a==='monback'){monClose();return}
   if(a==='monedit'){const i=+t.dataset.i;monClose();if(darts[i]){edit=i;msg='Kies de juiste waarde voor pijl '+(i+1)}renderOv();return}
   if(a==='tvstop'){try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}location.href=BP||'/';return}

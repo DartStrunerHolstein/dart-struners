@@ -15,8 +15,8 @@ let camClaim=false,camWasMine=false;
 const camMine=()=>cam.own===DEV;
 function camTake(c){if(!c||typeof c!=='object'||(c.seq===cam.seq&&c.b===cam.b&&c.own===cam.own))return false;
   const prevB=cam.b,newBoot=!!(prevB&&c.b&&c.b!==prevB);
-  const fv=cam.foto&&cam.foto.v;cam={b:c.b||'',seq:+c.seq||0,at:+c.at||0,own:typeof c.own==='string'?c.own:'',st:c.st&&typeof c.st==='object'?c.st:null,ev:Array.isArray(c.ev)?c.ev:[],foto:c.foto&&typeof c.foto==='object'&&+c.foto.v>0?{v:+c.foto.v,n:Math.max(1,Math.min(6,+c.foto.n||1)),p:String(c.foto.p||'')}:null};
-  if(monLocal&&(cam.foto&&cam.foto.v)!==fv)setTimeout(()=>{const x=document.querySelector('#tv .tvcams'),h=fotoHtml();if(x&&h)x.outerHTML=h;else if(h)renderTV()},0);
+  const fv=cam.foto&&cam.foto.v;cam={b:c.b||'',seq:+c.seq||0,at:+c.at||0,own:typeof c.own==='string'?c.own:'',st:c.st&&typeof c.st==='object'?c.st:null,ev:Array.isArray(c.ev)?c.ev:[],foto:c.foto&&typeof c.foto==='object'&&+c.foto.v>0?{v:+c.foto.v,n:Math.max(1,Math.min(6,+c.foto.n||1)),p:String(c.foto.p||''),w:!!c.foto.w,z:+c.foto.z>=.9&&+c.foto.z<=2.4?+c.foto.z:1.33,at:+c.foto.at||0}:null};
+  if(monLocal&&cam.foto&&(cam.foto.v!==fv||cam.b!==prevB))bordFotoHaal();
   let evs=cam.ev.filter(e=>e&&typeof e.id==='number').sort((a,b)=>a.id-b.id);
   if(camLast===null){camLast=evs.reduce((m,e)=>Math.max(m,e.id),0);return true}
   // De server is opnieuw gestart: de nummers beginnen weer bij 1. Alleen pijlen van de laatste 20 seconden nog meenemen
@@ -124,13 +124,21 @@ function ikHtml(){if(!camOn||!openId||SOLO(openId)||CARRW())return'';const L=liv
   return`<div class="ikben"><span>Mijn camera telt voor:</span>${L.ps.map((p,i)=>`<button data-ik="${i}" class="${ik===i?'on':''}">${pn(p)}</button>`).join('')}<button data-ik="" class="${ik===null?'on':''}">${L.n===3?'Iedereen':'Allebei'}</button></div>`}
 function camBtn(){const ok=camLive();
   return`<button class="snd cam${camOn?' on':''}" data-a="cam" aria-pressed="${camOn}" title="${camOn?'Camera telt mee op dit apparaat':'Camera tellen aanzetten'}"><i class="dot ${camOn?(ok?(cam.st&&cam.st.running===false?'warn':'ok'):'bad'):''}"></i>Camera</button>`}
-// Camerafoto's van de laatste pijl (monitor-weergave): klein onder het bord, tik om groot te bekijken
-let fotoGroot=null;
-const fotoUrl=i=>'/api/koppel/code/'+encodeURIComponent(kopCode)+'/foto/'+i+'?v='+cam.foto.v;
-function fotoHtml(){if(!monLocal||!camOn||!kopCode||!cam.foto)return'';const f=cam.foto;
-  return`<div class="tvcams"><small>Camera's · ${f.p?'pijl '+esc(f.p):'laatste pijl'}</small><div>${Array.from({length:f.n},(_,i)=>`<button type="button" data-a="fotogroot" data-i="${i}" aria-label="Camera ${i+1} groot bekijken"><img src="${fotoUrl(i)}" alt="Camera ${i+1}" loading="eager" decoding="async"></button>`).join('')}</div></div>`}
-function fotoGrootHtml(){if(fotoGroot===null||!cam.foto||!monLocal)return'';const i=Math.min(fotoGroot,cam.foto.n-1);
-  return`<div class="tvfoto" role="dialog" aria-label="Camera ${i+1}"><img src="${fotoUrl(i)}" alt="Camera ${i+1}"><div class="tvfotob">${Array.from({length:cam.foto.n},(_,k)=>`<button type="button" data-a="fotogroot" data-i="${k}" class="${k===i?'on':''}">Camera ${k+1}</button>`).join('')}<button type="button" data-a="fotoweg">Sluiten</button></div></div>`}
+// Je echte bord op de monitor: het rechtgetrokken beeld van Autodarts met je eigen pijlen erin (na elke pijl een nieuw beeld).
+// Het beeld wordt eerst helemaal opgehaald en dan pas getoond, zodat het bord niet knippert.
+let bordFoto=null;
+async function bordFotoHaal(){const f=cam.foto,code=kopCode;if(!f||!f.w||!code)return;
+  try{const r=await fetch('/api/koppel/code/'+encodeURIComponent(code)+'/foto/0?v='+f.v+'&b='+encodeURIComponent(cam.b||''));if(!r.ok)return;
+    const u=URL.createObjectURL(await r.blob()),im=new Image();im.src=u;try{await im.decode()}catch(e){URL.revokeObjectURL(u);return}
+    if(cam.foto!==f&&cam.foto&&cam.foto.v!==f.v||code!==kopCode){URL.revokeObjectURL(u);return}
+    const oud=bordFoto;bordFoto={u,z:f.z,at:f.at,code};if(oud)setTimeout(()=>URL.revokeObjectURL(oud.u),3000);renderTV()}catch(e){}}
+// Mag het echte bord getoond worden? Alleen als de pijlen die er staan ook van deze camera komen (dus niet bij de computer of een
+// tegenstander op afstand), de laptop verbonden is en de beelden bijblijven. Anders tekent de monitor het bord zelf.
+function bordEcht(cur){const f=bordFoto;if(!f||!monLocal||!camOn||f.code!==kopCode||!camLive())return null;
+  const ev=cam.ev.filter(e=>e&&(e.k==='dart'||e.k==='fix')),nu=Date.now()-camSkew;
+  if(ev.some(e=>+e.at>f.at&&nu-e.at>8000))return null;
+  const van=d=>ev.slice(-6).some(e=>typeof d.x==='number'&&typeof e.x==='number'?Math.abs(e.x-d.x)<.002&&Math.abs(e.y-d.y)<.002:typeof d.x!=='number'&&e.name===d.lab&&nu-e.at<90000);
+  return!(cur||[]).length||cur.some(van)?f:null}
 // Melding als Autodarts blijft hangen, niet gekalibreerd is of niet bereikbaar is (kalibreren doe je in Autodarts zelf)
 let camWarnX='';
 function camWarn(big){if(!camOn||!camLive())return'';const st=cam.st||{},kb='';

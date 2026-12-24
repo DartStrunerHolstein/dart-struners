@@ -287,7 +287,7 @@ const noCam = (k, v) => (k === 'cam' ? undefined : v);
 // BOOT verandert bij elke herstart van de server: de telefoon weet dan dat de pijl-nummers opnieuw beginnen
 const BOOT = crypto.randomBytes(4).toString('hex');
 function camOf(room) { if (!room.cam) room.cam = { seq: 0, at: 0, st: null, ev: [], uids: [] }; if (!room.cam.uids) room.cam.uids = []; return room.cam; }
-function camView(room, own) { const c = camOf(room); const v = { b: BOOT, seq: c.seq, at: c.at, now: Date.now(), st: c.st, ev: c.ev.slice(-40), own: own || '' }; if (c.foto) v.foto = { v: c.foto.v, n: c.foto.n, at: c.foto.at, p: c.foto.p }; return v; }
+function camView(room, own) { const c = camOf(room); const v = { b: BOOT, seq: c.seq, at: c.at, now: Date.now(), st: c.st, ev: c.ev.slice(-40), own: own || '' }; if (c.foto) v.foto = { v: c.foto.v, n: c.foto.n, at: c.foto.at, p: c.foto.p, w: c.foto.w, z: c.foto.z }; return v; }
 function camPush(room, events, st) {
   const c = camOf(room), now = Date.now();
   c.at = now;
@@ -801,13 +801,15 @@ const server = http.createServer(async (req, res) => {
       try { buf = await readRaw(req, 1024 * 1024); } catch (e) { return send(res, 413, { error: 'Te groot' }); }
       if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return send(res, 400, { error: 'Geen JPEG' });
       let nw = kopFotoNieuw.get(id);
-      if (!nw || nw.b !== b) { nw = { b, n, cams: [], p: String(url.searchParams.get('p') || '').slice(0, 12) }; kopFotoNieuw.set(id, nw); }
+      if (!nw || nw.b !== b) { nw = { b, n, cams: [], p: String(url.searchParams.get('p') || '').slice(0, 12) };
+        // w = het rechtgetrokken beeld van het hele bord (geen losse camera); z = hoe groot het bord in beeld staat
+        const z = Number(url.searchParams.get('z')); nw.w = url.searchParams.get('w') === '1' && n === 1; nw.z = z >= 0.9 && z <= 2.4 ? z : 1.33; kopFotoNieuw.set(id, nw); }
       nw.cams[c] = buf;
       if (nw.cams.filter(Boolean).length >= nw.n) {
         kopFotoNieuw.delete(id);
         const old = kopFoto.get(id), room = roomOfKop(id), cm = camOf(room);
-        const f = { v: (old ? old.v : 0) + 1, n: nw.n, at: Date.now(), p: nw.p, cams: nw.cams };
-        kopFoto.set(id, f); cm.foto = { v: f.v, n: f.n, at: f.at, p: f.p }; cm.seq++;
+        const f = { v: (old ? old.v : 0) + 1, n: nw.n, at: Date.now(), p: nw.p, w: nw.w, z: nw.z, cams: nw.cams };
+        kopFoto.set(id, f); cm.foto = { v: f.v, n: f.n, at: f.at, p: f.p, w: f.w, z: f.z }; cm.seq++;
         kopNotify(id);
       }
       return send(res, 200, { ok: true });

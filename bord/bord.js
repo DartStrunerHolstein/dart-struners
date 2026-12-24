@@ -210,9 +210,6 @@ async function verstuur(cfg, force) {
 const RUN = Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x').padEnd(6, 'x'); let evNr = 0;
 function pijl(cfg, ev) { ev.u = RUN + '-' + (++evNr); queue.push(ev); verstuur(cfg); }
 
-// ---------- camerafoto's: na een pijl de beelden van de camera's naar de monitor-weergave ----------
-// Alleen als de monitor-weergave erom vraagt (fotoGewild), en bij snel achter elkaar gegooide pijlen alleen de laatste.
-let fotoAantal = null, fotoGemeld = false, fotoReeks = 0, fotoBezig = false, fotoNog = null, fotoT = null;
 async function telCameras(cfg) {
   // Autodarts geeft ook voor niet-bestaande camera's een (leeg) plaatje; vraag daarom eerst hoeveel camera's er zijn
   try { const d = await (await get(cfg.board + '/api/system', 2500)).json(), c = d && d.calibration && d.calibration.cams; if (Array.isArray(c) && c.length) return Math.min(6, c.length); } catch (e) {}
@@ -220,31 +217,66 @@ async function telCameras(cfg) {
   for (let i = 0; i < 3; i++) { try { const r = await fetch(cfg.board + '/api/img/cams/' + i, { signal: AbortSignal.timeout(3000) }); await r.arrayBuffer(); if (!r.ok) break; n++; } catch (e) { break; } }
   return n;
 }
-function fotoNaPijl(cfg, naam) {
-  if (!fotoGewild || TEST) return;
-  fotoNog = naam; clearTimeout(fotoT);
-  fotoT = setTimeout(() => stuurFotos(cfg), 250); // even wachten tot de pijl stil zit
+// ---------- je echte bord: het rechtgetrokken beeld van Autodarts ----------
+// Autodarts kan het camerabeeld recht van voren geven, met de eigen kalibratie erin verwerkt (warp=true). Dat beeld gaat na elke pijl
+// en na het uithalen naar het scherm op de laptop en naar de monitor-weergave. Geeft deze Autodarts het niet, dan tekent de monitor het bord zelf.
+// z = halve beeldbreedte ten opzichte van de buitenrand van de dubbel; bij te stellen op het scherm ('Bord bijstellen').
+const beeld = { v: 0, buf: null, ok: null, naam: '', nodig: null, t: null, bezig: false, probeerAt: 0, reeks: 0 };
+const BEELD_Z = 1.33;
+const beeldZ = cfg => cfg && cfg.beeldZ >= 0.9 && cfg.beeldZ <= 2.4 ? cfg.beeldZ : BEELD_Z, beeldCam = cfg => cfg && cfg.beeldCam > 0 && cfg.beeldCam < 6 ? Math.floor(cfg.beeldCam) : 0;
+// Uit een doorlopende stroom plaatjes (MJPEG) precies het eerste hele plaatje halen
+function eersteJpeg(buf, kop) {
+  const a = buf.indexOf(Buffer.from([0xff, 0xd8])); if (a < 0) return null;
+  const l = kop ? /content-length:\s*(\d+)/i.exec(buf.subarray(0, a).toString('latin1')) : null;
+  if (l) return buf.length >= a + +l[1] ? buf.subarray(a, a + +l[1]) : null;
+  const e = buf.indexOf(Buffer.from([0xff, 0xd9]), a + 2); return e < 0 ? null : buf.subarray(a, e + 2);
 }
-async function stuurFotos(cfg) {
-  if (fotoBezig || fotoNog === null) return;
-  fotoBezig = true; const naam = fotoNog; fotoNog = null;
+async function haalBordbeeld(cfg) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 4000);
   try {
-    if (fotoAantal === null) { const n = await telCameras(cfg); if (n) { fotoAantal = n; log('Camerabeelden gaan naar de monitor-weergave (' + n + ' camera\'s) ✓'); } else if (!fotoGemeld) { fotoGemeld = true; log('Geen camerabeelden gevonden bij Autodarts.'); } }
-    if (fotoAantal) {
-      const b = ++fotoReeks;
-      // eerst alle beelden van hetzelfde moment ophalen, dan pas versturen
-      const beelden = await Promise.all(Array.from({ length: fotoAantal }, async (_, i) => { const r = await fetch(cfg.board + '/api/img/cams/' + i, { signal: AbortSignal.timeout(3000), cache: 'no-store' }); if (!r.ok) throw new Error('camera ' + i); return Buffer.from(await r.arrayBuffer()); }));
-      for (let i = 0; i < beelden.length; i++) {
-        // pijlen gaan altijd voor: eerst wachten tot alle pijlberichten verstuurd zijn
-        for (let w = 0; w < 30 && (bezig || queue.length); w++) await sleep(100);
-        if (fotoNog !== null) break; // er is al een nieuwere pijl: deze beelden niet meer afmaken
-        const r = await fetch(SITE + '/api/koppel/' + cfg.id + '/foto?b=' + b + '&c=' + i + '&n=' + beelden.length + '&t0=' + START + '&p=' + encodeURIComponent(naam), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Secret': cfg.secret }, body: beelden[i], signal: AbortSignal.timeout(15000) });
-        if (!r.ok) throw new Error('website ' + r.status);
-      }
+    const r = await fetch(cfg.board + '/api/streams/live?cam=' + beeldCam(cfg) + '&warp=true&update=always', { signal: stop.signal, cache: 'no-store' });
+    const soort = r.headers.get('content-type') || '';
+    if (!r.ok || !/^(multipart\/|image\/jpeg)/i.test(soort)) throw new Error('geen beeld (' + r.status + ')');
+    let buf = Buffer.alloc(0);
+    for await (const d of r.body) {
+      buf = Buffer.concat([buf, Buffer.from(d)]);
+      const j = eersteJpeg(buf, /^multipart/i.test(soort)); if (j) return Buffer.from(j);
+      if (buf.length > 3e6) break;
     }
-  } catch (e) { fotoAantal = null; }
-  fotoBezig = false;
-  if (fotoNog !== null) stuurFotos(cfg);
+    throw new Error('geen heel beeld');
+  } finally { clearTimeout(t); stop.abort(); }
+}
+const beeldGewild = () => !TEST && (fotoGewild || Date.now() - sch.gezien < 5000);
+function vraagBeeld(cfg, naam, ms = 250) { // even wachten tot de pijl stil zit
+  if (!beeldGewild()) return;
+  beeld.nodig = naam; clearTimeout(beeld.t); beeld.t = setTimeout(() => nieuwBeeld(cfg), ms);
+}
+async function nieuwBeeld(cfg) {
+  if (beeld.bezig || beeld.nodig === null) return;
+  beeld.bezig = true; const naam = beeld.nodig; beeld.nodig = null; beeld.probeerAt = Date.now();
+  try {
+    beeld.buf = await haalBordbeeld(cfg); beeld.v++; beeld.naam = naam;
+    if (beeld.ok !== true) log('Autodarts geeft het beeld van je echte bord door ✓');
+    beeld.ok = true;
+    if (fotoGewild) await stuurBeeld(cfg);
+  } catch (e) { if (!beeld.v && beeld.ok === null) { beeld.ok = false; log('Deze Autodarts geeft geen beeld van het hele bord door (' + e.message + '). De monitor tekent het bord dan zelf.'); } else if (beeld.ok) log('Bordbeeld lukte even niet (' + e.message + ').'); }
+  beeld.bezig = false;
+  if (beeld.nodig !== null) nieuwBeeld(cfg);
+}
+let beeldVerstuurd = 0;
+async function stuurBeeld(cfg) {
+  // pijlen gaan altijd voor: eerst wachten tot alle pijlberichten verstuurd zijn
+  for (let w = 0; w < 30 && (bezig || queue.length); w++) await sleep(100);
+  if (beeld.nodig !== null) return; // er komt al een nieuwer beeld aan
+  const v = beeld.v;
+  const r = await fetch(SITE + '/api/koppel/' + cfg.id + '/foto?b=' + (++beeld.reeks) + '&c=0&n=1&w=1&z=' + beeldZ(cfg) + '&t0=' + START + '&p=' + encodeURIComponent(beeld.naam), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Secret': cfg.secret }, body: beeld.buf, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('website ' + r.status);
+  beeldVerstuurd = v;
+}
+// Gaat het scherm of de monitor open, dan hoort er meteen een beeld te staan; lukt het niet, dan eens per halve minuut opnieuw proberen
+function houBeeldBij(cfg) {
+  if (!beeldGewild() || beeld.bezig || beeld.nodig !== null || Date.now() - beeld.probeerAt < (beeld.ok === false || beeld.probeerAt && !beeld.v ? 30000 : 3000)) return;
+  if (!beeld.v || (fotoGewild && beeldVerstuurd !== beeld.v)) vraagBeeld(cfg, beeld.naam, 0);
 }
 
 // Opdrachten van de telefoon: Autodarts resetten als de beurt in de app al klaar is
@@ -330,7 +362,7 @@ async function luisterNaarBord(cfg) {
         if (num < vorige.num) {
           if (Date.now() < negeerTakeoutTot) negeerTakeoutTot = 0; // dit kwam door onze eigen reset
           else { log(num ? 'Pijlen eruit en alweer gegooid, nieuwe beurt' : 'Pijlen eruit, volgende beurt'); pijl(cfg, { k: 'takeout' }); }
-          vanaf = 0;
+          vanaf = 0; if (!num) vraagBeeld(cfg, '', 900);
         } else {
           // verbeterde pijl (in Autodarts aangepast)
           for (let i = 0; i < vorige.num; i++) {
@@ -344,11 +376,12 @@ async function luisterNaarBord(cfg) {
           log(`Pijl ${i + 1}: ${p.name}`);
           bewaarRuw(throws[i], p);
           pijl(cfg, { k: 'dart', i, ...p });
-          fotoNaPijl(cfg, p.name);
+          vraagBeeld(cfg, p.name);
         }
         if (vorige.status !== nu.status && nu.status && !/^Throw$|^Takeout/.test(nu.status)) log('Autodarts: ' + nu.status);
       }
       vorige = nu; sch.num = num; sch.worp = nu.names; if (nu.names.length) sch.laatst = nu.names[nu.names.length - 1];
+      houBeeldBij(cfg);
       if (sch.camAantal === null) { sch.camAantal = 0; telCameras(cfg).then(n => { sch.camAantal = n; }).catch(() => {}); }
     } catch (e) {
       // pas na een paar mislukte pogingen achter elkaar melden: één trage keer is geen storing
@@ -395,7 +428,7 @@ function schermStatus() {
     app: 'dartstruners', t0: START, test: TEST, code: sch.cfg && sch.cfg.code || '', web: !sch.cfg || !sch.verstuurd ? (sch.wfout || fouten ? 'weg' : 'wacht') : fouten >= 2 ? 'weg' : 'ok',
     telefoon: !!telefoon, ad: adWeg ? 'weg' : sch.ad, borden: sch.borden, adKnop: !!zoekAutodarts(), adUrl: sch.ad === 'ok' && sch.cfg && !TEST ? sch.cfg.board : '',
     running: s.running !== false, connected: s.connected !== false, take: /takeout/i.test(s.status || ''), worp: sch.worp, num: sch.num, laatst: sch.laatst,
-    gz: gezond.gz, gm: gezond.gm, kal: kalStatus, cams: sch.cams, camAantal: sch.camAantal, vraag: sch.vraag, regels: sch.regels.slice(-14)
+    gz: gezond.gz, gm: gezond.gm, kal: kalStatus, cams: sch.cams, camAantal: sch.camAantal, vraag: sch.vraag, beeld: { v: beeld.v, ok: beeld.ok, z: beeldZ(sch.cfg), cam: beeldCam(sch.cfg) + 1 }, regels: sch.regels.slice(-14)
   };
 }
 // Snelkoppeling van Autodarts zoeken in het startmenu en op het bureaublad: dan maakt het niet uit waar het programma zelf staat
@@ -446,6 +479,12 @@ async function schermActie(naam) {
   if (naam === 'autodarts') { const l = zoekAutodarts(); return l && startLos('explorer.exe', [l]) ? '' : 'Autodarts is niet gevonden op deze laptop. Open het zelf.'; }
   if (naam === 'reset') { if (TEST || !sch.cfg || sch.ad !== 'ok') return 'Autodarts is nog niet verbonden.'; return await resetBord(sch.cfg) ? '' : 'Resetten lukte niet. Druk in Autodarts zelf op Reset.'; }
   if (naam === 'kalibreer') return kalibreer();
+  if (naam === 'spel') { if (WIN) startLos('explorer.exe', [SITE + '/']); return ''; } // in de gewone browser, waar je al ingelogd bent
+  if (/^beeld-(groter|kleiner|camera)$/.test(naam) && sch.cfg && sch.ad === 'ok' && sch.bewaar) {
+    if (naam === 'beeld-camera') sch.cfg.beeldCam = (beeldCam(sch.cfg) + 1) % Math.max(1, sch.camAantal || 1);
+    else sch.cfg.beeldZ = Math.round(Math.max(0.9, Math.min(2.4, beeldZ(sch.cfg) + (naam === 'beeld-groter' ? 0.02 : -0.02))) * 100) / 100;
+    sch.bewaar(); vraagBeeld(sch.cfg, beeld.naam, 0); return '';
+  }
   if ((naam === 'website-ja' || naam === 'website-nee') && sch.vraag && sch.website) return sch.website(naam === 'website-ja');
   const b = /^bord-(\d+)$/.exec(naam);
   if (b && sch.kies && sch.borden[+b[1]]) { sch.kies(String(+b[1] + 1)); return ''; }
@@ -472,6 +511,7 @@ async function schermVraag(q, r) {
       if (!a.ok || !/^image\/(jpeg|png|webp)/.test(soort)) return json(404, { fout: 'Geen beeld' });
       return klaar(200, soort, Buffer.from(await a.arrayBuffer()));
     }
+    if (q.method === 'GET' && p === '/bord' && beeld.buf) return klaar(200, 'image/jpeg', beeld.buf);
     const d = /^\/actie\/([a-z0-9-]+)$/.exec(p);
     if (q.method === 'POST' && d) { if (q.headers['x-struners'] !== 'scherm') return json(403, { fout: 'Niet toegestaan' }); return json(200, { fout: await schermActie(d[1]) || '' }); }
     json(404, { fout: 'Niet gevonden' });
@@ -505,17 +545,18 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .cam{margin:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#1c0812}.cam img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0307}
 .cam figcaption{padding:9px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}.cam em{font-style:normal;color:var(--ok)}.cam em.x{color:var(--fout)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+#bord{margin:14px 0;text-align:center}#bord svg{width:min(100%,56vh,520px);min-width:min(100%,280px);height:auto}#bord .lijn{fill:none;stroke:#ffe14d;stroke-width:1;vector-effect:non-scaling-stroke}#bord p{color:var(--mut);margin:0}#bord .row{justify-content:center}
 .vraag{border:2px solid var(--pink);background:#3d0f29;border-radius:16px;padding:16px;margin-top:14px}.vraag p{margin:0}
 .voet{color:var(--mut);margin:20px 0 0}details{margin-top:12px;color:var(--mut)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Consolas,monospace;background:#0b0307;border-radius:12px;padding:12px;margin:0}
 [hidden]{display:none!important}
 </style></head><body><main>
-<div id="hoofd" aria-live="polite"></div><div id="cams"></div><div id="onder"></div>
+<div id="hoofd" aria-live="polite"></div><div id="bord" hidden></div><div id="cams"></div><div id="onder"></div>
 <div id="voet"><p class="voet">Dit scherm mag je kleiner maken of sluiten, de camera blijft dan tellen. Helemaal stoppen? Sluit het zwarte venster op de taakbalk.</p>
 <details><summary>Wat gebeurt er precies?</summary><pre id="log"></pre></details></div>
 </main><script>
 'use strict';
-var S=null,mis=0,zeker='',fout='',bezig=false,oud={},t0=0,camSig='',camAt=0,LOGO=${JSON.stringify(SITE + '/icons/icon-192.png')};
+var S=null,mis=0,zeker='',fout='',bezig=false,oud={},t0=0,camSig='',camAt=0,stel=false,bordV=0,naarSpel=false,LOGO=${JSON.stringify(SITE + '/icons/icon-192.png')};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 function zet(i,h){if(oud[i]!==h){var f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.a:'';oud[i]=h;$(i).innerHTML=h;if(f){var k=document.querySelector('[data-a="'+f+'"]');if(k)k.focus()}}}
@@ -536,7 +577,7 @@ function stappen(){
   return l}
 function teken(){
   if(!S)return;
-  if(mis>=3){zet('hoofd',top_('Programma gestopt',"De pijlen worden nu niet geteld")+balk('r','Start het programma opnieuw','Doe dat met deze knop of via de website, bij Spelen.','<a class="btn pri" data-a="start" href="dartstruners-bord://start">Opnieuw starten</a>'));zet('onder','');$('cams').hidden=true;$('voet').hidden=true;return}
+  if(mis>=6){zet('hoofd',top_('Programma gestopt',"De pijlen worden nu niet geteld")+balk('r','Start het programma opnieuw','Doe dat met deze knop of via de website, bij Spelen.','<a class="btn pri" data-a="start" href="dartstruners-bord://start">Opnieuw starten</a>'));zet('onder','');$('cams').hidden=true;$('bord').hidden=true;$('voet').hidden=true;return}
   $('voet').hidden=false;
   var l=stappen(),klaar=l[0][0]&&l[1][0]&&l[2][0]||(S.web==='weg'&&S.code&&l[1][0]&&l[2][0]),h;
   if(!klaar){var n=l.findIndex(function(x){return!x[0]}),rest=l.filter(function(x){return!x[0]}).length;
@@ -550,19 +591,28 @@ function teken(){
       :S.telefoon?balk('g','Klaar, gooi maar!','Website, Autodarts en telefoon zijn verbonden.')
       :balk('g','Klaar! Koppel nu je telefoon',telUit(),code()))
      +'<div class="worp">'+[0,1,2].map(function(i){return S.worp[i]?'<div>'+esc(S.worp[i])+'</div>':'<div class="leeg" aria-label="Nog niet gegooid">–</div>'}).join('')+'</div>'}
-  zet('hoofd',h);
+  zet('hoofd',h);bordBij(klaar);
   var o='';
   if(zeker==='kalibreer')o+='<div class="vraag"><p><strong>Is het bord leeg en gooit er niemand?</strong> Kalibreren duurt even. De camera telt dan niet.</p><div class="row">'+knop('kalibreer','Ja, kalibreren',true)+knop('nee','Annuleren')+'</div></div>';
   else if(zeker==='reset')o+='<div class="vraag"><p><strong>Zijn alle pijlen uit het bord?</strong> Zitten er nog pijlen in, dan kan Autodarts lang op oranje blijven staan.</p><div class="row">'+knop('reset','Ja, resetten',true)+knop('nee','Annuleren')+'</div></div>';
-  else if(klaar&&!S.test)o+='<div class="row">'+knop('reset?','Autodarts resetten',S.gz==='hangt')+knop('kalibreer?',"Camera's kalibreren")+(klaar&&S.code&&S.telefoon?'<span>Koppelcode: <strong>'+esc(S.code)+'</strong></span>':'')+'</div>';
+  else if(klaar&&!S.test)o+='<div class="row">'+(S.gz==='hangt'?'':knop('spel','Naar het spel',true))+knop('reset?','Autodarts resetten',S.gz==='hangt')+knop('kalibreer?',"Camera's kalibreren")+(klaar&&S.code&&S.telefoon?'<span>Koppelcode: <strong>'+esc(S.code)+'</strong></span>':'')+'</div>';
   if(fout)o+='<div class="row" role="alert">'+balk('r','Dat lukte niet',esc(fout))+'</div>';
   if(S.vraag)o+='<div class="vraag"><p><strong>Dit programma voortaan starten vanaf de website?</strong> Dan staat er op deze laptop een startknop bij Spelen.</p><div class="row">'+knop('website-ja','Ja, graag',true)+knop('website-nee','Nee')+'</div></div>';
   zet('onder',o);
-  camsBij();
+  camsBij(klaar&&S.kal==='ok');
   var t=S.regels.join('\\n');if($('log').textContent!==t)$('log').textContent=t}
 // Beelden zuinig verversen: na een nieuwe pijl en verder om de 10 seconden, alleen als het scherm te zien is
-function camsBij(){
-  var n=S.ad==='ok'&&S.camAantal||0,c=$('cams');c.hidden=!n;
+// Je echte bord: beeld van Autodarts, recht van voren. Bij 'Bord bijstellen' komen er gele lijnen overheen
+function bordBij(klaar){
+  var d=$('bord');d.hidden=!klaar||S.test;if(d.hidden)return;
+  if(!S.beeld.v){zet('bord',S.beeld.ok===false?'<p>Deze Autodarts geeft geen beeld van het hele bord door. De monitor tekent het bord dan zelf.</p>':'<p>Beeld van je bord ophalen…</p>');bordV=0;return}
+  var z=S.beeld.z*100,ring=function(r){return'<circle class="lijn" r="'+r+'"/>'};
+  if(oud.bord!=='b'+stel+bezig+S.beeld.cam+z){oud.bord='b'+stel+bezig+S.beeld.cam+z;
+    d.innerHTML='<svg viewBox="-128 -128 256 256" role="img" aria-label="Je eigen dartbord met de pijlen"><clipPath id="r"><circle r="126"/></clipPath><circle r="126" fill="#0b0307"/><g clip-path="url(#r)"><image id="bimg" x="'+-z+'" y="'+-z+'" width="'+2*z+'" height="'+2*z+'" preserveAspectRatio="xMidYMid slice" href="/bord?v='+S.beeld.v+'"/></g>'+(stel?ring(100)+ring(62.9)+ring(9.35)+'<path class="lijn" d="M0 -126V-100"/>':'')+'</svg>'
+     +(stel?'<p>De buitenste gele cirkel hoort op de buitenrand van de dubbels te liggen, het streepje bij de 20.</p><div class="row">'+knop('beeld-kleiner','Beeld kleiner')+knop('beeld-groter','Beeld groter')+(S.camAantal>1?knop('beeld-camera','Andere camera (nu '+S.beeld.cam+')'):'')+knop('stelklaar','Klaar',true)+'</div>':'<div class="row">'+knop('stel','Bord bijstellen')+'</div>');bordV=S.beeld.v}
+  else if(bordV!==S.beeld.v){var v=bordV=S.beeld.v,p=new Image();p.onload=function(){var i=$('bimg');if(i&&v===bordV)i.setAttribute('href',p.src)};p.src='/bord?v='+v}}
+function camsBij(weg){
+  var n=!weg&&S.ad==='ok'&&S.camAantal||0,c=$('cams');c.hidden=!n;
   if(c.children.length!==n){c.innerHTML='';for(var i=0;i<n;i++){var f=document.createElement('figure');f.className='cam';f.innerHTML='<img alt="Beeld van camera '+(i+1)+'"><figcaption>Camera '+(i+1)+'<em></em></figcaption>';c.appendChild(f)}camSig=''}
   for(var k=0;k<n;k++){var s=S.cams&&S.cams[k],e=c.children[k].querySelector('em'),t=s==='ok'?'✓ goed':s==='nee'?'✕ niet goed':s==='bezig'?'bezig…':'';if(e.textContent!==t)e.textContent=t;e.className=s==='nee'?'x':''}
   var g=n+'|'+S.worp.join()+'|'+S.kal;
@@ -575,11 +625,12 @@ async function haal(){
 document.addEventListener('click',async function(e){
   var k=e.target.closest('[data-a]');if(!k||k.tagName!=='BUTTON'||bezig)return;var a=k.dataset.a;fout='';
   if(a==='nee'){zeker='';teken();return}
+  if(a==='stel'||a==='stelklaar'){stel=a==='stel';teken();return}
   if(a.slice(-1)==='?'){zeker=a.slice(0,-1);teken();var b=document.querySelector('[data-a="'+zeker+'"]');if(b){b.focus();b.scrollIntoView({block:'nearest'})}return}
   zeker='';bezig=true;teken();
   try{var r=await fetch('/actie/'+a,{method:'POST',headers:{'X-Struners':'scherm'}});fout=(await r.json()).fout||''}catch(x){fout='Het programma antwoordt niet.'}
-  bezig=false;haal()});
-(async function(){for(;;){await haal();await new Promise(function(r){setTimeout(r,1000)})}})();
+  bezig=false;if(a==='spel'&&!fout)window.close();haal()});
+(async function(){for(;;){await haal();await new Promise(function(r){setTimeout(r,500)})}})();
 </script></body></html>`;
 
 // Maar één doorgeefprogramma tegelijk op deze computer (anders telt elke pijl dubbel)
@@ -696,6 +747,7 @@ function slot() {
   const website = await regelWebsiteStart(opgeslagen);
   if (website !== undefined) cfg.website = website; else delete cfg.website;
   const bewaar = () => { for (const f of [CONFIG, CONFIG_VAST]) { try { fs.writeFileSync(f, JSON.stringify(cfg, null, 2)); } catch (e) {} } };
+  sch.bewaar = bewaar;
   sch.website = async ja => {
     const w = await regelWebsiteStart({ website: ja, vers: true });
     sch.vraag = false; cfg.website = w; if (cfg.id) bewaar();
