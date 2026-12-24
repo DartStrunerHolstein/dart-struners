@@ -55,9 +55,9 @@ function klDart(n,m){const k=KL();if(!k.on)return;if(m===undefined){m=klMod}klMo
   if(msg){k.log.unshift(msg);k.log=k.log.slice(0,6)}
   // geluid: killer geworden, iemand eruit, winnaar
   const nieuwKiller=k.names.findIndex((_,i)=>klKiller(k,i)&&!wasKiller[i]),eruit=k.names.findIndex((_,i)=>k.uit[i]&&!uitVoor[i]);
-  if(k.done){ev({k:'co',who:klN(k.win)+' wint Killer'});say(caller()?klN(k.win)+' wins!':klN(k.win)+' wint!',true,[['winnaar']])}
-  else if(eruit>=0){ev({k:'kuit',who:klN(eruit)});say(caller()?klN(eruit)+' is out!':klN(eruit)+' ligt eruit!',true,[['eruit']])}
-  else if(nieuwKiller>=0){ev({k:'kil',who:klN(nieuwKiller)});say(caller()?klN(nieuwKiller)+' is a killer!':klN(nieuwKiller)+' is killer!',true,[['killer']])}
+  if(k.done){ev({k:'co',who:klN(k.win)+' wint Killer'});say(caller()?klN(k.win)+' wins!':klN(k.win)+' wint!',true,[['n:'+klN(k.win),'wint'],['winnaar']])}
+  else if(eruit>=0){ev({k:'kuit',who:klN(eruit)});say(caller()?klN(eruit)+' is out!':klN(eruit)+' ligt eruit!',true,[['n:'+klN(eruit),'is_eruit'],['eruit']])}
+  else if(nieuwKiller>=0){ev({k:'kil',who:klN(nieuwKiller)});say(caller()?klN(nieuwKiller)+' is a killer!':klN(nieuwKiller)+' is killer!',true,[['n:'+klN(nieuwKiller),'is_killer'],['killer']])}
   if(xy&&k.on&&k.fase==='spel'&&k.darts.length>voor)(k.xy=k.xy||{})[k.darts.length-1]=xy;
   if(!k.on||k.darts.length===0)k.xy={};
   klSave();if(k.done){klHidden=false;render();window.scrollTo(0,0)}else renderOv()}

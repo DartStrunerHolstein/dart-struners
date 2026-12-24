@@ -4,7 +4,7 @@
 const { uitslag } = require('./hulp');
 
 (async () => {
-  const delen = ['./syntax', './server', './bord', './online', './opbouw', './killer', './countup', './checkout', './bijwerken', './carriere', './carriere-tour', './carriere-tours', './carriere-schema', './lopend', './inloggen', './carriere-kalender', './omroeper', './carriere-scherm', './carriere-training', './carriere-majors', './geluid', './carriere-groot', './menu'];
+  const delen = ['./syntax', './server', './bord', './online', './opbouw', './killer', './countup', './checkout', './bijwerken', './carriere', './carriere-tour', './carriere-tours', './carriere-schema', './lopend', './inloggen', './carriere-kalender', './omroeper', './carriere-scherm', './carriere-training', './carriere-majors', './geluid', './carriere-groot', './menu', './pijlgeluid'];
   for (const d of delen) {
     try { await require(d)(); }
     catch (e) { const { check } = require('./hulp'); check('onderdeel ' + d + ' liep vast', false, e.stack); }

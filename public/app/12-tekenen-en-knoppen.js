@@ -104,7 +104,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.score){sender=true;openId=t.dataset.score;buf='';msg='';darts=[];mod=1;renderOv();return}
   if(t.dataset.bull&&openId){const L=live(openId);if(!L.bull)return;const s=Math.max(0,Math.min(L.n-1,parseInt(t.dataset.bull,10)||0));L.t.first=s;delete L.t.bd;bdMap={};S.turns[openId]=L.t;
     const who=sideName(L,s);msg=t.dataset.skip?'':`${who} wint het bullen en begint`;save();renderOv();
-    if(!t.dataset.skip)ev({k:'bull',who});say(T.start(1,who),true,[['leg_1'],['gameon']]);return}
+    if(!t.dataset.skip)ev({k:'bull',who});say(T.start(1,who),true,[['ln_1','v:'+who,'start'],['leg_1'],['gameon']]);return}
   if(t.dataset.mode&&openId){S.inmode=t.dataset.mode;darts=[];mod=1;edit=null;buf='';msg='';save();renderOv();return}
   if(t.dataset.mod&&openId){const m=+t.dataset.mod;mod=mod===m?1:m;renderOv();return}
   if(t.dataset.n!==undefined&&openId){dart(+t.dataset.n);return}

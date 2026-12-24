@@ -49,7 +49,8 @@ function applyRemote(c){
   const E=Array.isArray(L.evs)?L.evs.filter(x=>x&&typeof x.id==='number'):[];
   if(!tvGot){tvGot=true;tvEv=E.reduce((m,x)=>Math.max(m,x.id),tvEv)}
   else E.filter(x=>x.id>tvEv).sort((a,b)=>a.id-b.id).forEach(x=>{tvEv=Math.max(tvEv,x.id);
-    if(x.k==='say'&&typeof x.t==='string')say(x.t.slice(0,200),x.cut,Array.isArray(x.s)?x.s.slice(0,4).filter(q=>Array.isArray(q)).map(q=>q.slice(0,4).map(k=>String(k).slice(0,20))):null);
+    if(x.k==='say'&&typeof x.t==='string')say(x.t.slice(0,200),x.cut,Array.isArray(x.s)?x.s.slice(0,8).filter(q=>Array.isArray(q)).map(q=>q.slice(0,8).map(k=>String(k).slice(0,44))):null);
+    else if(x.k==='pijl'){if(tvSound)pijlSpeel(String(x.g),.36)}
     else if(FXK.includes(x.k)){const fx={k:x.k,who:String(x.who||'').slice(0,40),v:+x.v||0};clearTimeout(tvFxT);
       // even wachten, zodat de laatste pijl eerst in het bord landt
       tvFxT=setTimeout(()=>{tvFx=fx;renderTV();tvFxT=setTimeout(()=>{tvFx=null;renderTV()},2600)},700)}});
@@ -83,7 +84,7 @@ async function stream(){
         else if(!openId&&L.openId&&S.kind==='single'&&L.openId==='X'&&SID){/* wedstrijd op het andere apparaat gestart: hier niet automatisch openen */}
         const E=Array.isArray(L.evs)?L.evs.filter(x=>x&&typeof x.id==='number'&&!myEvs.has(x.id)).sort((a,b)=>a.id-b.id):[];
         if(remSeen===null)remSeen=E.reduce((m,x)=>Math.max(m,x.id),0);
-        else E.filter(x=>x.id>remSeen).forEach(x=>{remSeen=Math.max(remSeen,x.id);if(openId&&x.k==='say'&&typeof x.t==='string')say(x.t.slice(0,200),x.cut,Array.isArray(x.s)?x.s:null,true)});
+        else E.filter(x=>x.id>remSeen).forEach(x=>{remSeen=Math.max(remSeen,x.id);if(openId&&x.k==='say'&&typeof x.t==='string')say(x.t.slice(0,200),x.cut,Array.isArray(x.s)?x.s:null,true);else if(openId&&x.k==='pijl'&&S.sound)pijlSpeel(String(x.g),0)});
         render()}
     }catch(e){if(gen!==streamGen)return;setNet(false);await new Promise(r=>setTimeout(r,2000))}
   }
