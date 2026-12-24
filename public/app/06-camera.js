@@ -152,18 +152,18 @@ function camInfo(){
 // Alleen op een Windows-computer; op een telefoon kan het programma niet draaien.
 const isWin=()=>/Windows/i.test(navigator.userAgent);
 function bordStartHtml(){if(!isWin())return'';
-  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? <a href="${BORD_ZIP}" download>Download het programma</a>, start daar één keer Start DartStrunersCamera en kies J.</small></span>`}
+  return`<span class="bstart"><a class="btn pri" href="dartstruners-bord://start">Programma starten</a><small>Alleen op de laptop bij het bord. Gebeurt er niets? <a href="${BORD_ZIP}" download>Download het programma</a>, start daar één keer Start DartStrunersCamera en kies <b>Ja</b> bij de vraag over starten vanaf de website.</small></span>`}
 const BORD_ZIP='/api/bord/DartStruners-Bord.zip';
 // Vast blok op de pagina Spelen: het doorgeefprogramma starten of (de eerste keer) downloaden
 function bordBlok(){
   return`<section class="bblok"><h2>Camera's koppelen</h2>${isWin()?`<p class="stat">Voor de laptop bij het bord. Start eerst zelf Autodarts.</p>
    <h3>Eerste keer op deze laptop</h3>
    <ol><li><b>Download</b> het programma, klik met rechts op het zipbestand en kies <b>Alles uitpakken</b>.<div class="row"><a class="btn" href="${BORD_ZIP}" download>Downloaden</a></div></li>
-   <li><b>Start het programma:</b> dubbelklik in die map op <b>Start DartStrunersCamera</b>. Kies <b>J</b> als het vraagt of het vanaf de website mag starten.</li>
+   <li><b>Start het programma:</b> dubbelklik in die map op <b>Start DartStrunersCamera</b>. Er opent een scherm dat je stap voor stap helpt. Kies <b>Ja</b> als het vraagt of het vanaf de website mag starten.</li>
    <li><b>Goed bezig!</b> Vanaf nu start je het hier, met de knop hieronder.</li></ol>
    <h3>Daarna</h3>
    <div class="row"><a class="btn pri" href="dartstruners-bord://start">Start koppelprogramma</a></div>
-   <p class="stat">Typ de koppelcode uit het programma één keer in onder <b>Camera</b> in je spel. Bijwerken gaat vanzelf.</p>
+   <p class="stat">Typ de koppelcode van het scherm één keer in onder <b>Camera</b> in je spel. Bijwerken gaat vanzelf.</p>
    <details><summary>Werkt het niet?</summary><ul><li>Waarschuwt Windows bij het starten? Kies <b>Meer info</b> en dan <b>Toch uitvoeren</b>.</li><li>Zegt Windows dat het bestand niet gevonden is, of gebeurt er niets? Dubbelklik dan nog een keer zelf op <b>Start DartStrunersCamera</b> (op oudere laptops heet het START-BORD). Daarna werkt de knop weer.</li><li>Laat de uitgepakte map staan: de knop start het programma vanuit die map.</li></ul></details>`
    :'<p class="stat">Automatisch tellen met Autodarts? Open deze pagina op de Windows-laptop bij het bord. Daar kun je het koppelprogramma downloaden en starten.</p>'}</section>`}
 async function kopTry(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
