@@ -36,7 +36,7 @@ function cuBull(b){const nog=b.ps.find(i=>!b.d[i]);if(nog!==undefined)return{don
 // ---------- spelen ----------
 const cuSave=()=>save();
 function cuKlaar(k){const w=cuN(k.win);cuHidden=false;
-  if(k.names.length>1){ev({k:'cuw',who:w});say(caller()?w+' wins!':w+' wint!',false,[['winnaar'],['gameshot']])}
+  if(k.names.length>1){ev({k:'cuw',who:w});say(caller()?w+' wins!':w+' wint!',false,[['n:'+w,'wint'],['winnaar'],['gameshot']])}
   msg='';cuSave();render();window.scrollTo(0,0)}
 function cuDart(n,m){const k=CU();if(!k.on)return;if(m===undefined)m=cuMod;cuMod=1;
   const xy=cuXY;cuXY=null;

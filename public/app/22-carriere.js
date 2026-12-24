@@ -44,8 +44,11 @@ function carrTik(){
   const k=beurt?(L.bull?'bull':L.leg+':'+L.lt.length+':'+darts.length):'';
   if(k!==carrSleutel){carrSleutel=k;carrT=now+carrWacht(L.bull||!darts.length)}
   if(!beurt||now<carrT)return;
-  if(L.bull){const sp=carrSpreiding(S.carr.gem),p=carrBull(sp);L.t.bd=Object.assign({},L.t.bd,{1:p});S.turns.X=L.t;sender=true;save();render();return}
+  // Begin van een leg: eerst laat hij de omroeper uitpraten (hooguit 8 seconden), anders viel het eind van die zin weg
+  if(!L.bull&&!L.lt.length&&!darts.length&&S.sound&&acur&&now-carrT<8000)return;
+  if(L.bull){const sp=carrSpreiding(S.carr.gem),p=carrBull(sp);pijlGooi(p.x,p.y);L.t.bd=Object.assign({},L.t.bd,{1:p});S.turns.X=L.t;sender=true;save();render();return}
   const rest=L.rem[1]-darts.reduce((q,x)=>q+x.v,0),w=carrGooi(rest,3-darts.length,S.carr.gem);
+  pijlGooi(w.x,w.y); // je hoort hem het bord in gaan
   carrWerp=true;try{edit=null;buf='';mod=w.n===0?1:w.m;camXY={x:w.x,y:w.y};dart(w.n)}finally{carrWerp=false;camXY=null}}
 function carrBull(sp){const q=Math.sqrt(-2*Math.log(1-Math.random()))*sp,t=2*Math.PI*Math.random(),x=q*Math.cos(t),y=q*Math.sin(t),u=boardHit(x*100,-y*100);
   return{r:Math.hypot(x,y),lab:bdLab(u.n,u.m),x,y}}

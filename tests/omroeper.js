@@ -7,7 +7,7 @@ const { ROOT, check, startServer, req } = require('./hulp');
 module.exports = async function () {
   console.log('\nOmroepers');
   const code = fs.readFileSync(path.join(ROOT, 'public/app/04-stem-en-wedstrijd.js'), 'utf8'), n = +(/OMR_N=(\d)/.exec(code) || [])[1];
-  check('er zijn drie omroepers', n === 3, n);
+  check('er zijn twee omroepers', n === 2, n);
   const reeks = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => f(a + i));
   const nodig = [...reeks(0, 180, String), ...reeks(1, 170, i => 'yr_' + i), ...reeks(1, 15, i => 'gs_' + i), ...reeks(1, 15, i => 'leg_' + i), 'gameshot', 'matchshot', 'gameon', 'killer', 'eruit', 'winnaar'];
   const s = await startServer();

@@ -462,6 +462,13 @@ const HEADERS = {
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'SAMEORIGIN'
 };
+// Een bestand dat nooit verandert, ook in stukjes: een iPhone vraagt geluid zo op, en een afgebroken download kan verder
+function stukje(req, res, buf, type) {
+  const kop = Object.assign({ 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable' }, HEADERS);
+  const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), a = r ? +r[1] : 0, b = r && r[2] ? Math.min(+r[2], buf.length - 1) : buf.length - 1;
+  if (r && a <= b) { res.writeHead(206, Object.assign(kop, { 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': b - a + 1 })); return res.end(buf.subarray(a, b + 1)); }
+  res.writeHead(200, Object.assign(kop, { 'Content-Length': buf.length })); return res.end(buf);
+}
 function send(res, code, body, type) {
   res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, HEADERS));
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -558,14 +565,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Omroepers: per stem één geluidsbestand met een inhoudsopgave (gemaakt met een AI-stem, zie BESLISSINGEN.md)
-    if (req.method === 'GET' && /^\/stem\/omroeper-[1-9]\.(json|bin)$/.test(p)) {
+    if (req.method === 'GET' && /^\/stem\/((omroeper-[1-9]|pijlen)\.(json|bin)|namen-[1-9]\.json)$/.test(p)) {
       let buf; try { buf = await fs.promises.readFile(path.join(PUBLIC, p)); } catch { return send(res, 404, { error: 'Niet gevonden' }); }
-      res.writeHead(200, Object.assign({ 'Content-Type': p.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' }, HEADERS));
-      return res.end(buf);
+      return stukje(req, res, buf, p.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/octet-stream');
     }
 
     // Eén los geluid daaruit, voor zolang het hele bestand nog niet binnen is. Een iPhone vraagt geluid in stukjes op (Range).
-    const geluid = req.method === 'GET' && /^\/stem\/(omroeper-[1-9])\/([a-z0-9_]{1,20})\.mp3$/.exec(p);
+    const geluid = req.method === 'GET' && /^\/stem\/((?:omroeper|namen)-[1-9])\/([a-z0-9_]{1,20})\.mp3$/.exec(p);
     if (geluid) {
       let buf; try {
         const lijst = JSON.parse(await fs.promises.readFile(path.join(PUBLIC, 'stem', geluid[1] + '.json'), 'utf8'));
@@ -573,10 +579,7 @@ const server = http.createServer(async (req, res) => {
         const [begin, lengte] = lijst[geluid[2]], fh = await fs.promises.open(path.join(PUBLIC, 'stem', geluid[1] + '.bin'));
         try { buf = Buffer.alloc(lengte); await fh.read(buf, 0, lengte, begin); } finally { await fh.close(); }
       } catch { return send(res, 404, { error: 'Niet gevonden' }); }
-      const kop = Object.assign({ 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable' }, HEADERS);
-      const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), a = r ? +r[1] : 0, b = r && r[2] ? Math.min(+r[2], buf.length - 1) : buf.length - 1;
-      if (r && a <= b) { res.writeHead(206, Object.assign(kop, { 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': b - a + 1 })); return res.end(buf.subarray(a, b + 1)); }
-      res.writeHead(200, Object.assign(kop, { 'Content-Length': buf.length })); return res.end(buf);
+      return stukje(req, res, buf, 'audio/mpeg');
     }
 
     // Doorgeefprogramma voor de laptop bij het bord: downloaden en bijwerken (zie bord-bestanden.js)

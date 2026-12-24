@@ -35,7 +35,7 @@ async function spTrainKlaar(p){const ik=prIk();if(!p.tr||p.n!==1||!ik)return'';
 const spN=i=>{const p=SP(),n=String(p.names[i]||'').trim();return n||(p.n===2?'Speler '+(i+1):'Jij')};
 let spMod=1,spHidden=false,spConf=false;
 function spSay(){const p=SP();if(!p.on)return;const rem=spRem(p);
-  say(caller()?(p.n===2?spN(p.cur)+', you require '+rem:'You require '+rem):(p.n===2?spN(p.cur)+', gooi '+rem+' uit':'Gooi '+rem+' uit'),false,[['yr_'+rem],['you_require',String(rem)]])}
+  say(caller()?(p.n===2?spN(p.cur)+', you require '+rem:'You require '+rem):(p.n===2?spN(p.cur)+', gooi '+rem+' uit':'Gooi '+rem+' uit'),false,[...(p.n===2?[['v:'+spN(p.cur),'yr_'+rem]]:[]),['yr_'+rem],['you_require',String(rem)]])}
 function spDart(n){const p=SP();if(!p.on)return;
   if(n===25&&spMod===3){msg='Triple bull bestaat niet';renderOv();return}
   const lab=n===0?'Mis':n===25?(spMod===2?'Bull':'25'):(spMod===3?'T':spMod===2?'D':'')+n,d={lab,v:n*spMod,dbl:spMod===2&&n>0};spMod=1;if(spXY){d.x=spXY.x;d.y=spXY.y}spXY=null;

@@ -34,28 +34,70 @@ async function packDel(){packClear();packMsg='Stemmenpakket verwijderd';try{cons
     if(c.key==='__naam')packName=c.value;else if(Array.isArray(c.value))pack[c.key]=c.value.map(b=>URL.createObjectURL(b));c.continue()}}catch(e){}})();
 function packUrls(seqs){if(!packN()||!Array.isArray(seqs))return null;
   for(const q of seqs){if(Array.isArray(q)&&q.length&&q.every(k=>pack[k]))return q.map(k=>{const l=pack[k];return l[Math.floor(Math.random()*l.length)]})}return null}
-/* ingebouwde omroepers: drie AI-stemmen, elke wedstrijd willekeurig één. De keuze volgt uit het kenmerk van de wedstrijd,
+/* ingebouwde omroepers: twee AI-stemmen, elke wedstrijd willekeurig één. De keuze volgt uit het kenmerk van de wedstrijd,
    zodat telefoon en monitor dezelfde stem laten horen. Per stem één bestand, pas opgehaald als er een spel open is. */
-const OMR_N=3,OMR_V=1,omr={};
+const OMR_N=2,OMR_V=2,omr={};
 function omrNr(){const o=openId==='X'?[(S.carr&&S.carr.mid)||S.single.mid,S.single.names]:openId?[openId,S.tid,S.comp.players]:S.kind==='spel'?S.spel.order:S.kind==='killer'?[(S.killer||{}).oid]:[(S.countup||{}).oid];
   let h=2166136261;for(const c of JSON.stringify(o)||''){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);return((h^h>>>13)>>>0)%OMR_N+1}
 // Eerst de inhoudsopgave (klein), dan het hele bestand (5 MB). Zolang dat onderweg is, komt elk geluid los van de server.
 async function omrLaad(n){const o=omr[n]=omr[n]||{u:{}};if(o.bezig||o.bin||o.t&&Date.now()-o.t<15000)return;o.bezig=true;
-  const haal=async(e,f,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch('/stem/omroeper-'+n+'.'+e+'?v='+OMR_V,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r[f]()}finally{clearTimeout(t)}};
-  try{if(!o.x)o.x=await haal('json','json',20000);o.bin=await haal('bin','blob',300000)}catch(e){}
+  const haal=async(e,f,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch((e==='namen'?'/stem/namen-'+n+'.json':'/stem/omroeper-'+n+'.'+e)+'?v='+OMR_V,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r[f]()}finally{clearTimeout(t)}};
+  try{if(!o.x)o.x=await haal('json','json',20000);haal('namen','json',20000).then(x=>{o.nx=x},()=>{});o.bin=await omrBin(n,o)}catch(e){}
   o.bezig=false;o.t=Date.now()}
+// Het grote bestand komt in één stroom binnen; wat al binnen is, is meteen te gebruiken. Is er nu een los geluid nodig (gHaal),
+// dan gaat dat voor: de stroom stopt even en gaat daarna verder waar hij was. Klaar = bewaard op dit toestel, scheelt telkens 5 MB.
+let omrNood=0,omrStop=null;
+function omrVoorrang(d){omrNood+=d;if(d>0&&omrStop){omrStop.even=true;omrStop.abort()}}
+async function omrBin(n,o){const url='/stem/omroeper-'+n+'.bin?v='+OMR_V,kast=typeof caches==='undefined'?null:await caches.open('ds-stem').catch(()=>null);
+  if(kast)try{const r=await kast.match(url);if(r)return await r.blob()}catch(e){}
+  if(!o.d){o.d=[];o.len=0}
+  for(;;){
+    while(omrNood>0)await new Promise(r=>setTimeout(r,100));
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),300000);omrStop=c;
+    try{const r=await fetch(url,{signal:c.signal,headers:o.len?{Range:'bytes='+o.len+'-'}:{}});if(!r.ok)throw new Error(r.status);
+      if(!r.body||!r.body.getReader)return await r.blob();
+      if(o.len&&r.status!==206){o.d=[];o.len=0}
+      const l=r.body.getReader();for(;;){const q=await l.read();if(q.done)break;o.d.push(q.value);o.len+=q.value.length}
+      const b=new Blob(o.d);o.d=null;
+      if(kast)try{for(const k of await kast.keys())if(!k.url.endsWith('?v='+OMR_V))await kast.delete(k);await kast.put(url,new Response(b))}catch(e){}
+      return b}
+    catch(e){if(!c.even)throw e}
+    finally{clearTimeout(t);if(omrStop===c)omrStop=null}}}
+function omrStuk(o,k){const[a,l]=o.x[k];if(o.bin)return o.bin.slice(a,a+l,'audio/mpeg');
+  if(!o.d||a+l>o.len)return null;const u=[];let p=0;for(const d of o.d){if(p+d.length>a&&p<a+l)u.push(d.subarray(Math.max(0,a-p),a+l-p));p+=d.length}return new Blob(u,{type:'audio/mpeg'})}
 function omrUrls(seqs){if(!caller()||!Array.isArray(seqs))return null;const n=omrNr(),o=omr[n];if(!o||!o.bin)omrLaad(n);if(!o||!o.x)return null;
-  const q=seqs.find(q=>Array.isArray(q)&&q.length&&q.every(k=>Object.hasOwn(o.x,k)));
-  return q?q.map(k=>!o.bin?'/stem/omroeper-'+n+'/'+k+'.mp3?v='+OMR_V:o.u[k]=o.u[k]||URL.createObjectURL(o.bin.slice(o.x[k][0],o.x[k][0]+o.x[k][1],'audio/mpeg'))):null}
+  const nk=k=>/^[nv]:/.test(k)?naamKey(o.nx,k):k,q=seqs.filter(Array.isArray).map(q=>q.map(nk)).find(q=>q.length&&q.every(k=>k&&(k.startsWith('n_')||Object.hasOwn(o.x,k))));
+  return q?q.map(k=>k.startsWith('n_')?'/stem/namen-'+n+'/'+k+'.mp3?v='+OMR_V:omrAdres(n,o,k)):null}
+function omrAdres(n,o,k){if(o.u[k])return o.u[k];const b=omrStuk(o,k);return b?o.u[k]=URL.createObjectURL(b):'/stem/omroeper-'+n+'/'+k+'.mp3?v='+OMR_V}
+// Namen in een zin: 'n:Naam' = voluit als die er is (game shot), anders de voornaam; 'v:Naam' = liever de voornaam (you require).
+// Staat de naam niet in de lijst, dan valt de zin terug op dezelfde zin zonder naam.
+function naamKey(x,k){if(!x)return null;const schoon=t=>'n_'+t.replace(/ß/g,'ss').replace(/[øØ]/g,'o').replace(/[łŁ]/g,'l').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,18);
+  const t=k.slice(2).replace(/\(.*?\)/g,' ').trim(),h=[schoon(t),schoon(t.split(/\s+/)[0]||'')];if(k[0]==='v')h.reverse();return h.find(q=>Object.hasOwn(x,q))||null}
 const spelOpen=()=>!!openId||(S.kind==='spel'||SPELP)&&SP().on||S.kind==='killer'&&KL().on||S.kind==='countup'&&CU().on;
-setInterval(()=>{if(caller()&&(tv?tvOn&&tvSound:S.sound&&ready)&&spelOpen())omrLaad(omrNr())},1000);
-// Eén vaste speler: een iPhone laat geluid zonder tik (camera, computer) alleen toe als dezelfde speler al eens na een tik speelde
-const spk=new Audio();let aTok=0,spkVrij=false;
+setInterval(()=>{const aan=!!(tv?tvOn&&tvSound:S.sound&&ready)&&spelOpen();gWakker(aan||!!acur);if(aan&&S.carr)pijlLaad();
+  if(aan&&caller()){omrLaad(omrNr());namenKlaar()}},1000);
+// De namen van deze wedstrijd alvast ophalen, zodat ze zonder haperen klinken
+let namenGed='';
+function namenKlaar(){if(!gKlaar()||!openId)return;const n=omrNr(),o=omr[n];if(!o||!o.nx)return;let P=[];try{const L=live(openId);P=L.ps.map((_,i)=>sideName(L,i)).concat(KOP(openId)?S.single.team.flat():[])}catch(e){return}
+  const g=n+JSON.stringify(P);if(g===namenGed)return;namenGed=g;
+  for(const k of new Set(P.flatMap(p=>[naamKey(o.nx,'n:'+p),naamKey(o.nx,'v:'+p)])))if(k)gHaal('/stem/namen-'+n+'/'+k+'.mp3?v='+OMR_V).catch(()=>{})}
+// Reserve voor toestellen zonder geluidsmotor: één vast audio-element, dat al eens na een tik speelde
+const spk=new Audio();let aTok=0,spkVrij=false,aLaadt=false;
 const STIL='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 document.addEventListener('click',()=>{if(spkVrij||acur)return;spkVrij=true;spk.onended=spk.onerror=null;spk.src=STIL;spk.play().catch(()=>{if(!acur)spkVrij=false})},true);
-function stopAudio(){aq=[];aTok++;if(acur){try{acur.pause()}catch(e){}acur=null}}
-function nextAudio(){const u=aq.shift(),t=++aTok;if(!u){acur=null;return}acur=spk;
-  const go=()=>{if(t===aTok)nextAudio()};spk.onended=go;spk.onerror=go;spk.src=u;spk.play().catch(go)
+function stopAudio(){aq=[];aTok++;aLaadt=false;if(acur){try{acur.pause()}catch(e){}acur=null}}
+function nextAudio(wacht=true){const u=aq.shift(),t=++aTok;aLaadt=false;if(!u){acur=null;return}
+  const go=()=>{if(t===aTok)nextAudio()};
+  // Net ingedut (telefoontje, scherm uit)? Dan even wakker laten worden in plaats van meteen de reserve te gebruiken
+  if(wacht&&gCtx&&!gKlaar()){acur={pause(){}};aLaadt=true;const weer=()=>{if(t===aTok){aq.unshift(u);nextAudio(false)}};
+    try{const p=gCtx.resume();if(p&&p.then)p.then(weer,weer)}catch(e){}setTimeout(weer,600);return}
+  if(gKlaar()){acur={pause(){}};aLaadt=true;
+    const laat=setTimeout(go,8000); // komt een geluid niet binnen, dan door met het volgende
+    if(aq.length)gHaal(aq[0]).catch(()=>{});
+    gHaal(u).then(b=>{clearTimeout(laat);if(t!==aTok)return;aLaadt=false;
+      const na=Math.max(0,pijlTot-Date.now())/1000;acur=gSpeel(b,gStem,go,na);setTimeout(go,(na+b.duration+1.5)*1000)}).catch(()=>{clearTimeout(laat);go()});
+    return}
+  acur=spk;spk.onended=go;spk.onerror=go;spk.src=u;spk.play().catch(go)
   // Blijft een geluid hangen (slechte verbinding, telefoontje)? Dan door met het volgende, anders bleef het daarna stil
   let was=-1;const w=setInterval(()=>{if(t!==aTok){clearInterval(w);return}if(spk.currentTime===was){clearInterval(w);go()}else was=spk.currentTime},4000)}
 function playUrls(l,cut){if(cut)stopAudio();aq.push(...l);if(!acur)nextAudio()}
@@ -64,7 +106,8 @@ function say(t,cut,seqs,stil){
   if(!tv&&t&&!stil)ev(seqs?{k:'say',t:String(t),cut:!!cut,s:seqs}:{k:'say',t:String(t),cut:!!cut});
   if(tv?!tvSound:!S.sound)return;
   const pu=packUrls(seqs)||omrUrls(seqs);
-  if(pu){try{speechSynthesis.cancel()}catch(e){}if(/^\d+$/.test(seqs[0][0]))aq=[]; // nieuwe score: wat nog wachtte is al oud nieuws
+  if(pu){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}
+    if(/^(\d+|busted)$/.test(seqs[0][0])){aq=[];if(aLaadt)stopAudio()} // nieuwe score: wat nog wachtte is al oud nieuws. Wat al klinkt, maakt hij altijd af
     playUrls(pu,cut);return}
   if(cut)stopAudio();
   try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
@@ -103,7 +146,7 @@ function packHtml(){const n=packN();
 function sheetHtml(){
   return`<div class="sheet"><h3>Stem</h3>
   <div class="mode"><button data-voice="nederlands" class="${caller()?'':'on'}">Nederlands</button><button data-voice="caller" class="${caller()?'on':''}">Omroeper (Engels)</button></div>
-  <p class="hint">${caller()?'Roept om zoals op tv: het totaal van je beurt, "No score", "You require 40" en "Game shot". Elke wedstrijd hoor je willekeurig een van drie omroepers.':'De stem van je toestel noemt het totaal van je beurt en wat de volgende speler nog moet.'}</p>
+  <p class="hint">${caller()?'Roept om zoals op tv: het totaal van je beurt, "No score", "You require 40" en "Game shot". Elke wedstrijd hoor je willekeurig een van twee omroepers.':'De stem van je toestel noemt het totaal van je beurt en wat de volgende speler nog moet.'}</p>
   <h3>Eigen geluiden</h3>
   <p class="hint">Kies voor een moment een geluidsbestand van je telefoon, bijvoorbeeld je eigen opname. Dat speelt dan af in plaats van de stem. Geluiden blijven bewaard in deze browser.</p>
   <ul class="clips">${EVENTS.map(([k,l])=>`<li><div><b>${l}</b><small>${clipUrl[k]?'Eigen geluid':'Stem'}</small></div>
@@ -120,6 +163,8 @@ document.addEventListener('change',e=>{const i=e.target;
   clipPut(i.dataset.clip,f).then(renderOv)});
 const sideName2=(id,L,s)=>{const k=openId;openId=id;try{return sideName(L,s)}finally{openId=k}};
 const sideName=(L,s)=>openId==='X'?S.single.names[s]:(isC(openId)?S.comp.players:S.seeds)[s?L.o.b:L.o.a];
+// "Game shot, and the second leg, Patrick! Third leg, Frank to throw first. Game on!" – en korter als een naam niet bekend is
+const legZin=(n,w,x)=>[['gs_'+n,'n:'+w,'ln_'+(n+1),'v:'+x,'start'],['gs_'+n,'n:'+w,'leg_'+(n+1)],['gs_'+n,'leg_'+(n+1)],['gs_'+n],['gameshot']];
 function submit(v,ds){
   if(carrBlok())return;
   const L=live(openId);if(L.o.win!==null)return;
@@ -133,14 +178,14 @@ function submit(v,ds){
     if(S.carr)for(const x of L.t.list)if(x.leg<L.leg&&Array.isArray(x.d))for(const q of x.d){delete q.x;delete q.y}}
   else msg=bust?(ds&&v===rem?`Bust! Uitgooien moet op een dubbel. ${who} blijft op ${rem}`:`Bust! ${who} blijft op ${rem}`):'';
   buf='';save();render();
-  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot'],['gameshot']])}else if(L2.o.z){ // sets: legs tellen per set opnieuw
+  if(out){const L2=live(openId);if(L2.o.win!==null){ev({k:SOLO(openId)?'leg':'match',who});play('match',T.match(who),[['matchshot','n:'+who],['matchshot'],['gameshot']])}else if(L2.o.z){ // sets: legs tellen per set opnieuw
       const z=L2.o.z,n=z.l[0]+z.l[1],set=!n,nx=thrName(L2,L2.cur);ev({k:'leg',who});if(set){msg=`Set voor ${who}!`;renderOv()}
-      play('leg',set?T.set(who,z.s[0]+z.s[1],nx):T.leg(who,n,nx),set?[['gameshot','leg_1'],['gameshot']]:[['gs_'+n,'leg_'+(n+1)],['gameshot']])}
-    else{ev({k:'leg',who});const n=L.leg+1;play('leg',T.leg(who,n,thrName(L2,L2.cur)),[['gs_'+n,'leg_'+(n+1)],['gs_'+n],['gameshot']])}}
+      play('leg',set?T.set(who,z.s[0]+z.s[1],nx):T.leg(who,n,nx),set?[['gameshot','n:'+who,'ln_1','v:'+nx,'start'],['gameshot','leg_1'],['gameshot']]:legZin(n,who,nx))}
+    else{ev({k:'leg',who});const n=L.leg+1,nx=thrName(L2,L2.cur);play('leg',T.leg(who,n,nx),legZin(n,who,nx))}}
   else{let clip=false;const sk=[[String(v)]];
     if(bust){ev({k:'bust',who});clip=play('bust',T.bust(),[['busted'],['0']])}
     else if(v===180){ev({k:'180',who});clip=play('180',T.score(v),sk)}else if(v===0)clip=play('noscore',T.noscore(),sk);else if(v>=100){ev({k:'ton',who,v});clip=play('ton',T.score(v),sk)}else say(T.score(v),false,sk);
-    const L2=live(openId),nx=L2.cur,r2=L2.rem[nx];if(!clip&&r2<=170&&checkout(r2))say(T.req(thrName(L2,nx),r2),false,[['yr_'+r2],['you_require',String(r2)]])}
+    const L2=live(openId),nx=L2.cur,r2=L2.rem[nx];if(!clip&&r2<=170&&checkout(r2))say(T.req(thrName(L2,nx),r2),false,[['v:'+thrName(L2,nx),'yr_'+r2],['yr_'+r2],['you_require',String(r2)]])}
 }
 function dart(n){
   if(carrBlok())return;
